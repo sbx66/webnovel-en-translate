@@ -36,7 +36,31 @@
 
 ---
 
-## 三、多角度审稿自检维度（对标海外审稿平台）
+## 三、量化审稿模块与硬性合格线（融合开源审稿体系）
+
+### 1. 黄金三章与连贯性三大审计（源自 `Chinese-WebNovel-Master`）
+- **黄金三章审计（Golden Three Reviewer）**：逐章评估开篇抓力、主角困境与金手指兑现度，直接给出明确结论：**`GO`（可发） / `改`（局部精修） / `重写`（推倒重来）**。
+- **留存打分（Retention Analyzer）**：模拟真实连载读者，评估前 3 章与单章的留存率风险点。
+- **钩子欠债检查（Cliffhanger Continuity Checker）**：追踪所有已抛出但未兑现的章末钩子与悬念，标出“超过 2 章未回收”或“彻底烂尾”的钩子欠债。
+
+### 2. 六维节奏审查（A–D 分级，源自 `rhythm-review`）
+对连续章节按以下 6 个维度逐一打 **A / B / C / D** 级：
+1. **高潮间隔**：两次大小高潮之间的跨度是否过长。
+2. **钩子密度**：章末卡点是否连续有效、不重复。
+3. **章长分布**：单章词数是否稳定（英文 Webnovel 建议 1,200–1,800 词），有无忽长忽短。
+4. **爽点分布**：正反馈、打脸、收获是否均匀铺开。
+5. **开篇吸引速度**：前 3 屏 / 前 500 字能否立刻进入冲突。
+6. **阅读体感**：段落长短、对话占比、节奏松紧是否适合手机竖屏一口气读完。
+
+### 3. 四视角审稿与硬性合格线（源自 `novel-review`）
+从 **编辑（商业签约）/ 读者（爽感代入）/ 平台（完读与追读算法）/ 作者（结构可控）** 四个视角交叉审稿，执行 3 条硬性合格线：
+- **前 500 字必有钩子**（冲突、异常、危机或高情绪落差）。
+- **每 3 章至少 1 个明确爽点**（打脸、逆袭、升级或实质收获）。
+- **严禁连续 3 章平淡**（无新冲突、无情绪起伏、纯过渡灌水）。
+
+---
+
+## 四、多角度审稿自检维度（对标海外审稿平台）
 
 在内部自检英文稿时，可按以下 6 个核心视角逐一挑刺（只找问题，不夸奖）：
 1. **编辑总评（Editorial Overview）**：商业潜力、题材卖点是否对口 Webnovel 市场。
@@ -55,3 +79,8 @@
 - **StoryWith AI** (`https://storywith.ai/features`)：结构/节奏/情感弧/人物/对话/连贯性（免费计划免绑卡）。
 - **Story Stream** (`https://storystreameditor.com/docs/features/manuscript`)：章节审稿 + 16 个模拟读者（剧情逻辑、节奏、出版视角，送 $10 免费额度）。
 - **编辑软件横评** (`https://www.typetak.com/en/blog/novel_editing_software`)：ProWritingAid、AutoCrit、Sudowrite 对比（多为付费）。
+
+### 开源审稿 Skill 参考来源
+- **Chinese-WebNovel-Master**：`https://github.com/TianHengZhuang/Chinese-WebNovel-Master`
+- **rhythm 节奏审查**：`https://lobehub.com/zh/skills/manhai934-novel-harness-rhythm-review`
+- **novel-review 四维审稿**：`https://www.typingmind.com/skills/wooooooooood-novel-review`
