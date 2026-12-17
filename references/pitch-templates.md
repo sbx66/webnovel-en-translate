@@ -75,3 +75,14 @@ When the people who trampled on him come crawling back, [MC Name] only smiles: "
 - [Retention engine: how rewards, relationships, and face-slapping escalate without getting repetitive.]
 - [Update commitment: e.g., Daily 1,500+ words, 30+ stockpiled chapters ready for Privilege.]
 ```
+
+---
+
+## 四、Inkstone 签约申请表“满分填写” 6 条铁律
+
+1. **最佳申请时机（20,000–30,000 词）**：虽然满 12,000 词即解锁按钮，但攒到 **20,000–30,000 词（15–20 章）** 再提交过签率更高；**等待审核的 1–7 个工作日内绝不能断更**，停更主页会被直接扣分或拒签。
+2. **大纲绝不对编辑藏剧透**：不要像简介一样卖关子，必须把核心反转、系统升级路线、每卷 Boss 和结局方向全部摊开，证明故事不会写到 20 章就卡壳。
+3. **主角写“动机 + 缺陷 + 主动性”**：不水身高体重和流水账履历，也不写被动挨打的苦情受害者；写清主角最迫切的目标、真实弱点，以及金手指如何驱动他主动出击。
+4. **Wow Factor 当 30 秒投资路演写**：严禁留白或写空话（如 *"My book is interesting with good grammar"*），必须用 **「爆款老套路 + 反差新玩法」** 一句话打穿卖点。
+5. **用极简直白的英文**：拒绝“莎士比亚腔”和 ChatGPT 华丽套话（`delve / tapestry / opulence`），分点加粗，让每天看几百份表的编辑 60 秒看懂。
+6. **提交前先扫正文门面**：确认手机竖屏排版（**1–3 句一段**），前 3–5 章无大段世界观科普与基础语法硬伤。
