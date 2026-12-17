@@ -1,0 +1,64 @@
+# 去 AI 味改写规则与两步翻译法
+
+整合自：`humanize-writing` 编辑法、按意翻译法（Maisa Korhonen）、8 条去 AI 腔编辑规则（LearnAIMindset）、中英文 `humanizer` skill（blader/humanizer × 中文三毒体系）、两步翻译法（Biegao）。
+
+---
+
+## 一、两步翻译法（先忠实，再顺口）
+
+核心原则：**按意思翻译，而不是逐句逐字对应**。
+
+### 决定译文像不像人写的 5 个要素
+| 要素 | 不写会怎样 | 写法示例 |
+| :--- | :--- | :--- |
+| 读者与场合 | 语气不是太硬就是太软 | 面向 Webnovel 英语网文读者的都市系统爽文连载 |
+| 改动幅度 | 要么只改错字，要么面目全非 | 中改：可调整语序、拆长句、换重复词，不改事实与爽点 |
+| 术语和专名 | 同一个词前后译法不一致 | 附本书术语表（见 `glossary.md`） |
+| 禁止事项 | 加戏、删细节、堆套话 | 不增加原文没有的事实，不用 AI 高频套词 |
+| 输出格式 | 混着解释和正文，没法直接用 | 先输出纯净译文，再附 5 处关键改动对照表 |
+
+### 两步操作流程
+1. **第一步（忠实版）**：把中文的意思、逻辑因果、人物情绪和细节完整翻出来，不遗漏、不脑补。
+2. **第二步（母语重构版）**：抛开中文语序外壳，问自己“如果一个英语母语网文作者写这个场景，会怎么说？”——拆掉中文流水句，用具体动词代替抽象名词，把潜台词自然融进对话和动作里。
+
+---
+
+## 二、8 条去 AI 腔编辑规则
+
+1. **打破对称结构（Break up symmetrical structures）**：不要每段行数雷同、不要强行凑排比或三连项（合并、拆分或删掉多余项）。
+2. **替换空洞连接词（Replace empty connectors）**：删掉 `Furthermore`, `Moreover`, `In addition`, `Consequently`, `It is worth noting that`，直接用动作和因果衔接。
+3. **加入具体感官与真实细节（Add concrete details）**：用具体动作、数字、声音、触感替代抽象形容词（如“大幅提升”不如具体数字，“非常生气”不如摔杯子/咬牙）。
+4. **保留鲜明立场与情绪（Keep a real voice / opinion）**：去掉中立、圆滑、面面俱到的“老师讲课腔”，人物和叙述者要有偏见、有脾气、有失控感。
+5. **拉大句长波动（Vary sentence length）**：刻意把 3–5 词的极短句（制造冲击与打脸节奏）和 20–25 词的长句混搭。
+6. **恰当使用日常口语（Use everyday language selectively）**：用 `is / has / got / said` 替代 `serves as / boasts / acquired / remarked`。
+7. **不装全知与假深刻（Acknowledge limits / cut fake depth）**：删掉强行升华的哲理句和“仿佛在诉说着某种宿命”式的伪深刻。
+8. **出声朗读检验（Read out loud）**：读起来拗口、像书面报告或需要一口气念完的句子，立刻切短重写。
+
+---
+
+## 三、英文 AI 模式黑名单（Humanizer 扫描清单）
+
+交付前逐项排查并替换：
+
+- **高频 AI 词（一律换平实词）**：
+  `delve`, `tapestry`, `landscape` (抽象用法), `testament`, `underscore`, `showcase`, `pivotal`, `crucial`, `vital`, `vibrant`, `foster`, `garner`, `intricate`, `interplay`, `key` (形容词), `quietly`, `groundbreaking`, `breathtaking`, `stunning`, `renowned`
+- **回避 is / are 的装腔动词**：
+  `serves as`, `stands as`, `boasts`, `features`, `marks a shift` → 直接改回 `is`, `has`, `was`。
+- **句尾 `-ing` 浅层总结**：
+  `..., highlighting...`, `..., symbolizing...`, `..., ensuring...`, `..., showcasing...` → 直接删掉或拆成具体动作句。
+- **Not X, but Y 句式滥用（对应中文「不是A而是B」三毒）**：
+  - *毒 1 假靶子*：否定没人提出过的观点 → 删前半句，直接说 B。
+  - *毒 2 同义反复*：A 和 B 是同一件事 → 合并成一句。
+  - *毒 3 硬凑转折*：删掉句式后意思没损失 → 直接删。
+- **强行三连（Forced triples）**：
+  `innovation, inspiration, and insight` → 改成两项或一句大白话。
+- **同义词轮换（Synonym cycling）**：
+  同一段里反复把主角换称呼 `The young man... The protagonist... The figure...` → 统一用名字或 `he`。
+- **假坦诚/播客腔**：
+  `Honestly?`, `Here's the thing`, `Let's be honest`, `Let's dive in` → 全删。
+- **填充废话**：
+  `In order to` → `To`；`Due to the fact that` → `Because`；`It is important to note that` → 删。
+- **标点禁令**：
+  - 英文 `—`（em dash）和 `–`（en dash）严格限制/禁用，优先改用句号、逗号或重写句子。
+  - 删掉散文里的装饰性加粗和 `- **Label:** ...` 列表体。
+  - 开头和结尾不要用模板化套话，**结尾落在最后一个具体动作或钩子上**。
