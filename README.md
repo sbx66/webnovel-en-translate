@@ -31,7 +31,8 @@ webnovel-en-translate/
     ├── de-ai-rules.md               # 去 AI 味规则、词表与两步翻译法
     ├── glossary.md                  # 网文英译术语表与系统词避坑指南
     ├── opening-templates.md         # 海外向开篇与黄金三章/前 6 章模板
-    └── webnovel-review.md           # Webnovel 签约标准与多视角审稿清单
+    ├── webnovel-review.md           # Webnovel 签约标准与多视角审稿清单
+    └── story-bible.md               # 连贯性与设定库模板（Story Bible）
 ```
 
 ---

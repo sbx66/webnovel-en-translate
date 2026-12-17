@@ -25,6 +25,7 @@ description: >-
 - 网文英译术语表与系统词避坑：[glossary.md](./references/glossary.md)
 - 海外向开篇与黄金三章模板：[opening-templates.md](./references/opening-templates.md)
 - Webnovel 签约标准与审稿清单：[webnovel-review.md](./references/webnovel-review.md)
+- 连贯性与设定库模板（Story Bible）：[story-bible.md](./references/story-bible.md)
 
 ---
 
