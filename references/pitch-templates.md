@@ -40,29 +40,38 @@ When the people who trampled on him come crawling back, [MC Name] only smiles: "
 
 ---
 
-## 三、Story Outline & Wow Factor 模板 — 给编辑看（签约申请表专用）
+## 三、Inkstone 签约申请表官方字段模板 — 给编辑看（Contract Application Form）
 
-> **严禁把上面的 Synopsis 复制粘贴到这里！** 编辑要看的是清晰的结构、商业卖点与长期连载规划。
+> **编辑硬性要求**：
+> 1. **严禁把 Synopsis 复制粘贴到 Outline 栏**。
+> 2. **严禁写 `MC / FL / ML` 占位符**，全程必须写角色真名。
+> 3. 编辑每天审几百份表、平均 **60 秒扫完一份**，必须用分点 + 加粗结构，切忌堆砌大段散文。
 
 ```markdown
-### 1. Logline / Core Premise (1–2 sentences)
-[MC Name], a [starting identity], faces [initial crisis] and awakens [System/Cheat], forcing him to [core loop/goal] while escalating from [local conflict] to [larger world/industry stakes].
+### 1. Basic Info & Logline
+- **Title**: [Exact Book Title]
+- **Genre / Sub-genre**: [e.g., Urban / System / Slice of Life]
+- **Target Audience**: [Male Lead / Female Lead]
+- **Logline (1–2 sentences)**: [Real Name], a [starting identity], faces [initial crisis] and awakens [System/Cheat], forcing them to [core loop/goal] while escalating from [local conflict] to [larger stakes].
 
-### 2. Main Character & Key Cast
-- **Protagonist**: [Name] — [Personality traits, core flaw/desire, clear agency].
-- **Main Antagonist / Early Foil**: [Name] — [Why they clash with MC].
-- **Key Ally / Female Lead**: [Name] — [Dynamic with MC & emotional hook].
+### 2. World Background / Setting
+- **Setting**: [Concise modern/fantasy backdrop—only what drives the conflict, no history textbook.]
+- **Core System / Power Rules**: [Clear trigger, multiplier/progression rules, and hard limits/costs.]
 
-### 3. The "Wow Factor" (Why This Book Sells on Webnovel)
-- **Hook**: [What makes the cheat/premise immediately addictive in Ch.1–3].
-- **Differentiation**: [How it twists a proven trope so it doesn't feel generic].
-- **Retention Engine**: [How the system upgrades / how face-slapping escalates without getting repetitive].
+### 3. Main Characters (Use Real Names, Focus on Motivation & Arc)
+- **[Protagonist Real Name] (Age: XX)** — [Identity/Role]
+  - *Personality*: [Pragmatic, sharp, protective, etc.]
+  - *Core Goal*: [What they want most right now + long-term goal.]
+- **[Main Antagonist Real Name] (Age: XX)** — [Identity/Role & why they clash with protagonist]
+- **[Key Ally / Love Interest Real Name] (Age: XX)** — [Dynamic & emotional hook]
 
-### 4. Multi-Arc Plot Outline (First 100+ Chapters)
-- **Arc 1 (Ch.1–20)**: [Humiliation → System awakening → First public face-slap → Financial freedom].
-- **Arc 2 (Ch.21–50 / Paywall Arc)**: [Entering high society / business rivals → System Lv.2 unlock → Major climax right across the paywall].
-- **Arc 3 (Ch.51–100)**: [Larger faction/conspiracy → Relationship progression → Global/industry domination].
+### 4. Story Outline (Chronological Plot Arcs)
+- **Phase 1: Inciting Incident & Early Setup (Ch.1–30)**: [Crisis → System awakening → First public payoff → Local arc climax.]
+- **Phase 2: Rising Action & Paywall Arc (Ch.31–100)**: [Entering larger stage → Major rival/faction escalation → System upgrade → Big climax across paywall.]
+- **Phase 3: Mid-Game Climax & Ending Direction (Ch.100+)**: [Core mystery/identity reveal → Final confrontation → Satisfying structural destination.]
 
-### 5. Update Plan
-- Daily updates of 1,500+ words, with 30+ stockpiled chapters ready for Privilege upon going Premium.
+### 5. "Wow Factor" / Selling Points
+- [Why readers click and stay: proven trope + fresh twist.]
+- [Retention engine: how rewards, relationships, and face-slapping escalate without getting repetitive.]
+- [Update commitment: e.g., Daily 1,500+ words, 30+ stockpiled chapters ready for Privilege.]
 ```
