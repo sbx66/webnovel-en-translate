@@ -26,9 +26,12 @@ description: >-
 
 - 去 AI 味规则、词表与两步翻译法：[de-ai-rules.md](./references/de-ai-rules.md)
 - 网文英译术语表与系统词避坑：[glossary.md](./references/glossary.md)
+- 本土化适配与章节拆分/付费卡点：[localization.md](./references/localization.md)
 - 海外向开篇、黄金三章与章末钩子公式：[opening-templates.md](./references/opening-templates.md)
-- Webnovel 签约标准与量化审稿清单：[webnovel-review.md](./references/webnovel-review.md)
+- 书名、简介与编辑大纲填空模板：[pitch-templates.md](./references/pitch-templates.md)
+- Webnovel 签约标准、审查红线与审稿清单：[webnovel-review.md](./references/webnovel-review.md)
 - 连贯性与设定库模板（Story Bible）：[story-bible.md](./references/story-bible.md)
+- 本地一键质检脚本：[qa_check.py](./scripts/qa_check.py)（用法：`python3 scripts/qa_check.py <chapter.md>`）
 
 ---
 

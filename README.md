@@ -25,13 +25,17 @@
 
 ```text
 webnovel-en-translate/
-├── SKILL.md                         # Skill 主入口与四步标准工作流
+├── SKILL.md                         # Skill 主入口与五步闭环工作流
 ├── README.md                        # 项目说明文档
+├── scripts/
+│   └── qa_check.py                  # 本地一键质检脚本（词数/破折号/AI词/误译扫雷）
 └── references/
     ├── de-ai-rules.md               # 去 AI 味规则、词表与两步翻译法
     ├── glossary.md                  # 网文英译术语表与系统词避坑指南
-    ├── opening-templates.md         # 海外向开篇与黄金三章/前 6 章模板
-    ├── webnovel-review.md           # Webnovel 签约标准与多视角审稿清单
+    ├── localization.md              # 本土化适配与章节拆分/付费卡点规范
+    ├── opening-templates.md         # 海外向开篇、黄金三章与章末钩子公式
+    ├── pitch-templates.md           # 书名、标签、3 段式简介与编辑大纲模板
+    ├── webnovel-review.md           # Webnovel 签约标准、审查红线与审稿清单
     └── story-bible.md               # 连贯性与设定库模板（Story Bible）
 ```
 
