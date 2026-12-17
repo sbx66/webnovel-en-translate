@@ -46,7 +46,7 @@ webnovel-en-translate/
 将本仓库克隆到你的 Agent 全局或项目 `skills/` 目录下即可自动发现：
 
 ```bash
-git clone https://github.com/sbx20100804/webnovel-en-translate.git ~/.gemini/config/skills/webnovel-en-translate
+git clone https://github.com/sbx66/webnovel-en-translate.git ~/.gemini/config/skills/webnovel-en-translate
 ```
 
 ### 常用指令示例
