@@ -38,9 +38,34 @@
 
 ---
 
-## 四、参考来源索引
+## 四、章末钩子公式与四种死法（PlotWrite / Royal Road 指南）
+
+### 章末钩子四选一（放在最后 50–150 词）
+每章结尾从以下 4 种钩子里选 1 种，**1–2 章内必须兑现**，同时全书保持约 **3 个悬念** 处于开启状态：
+1. **问题（Question）**：抛出一个紧迫的未知疑问。
+2. **威胁（Threat）**：新敌人、倒计时、突发危机逼近。
+3. **揭露（Revelation）**：关键真相、隐藏身份或系统新功能突然曝光。
+4. **反转（Twist）**：局势急转直下，刚以为稳了却瞬间翻盘。
+
+### 章末钩子四种死法（严禁踩坑）
+1. **结尾大团圆**：把本章矛盾彻底解决完、皆大欢喜，读者毫无点下一章的动力。
+2. **结尾内心独白**：用一大段心理总结、抒情或感慨收尾（泄气感极强）。
+3. **提前剧透悬念**：钩子刚抛出来就顺手解释了答案或降低了危险感。
+4. **连续十章同一种钩子**：一直用同一种套路卡点，读者产生审美疲劳。
+
+### 发章前最后 200 词检查清单
+- 钩子是否落在最后 **50–150 词** 内？
+- 有没有多余的总结句、心理独白把张力泄掉？
+- 这章结尾的钩子类型，是否和前两章有所区分？
+- 读者看完最后一句，脑子里会不会立刻冒出「接下来会怎样？」
+
+---
+
+## 五、参考来源索引
 
 - **前 6 章钩子公式模板**：`https://novelinery.ink/en/templates/web-novel-golden-three-chapters`
 - **黄金三章英文指南**：`https://zenstory.ai/oh-story/novel-opening`
 - **第一章 1500 词蓝图**：`https://readnovax.in/blog/how-to-write-a-webnovel-first-chapter-en`
 - **五种题材第一章开法**：`https://maliangwriter.com/en/blog/chinese-web-novel-genres-explained/`
+- **章末钩子公式**：`https://www.plotwrite.ink/blog/web-novel-pacing-cliffhanger-formula`
+- **Royal Road 章节钩子指南**：`https://www.plotwrite.ink/learn/royal-road-chapter-hook-guide`

@@ -46,7 +46,10 @@
 5. **文风与去 AI 味（Prose & Voice）**：是否还有机翻腔、高频 AI 词、句长平均、情感“说教而非展示（Show, don't tell）”。
 6. **简介与开篇转化（Blurb & Opening Hook）**：简介承诺的卖点是否在前三章兑现。
 
-### 海外多角度审稿工具速查（可选外部复核）
+### 海外多角度审稿与在线粘章打分工具速查（可选外部复核）
+- **Story Rater** (`https://storywith.ai/tools/story-rater`)：免费，粘一章（约 5,000 词内）出总分 + 五项评分（钩子、节奏、清晰度、对话、人物）+ 3 个最该改的点；同站还有 **First Page Critique**（标出读者会在哪停下）和 **Manuscript Readiness Score**（开篇章节就绪分）。
+- **Pruitt 分析引擎** (`https://pruitt.app/features/analysis-engine`)：25 项指标（含钩子强度、节奏、对话），问题直接标在原文上，免绑卡试用。
+- **LITERYS 逐章分析** (`https://www.literys.com/en/chapter-by-chapter-feedback`)：每章打分 + 曲线，专抓开篇钩子被拖延等问题（付费订阅）。
 - **Quill Raven** (`https://quillraven.com/`)：六份报告（编辑总评、剧情漏洞、节奏张力曲线、人物、文风、简介卖点）。
 - **Novel Maestro** (`https://www.novelmaestro.com/features`)：全书分析，14 种诊断角度 + 模拟读者（免费版有初步报告）。
 - **StoryWith AI** (`https://storywith.ai/features`)：结构/节奏/情感弧/人物/对话/连贯性（免费计划免绑卡）。
