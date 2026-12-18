@@ -1,65 +1,94 @@
-# webnovel-en-translate
+# webnovel-en-translate v2.0
 
-中文网文出海英译、去 AI 味润色、术语规范与 Webnovel 签约审稿全流程 Agent Skill。
+Webnovel 英文网文全流程 Agent Skill：**中文网文出海翻译** + **英文原创直写**，男频 / 女频双频道，从开书、写作、去 AI 味、防吃书，到签约评估、包装和后台数据救书。
 
-适用于将中文网文（都市系统、爽文、LitRPG、修仙武侠等）**按意翻译**为地道英文、去除英文机翻腔与 AI 味、统一专有术语避坑、撰写出海简介（Synopsis），以及按 Webnovel 官方签约标准体检前 6 章与正文。
+## 能做什么
 
----
-
-## 核心能力
-
-1. **两步按意翻译法（Meaning-First Translation）**
-   - 第一轮完整还原原文事实、因果、情绪与系统提示；第二轮抛开中文语序外壳，按英语母语网文节奏重构，绝不逐字机翻。
-2. **去 AI 味多轮扫描（Humanizer Pass）**
-   - 内置 8 条去 AI 腔编辑规则、英文 AI 高频词与句式黑名单（破折号禁令、`Not X, but Y` 三毒、`-ing` 浅层总结、强行三连等）与句长节奏起伏规范。
-3. **网文术语规范与直译避坑（Glossary）**
-   - 涵盖都市/系统/爽文/言情高频词（TeaNovel）、LitRPG/系统高危避坑（积分 ≠ integral、副本 ≠ copy、工作台 ≠ workdesk 等）、修仙武侠核心词（Wuxiaworld）与 NovelSail 663 词开源数据集索引。
-4. **海外向开篇与黄金三章模板（Opening Templates）**
-   - 整合第一章 1500 词 8 秒留存蓝图、第一章三张牌、黄金三章四问检验与前 6 章钩子公式。
-5. **Webnovel 官方签约标准与多视角审稿（Contract Review）**
-   - 对照 Webnovel 编辑 Roy 签约六维标准（开篇钩子、剧情、节奏、更新稳定性、人物、简介封面 + 商业潜力）、Synopsis Dos & Don'ts（及与 Story Outline 的严格区分），附 6 维自检清单与海外审稿工具速查。
-
----
+| 模块 | 内容 |
+| :--- | :--- |
+| 双模式 | `Translate` 去水脱敏 → 两步按意翻译 → 去 AI 味与代词核对；`Original` Beat Sheet → 英语思维直写 1,200–1,800 词 |
+| 双频道 | `ML` 男频 / `FL` 女频，各自的题材、爽点引擎、文风和雷区 |
+| 档位 | 质量 `Quick / Normal / Refined`；去 AI 味 `detect / edit / rewrite` |
+| 完稿闭环 | 每章自动输出：正文 + 章节总结与 Story Bible Delta + 6 视角审核与 GO/改/重写判定 |
+| 签约评估 | 第 3 章、4,000 词、20,000 词节点自动追加 100 分 Inkstone 签约评估 + 模拟决定书 |
+| 防吃书 | Story Bible v2.0：代词锁、文风指纹、7 条逻辑链、每 10 章记忆压缩 |
+| 包装运营 | 拆书、封面、书名、简介、申请表、章节名、推流/爆更文案、一星差评预演、后台数据救书 |
+| 脚本 | 一键开书、质检打分、导出网页端 AI 知识包 |
 
 ## 目录结构
 
 ```text
 webnovel-en-translate/
-├── SKILL.md                         # Skill 主入口与五步闭环工作流
-├── README.md                        # 项目说明文档
+├── SKILL.md                    # 主入口：双模式 + 双频道 + 完稿闭环
+├── README.md
+├── LICENSE                     # MIT
 ├── scripts/
-│   └── qa_check.py                  # 本地一键质检脚本（词数/破折号/AI词/误译扫雷）
+│   ├── init_book.py            # 一键开书脚手架
+│   ├── qa_check.py             # 质检 + 0–100 AI 味评分
+│   └── build_exports.py        # 导出网页端 AI 用的 Prompt 与知识包
+├── tests/
+│   └── sample_chapter.md       # 埋雷测试样章
 └── references/
-    ├── de-ai-rules.md               # 去 AI 味规则、词表与两步翻译法
-    ├── glossary.md                  # 网文英译术语表与系统词避坑指南
-    ├── localization.md              # 本土化适配与章节拆分/付费卡点规范
-    ├── opening-templates.md         # 海外向开篇、黄金三章与章末钩子公式
-    ├── pitch-templates.md           # 书名、标签、3 段式简介与编辑大纲模板
-    ├── webnovel-review.md           # Webnovel 签约标准、审查红线与审稿清单
-    └── story-bible.md               # 连贯性与设定库模板（Story Bible）
+    ├── channels.md             # 男频 / 女频规则包
+    ├── de-ai-rules.md          # 去 AI 味、保留红线、4 大 AI 病、评分标尺
+    ├── examples.md             # 4 组 Before/After + 样章文风提取
+    ├── glossary.md             # 术语表与直译避坑
+    ├── localization.md         # 去水、游戏化转译、雷区脱敏、美式排版
+    ├── opening-templates.md    # 8 秒留存、黄金三章、前 6 章钩子、章末清单
+    ├── deconstruct.md          # 爆款拆书与竞品对标
+    ├── cover-guide.md          # 封面规格、100px 终检、生图提示词
+    ├── pitch-templates.md      # 申请表、书名、简介、章节名、推流文案
+    ├── webnovel-review.md      # 4 道门槛、6 视角审核、100 分评估、救书表
+    └── story-bible.md          # Story Bible v2.0
 ```
 
----
-
-## 安装与使用
-
-将本仓库克隆到你的 Agent 全局或项目 `skills/` 目录下即可自动发现：
+## 安装
 
 ```bash
 git clone https://github.com/sbx66/webnovel-en-translate.git ~/.gemini/config/skills/webnovel-en-translate
 ```
 
-### 常用指令示例
+## 对话里怎么用
 
-- 「用 `webnovel-en-translate` 把第 1 章翻译成地道英文并去 AI 味」
-- 「帮我检查这段英文译稿的 AI 味和系统术语避坑」
-- 「按海外向黄金三章模板和 Webnovel 签约标准体检前 3 章」
-- 「按 Webnovel 规范帮我写一份英文简介（Synopsis）和编辑大纲（Story Outline）」
+- 「用 webnovel-en-translate 开一本男频都市系统新书」
+- 「翻译第 12 章，女频，Refined 档」
+- 「用英文直写下一章，先给 Beat Sheet」
+- 「这章去 AI 味，只打分不改（detect）」
+- 「按 100 分签约评估审一下前 3 章」
+- 「帮我写 Inkstone 申请表 / 简介 / 书名」
+- 「曝光高点击低怎么救」
 
----
+## 脚本用法
+
+```bash
+# 一键开书（在当前目录或 --dir 下生成书的文件夹）
+python3 scripts/init_book.py "Book Title" --mode original --channel ml
+python3 scripts/init_book.py "Book Title" --mode translate --channel fl --dir ~/Desktop
+
+# 质检：单章或整个目录；可带术语表、输出 JSON、严格模式
+python3 scripts/qa_check.py chapters/
+python3 scripts/qa_check.py chapter.md --glossary glossary.json --json
+python3 scripts/qa_check.py chapters/ --strict      # 有不合格章节时退出码为 1
+
+# 演示 / 回归测试
+python3 scripts/qa_check.py tests/sample_chapter.md
+
+# 导出给 ChatGPT / Gemini / DeepSeek / Kimi 网页端使用
+python3 scripts/build_exports.py
+# -> exports/system-prompt.md（贴进系统提示）+ exports/knowledge-pack.md（作为知识文件上传）
+```
+
+`qa_check.py` 检查项：词数（1,200–1,800）、汉字/全角残留、破折号、AI 高频词、not just…but / wasn't…it was、句尾 -ing、直译雷区、句长标准差、假爽短句、过滤词、文字墙、冒号对话、引号外标点、连续 3 段无标签对话、短段 he/she 混用、术语表大小写，并给出 0–100 AI 味评分（≤ 25 通过，26–35 精修，> 35 重写）。
 
 ## 参考来源
 
-- 去 AI 味：`humanize-writing`、Maisa Korhonen、LearnAIMindset、`blader/humanizer` × `vibe-studio/humanizer`、Biegao 两步翻译法
-- 术语表：TeaNovel Glossary、NovelVerba System/LitRPG Guide、Wuxiaworld General Glossary、NovelSail 663-term Dataset (MIT)
-- 开篇与签约：Webnovel Inkstone Academy（编辑 Roy 签约标准 & Synopsis Dos & Don'ts）、Novelinery、ZenStory、ReadNovaX、MaLiangWriter
+- 去 AI 味：humanize-writing、Maisa Korhonen、LearnAIMindset、blader/humanizer、vibe-studio/humanizer、Biegao 两步翻译法
+- 术语：TeaNovel、NovelVerba、Wuxiaworld、NovelSail（MIT）
+- 开篇与钩子：Novelinery、ZenStory、ReadNovaX、MaLiangWriter、PlotWrite
+- 审稿：Chinese-WebNovel-Master、rhythm-review、novel-review、Story Rater、Pruitt、LITERYS
+- 设定库：Knacco、Seabell、GeekArt、novel-assistant、novel-master
+- 签约与运营：Webnovel Inkstone Academy
+
+## License
+
+MIT

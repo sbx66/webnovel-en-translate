@@ -1,97 +1,91 @@
 ---
 name: webnovel-en-translate
 description: >-
-  中文网文出海英译、去 AI 味润色、术语规范、Story Bible 跨章连贯性维护与 Webnovel 签约审稿全流程技能。
-  适用于将中文网文（都市系统、爽文、LitRPG、修仙武侠等）按意翻译为地道英文、
-  去除英文机翻腔/AI 味、校验网文专有术语避坑、维护人物声线与设定库、
-  按海外黄金三章/章末钩子公式改写开篇、撰写出海简介（Synopsis），
-  或按 Webnovel 官方签约标准与多视角审稿清单体检章节。
+  Webnovel 英文网文全流程技能 v2.0：中文网文出海翻译（Translate）+ 英文原创直写（Original），
+  男频 ML / 女频 FL 双频道，去 AI 味（detect/edit/rewrite）、术语避坑、本土化脱敏、
+  Story Bible 防吃书与记忆压缩、完稿自动总结 + 6 视角审核 + 100 分 Inkstone 签约评估，
+  以及拆书、封面、书名简介、申请表、推流文案和后台数据救书。
+  用户说"翻译第X章""用英文写下一章""开一本 Webnovel 新书""去AI味""审一下能不能签约"
+  "写简介/书名/申请表""拆这本爆款""做封面提示词""数据不好怎么救"时使用。
 ---
 
-# Webnovel EN Translate: 中文网文出海英译、去 AI 味、连贯性与签约审稿
+# Webnovel EN v2.0：译 / 写 双模式 × 男频 / 女频 双频道
 
-本 Skill 整合了**两步按意翻译法**、**英文去 AI 味编辑规则与模式库**、**中文网文/系统流权威术语表与避坑指南**、**海外向黄金三章与章末钩子公式**、**Story Bible 跨章连贯性模板**，以及 **Webnovel 官方签约审核标准与开源量化审稿体系**。
+## 一、先定 3 个开关（用户没说就用默认值）
 
-## 适用场景
+| 开关 | 选项 | 默认 |
+| :--- | :--- | :--- |
+| 创作模式 | `Translate`（中译英）/ `Original`（英文原创直写） | 有中文原文 → Translate；否则 Original |
+| 频道 | `ML` 男频 / `FL` 女频 | 按题材判断，拿不准就问 |
+| 质量档位 | `Quick`（日更赶稿，跳过长审稿）/ `Normal`（正式连载）/ `Refined`（黄金三章、前 10 章、付费卡点章） | Normal；第 1–3 章和付费前一章自动升 Refined |
+| 去 AI 味档位 | `detect`（只打分定位，不改稿）/ `edit`（局部精修）/ `rewrite`（整章重构，事实不变） | edit |
 
-- 将中文网文章节翻译为地道、有网感的英文（非逐字机翻）
-- 对已有英文译稿进行**去 AI 味（Humanize）**改写与节奏润色
-- 统一都市系统流、爽文、修仙/武侠等专有术语，避开直译陷阱（如积分 ≠ integral、副本 ≠ copy）
-- 搭建或更新本书 **Story Bible**（人物声线指纹、资金/数值账本、P1–P3 伏笔追踪、三档事实状态），防止跨章吃书
-- 按海外 8 秒法则、黄金三章四问、章末钩子四选一与最后 200 词清单优化开篇与卡点
-- 撰写或体检 Webnovel 签约用的 **Synopsis（简介）** 与 **Story Outline（大纲）**
-- 按 Webnovel 编辑六维标准、黄金三章 `GO/改/重写` 审计、六维节奏 `A–D` 评分与四视角硬性合格线审稿
+频道一定后读取 [channels.md](./references/channels.md) 对应的爽点引擎、文风与雷区。
 
-## 核心参考文档（按需读取）
+## 二、参考文档索引（按需读，不要一次全读）
 
-- 去 AI 味规则、词表与两步翻译法：[de-ai-rules.md](./references/de-ai-rules.md)
-- 网文英译术语表与系统词避坑：[glossary.md](./references/glossary.md)
-- 本土化适配与章节拆分/付费卡点：[localization.md](./references/localization.md)
-- 海外向开篇、黄金三章与章末钩子公式：[opening-templates.md](./references/opening-templates.md)
-- 书名、简介与编辑大纲填空模板：[pitch-templates.md](./references/pitch-templates.md)
-- Webnovel 签约标准、审查红线与审稿清单：[webnovel-review.md](./references/webnovel-review.md)
-- 连贯性与设定库模板（Story Bible）：[story-bible.md](./references/story-bible.md)
-- 本地一键质检脚本：[qa_check.py](./scripts/qa_check.py)（用法：`python3 scripts/qa_check.py <chapter.md>`）
+| 文件 | 什么时候读 |
+| :--- | :--- |
+| [channels.md](./references/channels.md) | 每次开工：男/女频题材、爽点、文风、雷区 |
+| [de-ai-rules.md](./references/de-ai-rules.md) | 去 AI 味、保留红线、0–100 评分 |
+| [examples.md](./references/examples.md) | 需要对照 Before/After 或从样章提文风时 |
+| [glossary.md](./references/glossary.md) | 系统/LitRPG/都市/修仙术语 |
+| [localization.md](./references/localization.md) | Translate 模式去水、游戏化转译、雷区脱敏、美式排版 |
+| [opening-templates.md](./references/opening-templates.md) | 写/改第 1–6 章、检查章末钩子 |
+| [deconstruct.md](./references/deconstruct.md) | 开书前拆爆款、竞品对标 |
+| [cover-guide.md](./references/cover-guide.md) | 封面与生图提示词 |
+| [pitch-templates.md](./references/pitch-templates.md) | 书名、简介、章节名、申请表、推流/爆更文案 |
+| [webnovel-review.md](./references/webnovel-review.md) | 审稿、签约评估、上线检查、后台数据救书 |
+| [story-bible.md](./references/story-bible.md) | 每章写前读、写后回写 Delta、每 10 章压缩 |
 
----
+脚本（在 Skill 目录下运行）：
+- `python3 scripts/init_book.py "Book Title" --mode translate|original --channel ml|fl [--dir 路径]`：一键开书脚手架
+- `python3 scripts/qa_check.py <文件或目录> [--glossary glossary.json] [--json] [--strict]`：质检 + 0–100 AI 味评分
+- `python3 scripts/build_exports.py`：导出网页端 AI 可用的 `exports/system-prompt.md` 与 `exports/knowledge-pack.md`
 
-## 标准五步闭环工作流
+## 三、Translate 模式（中文网文出海）
 
-### Step 1：定锚上下文 & 读取 Story Bible（先对齐，再动笔）
+1. **读设定**：本书 Story Bible（代词锁、文风指纹、账本、伏笔）+ 术语表。`❓ 未决` 的事实不准脑补。
+2. **去水脱敏**（[localization.md](./references/localization.md)）：路人震惊压成 1–2 句，章首复述压成 1 句，面板只贴变动项；欧美雷区按脱敏表处理。
+3. **两步按意翻译**：第一遍忠实还原信息、因果、情绪；第二遍丢掉中文语序，用英语母语网文作者的写法重写。对话贴合角色声线。
+4. **去 AI 味 + 代词核对**：按档位处理；中文省略主语的句子逐句确认 he/she/they，与 Story Bible 代词锁一致。
 
-动手前先确认 5 个要素（用户未说明时采用默认出海网文设定）：
-1. **目标读者与平台**：默认 Webnovel / 英文网文连载读者（手机竖屏阅读、快节奏、强情绪）。
-2. **改动幅度**：
-   - `轻改`：只修语法、错词与术语错误，尽量不动句式。
-   - `中改`（默认）：可重排语序、拆长句、去机翻腔与 AI 词，保持剧情与事实 100% 不变。
-   - `重写`：按意思重构英文表达（Translate by meaning, not sentence-by-sentence），保留全部事实、爽点与人物声音。
-3. **术语与连贯性对齐**：读取 [glossary.md](./references/glossary.md) 与本书 **Story Bible**（参照 [story-bible.md](./references/story-bible.md)），锁定人名、系统面板格式、角色声线指纹、当前资产/数值账本及 `✅ 已确认` 事实（严禁把 `❓ 未决` 脑补成既定设定）。
-4. **禁止事项**：不增删原文事实与数字；不加戏说教；不擅自弱化爽点或改写人设。
-5. **输出格式**：默认输出纯净英文正文 + 关键改动/术语取舍表 + 本章 Story Bible 状态变化快照（Delta）。
+## 四、Original 模式（英文原创直写）
 
-### Step 2：两步按意翻译（先忠实，再地道）
+**开书立项**（一次性）：选频道 → 拆 1–2 本同类爆款（[deconstruct.md](./references/deconstruct.md)）→ 定卖点、书名、简介、大纲（[pitch-templates.md](./references/pitch-templates.md)）→ 跑 `init_book.py` 建 Story Bible。
 
-严禁一步到位直接“翻得地道”（容易丢细节或产生 AI 套话），严格分两步：
-1. **第一轮（忠实直译 / Meaning Pass）**：
-   - 完整还原原文信息、动作因果、潜台词、对话语气与系统提示。
-   - 遇到中文成语、网络梗、公文/书面骨架，先剥离字面壳子，提取**真实意图与情绪**。
-2. **第二轮（英语母语重构 / Native Flow Pass）**：
-   - **按意思翻译而非逐句对应**：合并零碎流水句，拆分中文超长复句，用英语自然的主动语态和动作动词重述。
-   - 对话必须口语化、贴合 Story Bible 里的**角色声线指纹**，绝不翻译成书面语。
-   - 系统提示（HUD / Notifications）统一采用英文 LitRPG / 游戏界面惯例（短促、清晰、用 `[...]` 或规范面板格式）。
+**单章直写**：
+1. 先出 3–4 行 **Beat Sheet**：目标 → 阻碍 → 反转 → 钩子。
+2. 用英语思维直接写 1,200–1,800 词。**禁止先想中文再翻**。
+3. 按频道包检查爽点/情绪价值，按 [opening-templates.md](./references/opening-templates.md) 检查章末最后 50–150 词的钩子。
 
-### Step 3：去 AI 味多轮扫描（Humanize Pass）
+## 五、完稿自动闭环（Normal / Refined 每章必出；Quick 只出 Part 1 + 词数 + AI 分）
 
-读取 [de-ai-rules.md](./references/de-ai-rules.md)，对英文稿执行强制扫描与清理：
-1. **清剿高频 AI 词**：`delve`, `tapestry`, `landscape`, `testament`, `underscore`, `showcase`, `pivotal`, `vibrant`, `foster`, `garner`, `intricate`, `interplay`, `quietly`, `serves as`, `boasts` 等一律换成具体平实的词。
-2. **干掉典型 AI 句式**：
-   - 禁用滥用破折号（`—` / `–`），改为句号、逗号或重写。
-   - 干掉“Not just X, but Y / not merely... but...”虚空打靶句式，直接说重点。
-   - 干掉结尾 `-ing` 浅层总结（`..., highlighting / symbolizing / ensuring...`）。
-   - 打破三段式排比（Forced triples）与对称清单结构。
-   - 删掉假坦诚开头（`Honestly?`, `Here's the thing`）与空洞正能量结尾。
-3. **制造节奏起伏（Burstiness）**：刻意混搭 3–5 词的短句（打脸/反转/情绪冲击）与 15–25 词的长句（场景铺垫），避免句长平均。
-4. **朗读检验**：默读一遍，卡顿、书面、像说明书或客服的句子立刻改回人话。
+**Part 1：纯净英文正文**
+手机竖屏排版，可直接粘贴进 Inkstone。不夹带任何注释。
 
-### Step 4：术语校验、钩子检查 & 签约审计
+**Part 2：章节总结 & Story Bible Delta**
+- 一句话本章主线梗概
+- 状态增量：时间、地点、资产/数值/伤势、新角色（含 GENDER 代词锁）、新增/回收伏笔（P1–P3）
+- 3–5 处关键改动与术语取舍表（原文 → 译文/写法 → 理由）
+- 每满 10 章或每卷结束：提示并执行**记忆压缩**（10 条 Delta 合成 1 段 Arc Summary，已回收伏笔归档），模板见 [story-bible.md](./references/story-bible.md)
 
-1. **术语避坑复核**（见 [glossary.md](./references/glossary.md)）：
-   - 确认没有把 `积分` 译成 `integral`（应为 `Points`）、`副本` 译成 `copy`（应为 `Dungeon` / `Instance`）、`工作台` 译成 `workdesk`（应为 `Crafting Bench`）等机翻硬伤。
-   - 全文同一专有名词拼写与大小写 100% 统一。
-2. **开篇与章末钩子检查**（见 [opening-templates.md](./references/opening-templates.md)）：
-   - 前 3–6 章核对「8 秒/前 3 屏钩子」「第一章三张牌」「黄金三章四问」与「前 6 章钩子公式」。
-   - 每章发章前检查**最后 200 词**：确认落在四选一钩子（问题/威胁/揭露/反转）的最后 50–150 词内，避开四种死法（大团圆、内心独白、提前剧透、连续同一种钩子）。
-3. **签约与量化审稿**（当用户要求审稿、写简介或准备投稿 Webnovel 时，读取 [webnovel-review.md](./references/webnovel-review.md)）：
-   - 按 Webnovel 编辑 Roy 六维标准（商业潜力权重最高）+ 黄金三章 `GO / 改 / 重写` 结论 + 六维节奏 `A–D` 分级 + 四视角 3 条硬性合格线（前 500 字有钩子、每 3 章至少 1 个爽点、无连续 3 章平淡）挑刺。
-   - 检查 `Synopsis`（给读者的电梯演讲）与 `Story Outline`（给编辑的故事大纲）是否严格区分。
+**Part 3：自动审核**
+- 硬指标：词数（对照 1,200–1,800）、AI 味评分 0–100（能跑脚本就跑 `qa_check.py`）、章末钩子类型与落点
+- 6 视角挑刺（每个视角 1–2 句，只挑问题，不夸）：签约编辑 / 欧美付费老读者（按频道切换）/ 母语文字编辑 / 连载逻辑审计 / 商业变现顾问 / 平台风控
+- 判定：`GO`（可发）/ `改`（附 Top 3 必改项 + 可直接替换的句子）/ `重写`
+- **节点自动升级**：写到第 3 章、累计 4,000 词（Vetting）、累计 20,000 词（申约节点）时，追加 [webnovel-review.md](./references/webnovel-review.md) 的 **100 分 Inkstone 签约评估 + 模拟决定书**
 
-### Step 5：回写 Story Bible 状态快照（Delta）
+## 六、其他任务入口
 
-连载翻译或续写每完成一章，按 [story-bible.md](./references/story-bible.md) 顺手输出 3–5 行 **Chapter State Delta**（时间推进、地点转移、资产/数值变化、关系变化、新增/回收的钩子与 P1–P3 伏笔），标明出处 `[Ch.X]`，直接作为下一章的防吃书上下文。
+- **只去 AI 味**：按档位执行 [de-ai-rules.md](./references/de-ai-rules.md)，超过 35 分最多迭代 3 轮。
+- **拆书 / 竞品对标**：[deconstruct.md](./references/deconstruct.md)
+- **封面**：[cover-guide.md](./references/cover-guide.md)
+- **书名、简介、申请表、推流文案**：[pitch-templates.md](./references/pitch-templates.md)
+- **数据救书、一星差评预演、上线检查**：[webnovel-review.md](./references/webnovel-review.md)
 
----
+## 七、铁律
 
-## 交付规范
-
-- **翻译/润色任务**：先给干净可直接发布的英文正文，再附精简的 **改动与术语表**（3–8 处关键取舍）与 **本章 Story Bible Delta**（连载时）。
-- **审稿/简介体检任务**：直接给出 `GO / 改 / 重写` 结论、劝退点、钩子欠债与商业潜力短板，并附可直接替换的改写方案，不空泛夸奖。
+- 不增删原文事实、数字和剧情信息差；不改作者人设与剧情走向。
+- 审稿时不改作者正文文件，只给报告和改法；改稿前先备份原稿。
+- 结尾落在具体动作或钩子上，不写总结升华。
