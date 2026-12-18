@@ -270,12 +270,45 @@ webnovel-en-translate/
 
 ## 参考来源
 
-- 去 AI 味：humanize-writing、Maisa Korhonen、LearnAIMindset、blader/humanizer、vibe-studio/humanizer、Biegao 两步翻译法、[tropes.fyi](https://gist.github.com/ossa-ma/f3baa9d25154c33095e22272c631f5a1)、[Current AI Tells](https://ehprybylski.substack.com/p/current-ai-tells)
-- 术语：TeaNovel、NovelVerba、Wuxiaworld、NovelSail（MIT）
-- 开篇与钩子：Novelinery、ZenStory、ReadNovaX、MaLiangWriter、PlotWrite
+技能内容综合了以下资料。各参考文档末尾也列有对应来源。
+
+**去 AI 味**
+- humanize-writing、Maisa Korhonen、LearnAIMindset、blader/humanizer、vibe-studio/humanizer、Biegao 两步翻译法
+- [tropes.fyi：AI 写作套路清单](https://gist.github.com/ossa-ma/f3baa9d25154c33095e22272c631f5a1)
+- [Current AI Tells（含小说专章）](https://ehprybylski.substack.com/p/current-ai-tells)
+- [Graphite 研究：AI 写作特征的变化](https://www.newsbytesapp.com/news/science/study-reveals-ai-tells-in-writing-like-overusing-certain-words/story)
+- [Reuters Institute：AI 文字与人类写作的差异](https://reutersinstitute.politics.ox.ac.uk/news/how-ai-generated-prose-diverges-human-writing-and-why-it-matters)
+
+**翻译与本土化**
+- [DITING：网文翻译评测框架（arXiv 2510.09116）](https://arxiv.org/abs/2510.09116)：成语、一词多义、术语、时态、零代词、文化安全 6 维
+- [WMT 2024 成语翻译任务（ACL Anthology）](https://aclanthology.org/2024.wmt-1.95.pdf)
+- [BWB 中英网文平行语料（arXiv 2210.14667）](https://arxiv.org/abs/2210.14667)
+- [篇章级机器翻译评测（arXiv 2305.11142）](https://arxiv.org/abs/2305.11142)
+
+**术语**
+- TeaNovel、NovelVerba、Wuxiaworld、NovelSail（MIT）
+- Wuxiaworld 作品术语表示例：[First Immortal of the Sword](https://www.wuxiaworld.com/page/first-immortal-of-the-sword/glossary)、[Talisman Emperor](https://www.wuxiaworld.com/page/talisman-emperor/glossary)
+- [Writer's Digest：修仙小说解析](https://www.writersdigest.com/cultivation-novels-explained)
+- [World Anvil：LitRPG 写法](https://www.worldanvil.com/academy/what-is-litrpg-and-how-to-write-it)
+- [Wikipedia：Progression fantasy](https://en.wikipedia.org/wiki/Progression_fantasy)、[LitRPG](https://en.wikipedia.org/wiki/LitRPG)、[Xianxia](https://en.wikipedia.org/wiki/Xianxia)
+
+**开篇与章末钩子**
+- Novelinery、ZenStory、ReadNovaX、MaLiangWriter、PlotWrite
+- [The Write Practice：钩子是两半](https://thewritepractice.com/cliffhanger-meaning/)
+- [Wattpad Creators：冲突与钩子强度](https://creators.wattpad.com/writing-resources/conflict-storycoaster-and-cliffhangers)
+- [MasterClass：Dan Brown / R.L. Stine 的钩子技巧](https://masterclass.com/articles/tips-for-writing-enthralling-cliffhangers)
+- [Indie Author Magazine：连载小说的节奏](https://indieauthormagazine.com/the-intentional-craft-of-successful-serialized-fiction)
+- [World Anvil：如何写连载小说](https://academy.worldanvil.com/blog/how-to-write-serial-fiction)
+
+**审稿与设定库**
 - 审稿：Chinese-WebNovel-Master、rhythm-review、novel-review、Story Rater、Pruitt、LITERYS
 - 设定库：Knacco、Seabell、GeekArt、novel-assistant、novel-master
-- 签约与运营：Webnovel Inkstone Academy、[Rest of World（2026）](https://restofworld.org/2026/china-ai-web-novels/)
+
+**签约、合同与行业动态**
+- Webnovel Inkstone Academy
+- [Webnovel 社区作者指南](https://docs.google.com/document/u/0/d/1F2lsxutI4g2LQucUS0-WGtCDtm_5Uxl_TiEhxMPZeDI/mobilebasic)（非官方）
+- [Writer Beware：Webnovel 合同分析](https://writerbeware.blog/2023/01/20/bad-contract-alert-webnovel/)
+- [Rest of World：中国平台整治 AI 网文（2026）](https://restofworld.org/2026/china-ai-web-novels/)
 
 ## License
 

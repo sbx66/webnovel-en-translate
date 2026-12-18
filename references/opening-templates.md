@@ -58,6 +58,9 @@
 - 有没有多余的总结句、心理独白把张力泄掉？
 - 这章结尾的钩子类型，是否和前两章有所区分？
 - 读者看完最后一句，脑子里会不会立刻冒出「接下来会怎样？」
+- **下一章开头接住了吗？** 钩子是两半：上一章结尾抛问题，下一章前 100 词要立刻给推进，不能先绕回日常。
+- **强度有起伏吗？** 不必章章生死悬念，连续高压会让读者麻木；生死级、揭秘级、情绪级、小悬念轮换使用。
+- **旧钩子兑现了吗？** 抛出的问题必须在后续章节回答，长期不兑现会被视为骗追读。
 
 ---
 
@@ -69,3 +72,7 @@
 - **五种题材第一章开法**：`https://maliangwriter.com/en/blog/chinese-web-novel-genres-explained/`
 - **章末钩子公式**：`https://www.plotwrite.ink/blog/web-novel-pacing-cliffhanger-formula`
 - **Royal Road 章节钩子指南**：`https://www.plotwrite.ink/learn/royal-road-chapter-hook-guide`
+- **钩子是两半（结尾 + 下一章开头）**：`https://thewritepractice.com/cliffhanger-meaning/`
+- **钩子强度要轮换**：`https://creators.wattpad.com/writing-resources/conflict-storycoaster-and-cliffhangers`
+- **每章备 5 个候选结尾（Dan Brown）**：`https://masterclass.com/articles/tips-for-writing-enthralling-cliffhangers`
+- **兑现钩子与连载节奏**：`https://indieauthormagazine.com/the-intentional-craft-of-successful-serialized-fiction`
