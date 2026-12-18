@@ -93,6 +93,35 @@
 3. **换词强迫症**：同一个人一段里换四种叫法（Nate / the young man / the rider / our protagonist）。统一用名字或代词。
 4. **意义注水**：给普通动作强行加意义（"a gesture that spoke volumes about the bond they shared"）。删掉。
 
+## 六点五、2026 新版 AI 味特征（小说专用，2026-12 网络调研）
+
+> 2026 年起破折号和 `delve` 作为 AI 标志在减弱（新模型已少用），**句式结构**才是最稳定的识别信号。单个命中不等于 AI，要看密度和组合。
+
+**句式（qa_check.py 已自动扫描）**
+- 倒数否定：`Not X. Not Y. Just Z.`
+- 自问自答：`The answer? Silence.` / `The worst part? He knew.`
+- 原因反转：`not because X, but because Y`
+- 连续三连排比（tricolon）、同一个比喻反复使用
+
+**套话词（qa_check.py 已加入词表）**
+- 装深沉副词：`quietly`, `deeply`, `fundamentally`, `remarkably`, `plainly`
+- 空心名词/动词：`navigate`, `journey`（泛用）, `grounded`, `genuine`, `at its core`, `speaks to`, `carries weight`, `let that sink in`, `sit with`, `that landed`
+
+**套路身体语言（命中即替换成本角色独有的动作）**
+- `jaw worked`, `throat tightened`, `said thickly`, `a wet laugh`, `with two fingers`, 捂嘴哭、膝盖咔响、动不动写气味
+
+**AI 高频名字（起名避开；qa_check.py 会提示）**
+- 人名：Elara, Lyra, Mira, Mara, Maren, Calder, Voss, Holloway, Hale, Ashby, Pell, Okafor
+- 地名/组织：Raven- 开头（Ravensmoor）、Ironhaven、The Northern Reaches、The Council
+
+**剧情层 AI 病**
+- 主角被动：事件推着走，不主动选择
+- 冲突秒解：麻烦一章内顺利解决，不留尾巴（网文最伤追读）
+- 天降便利：障碍凭空消失、道具刚好出现
+- 对白无潜台词，人物说出作者的主题
+- 角色模板化：慈母心大妈、冷血律师、蠢萌好友；孩子都一个声音
+- 设定漂移：伤势、年龄、时间前后对不上（用 Story Bible 账本防）
+
 ## 七、12 项指标与 0–100 AI 味评分
 
 | # | 指标 | 脚本是否自动检测 |

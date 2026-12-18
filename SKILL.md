@@ -11,7 +11,7 @@ description: >-
 
 # Webnovel EN v2.0：译 / 写 双模式 × 男频 / 女频 双频道
 
-## 一、先定 3 个开关（用户没说就用默认值）
+## 一、先定 4 个开关（用户没说就用默认值）
 
 | 开关 | 选项 | 默认 |
 | :--- | :--- | :--- |
@@ -41,7 +41,9 @@ description: >-
 
 脚本（在 Skill 目录下运行）：
 - `python3 scripts/init_book.py "Book Title" --mode translate|original --channel ml|fl [--dir 路径]`：一键开书脚手架
-- `python3 scripts/qa_check.py <文件或目录> [--glossary glossary.json] [--json] [--strict]`：质检 + 0–100 AI 味评分
+- `python3 scripts/qa_check.py <文件或目录> [--glossary glossary.json] [--json] [--strict]`：质检 + 0–100 AI 味评分 + 0–100 读者吸引力评分（开头/章末钩子/爽点密度/对白占比/手机可读性）+ 重复短语、-ly 副词、平淡结尾检查
+- `python3 scripts/bible_check.py story-bible.md chapters/`：查漏记角色、代词与 GENDER LOCK 冲突、久未出场角色（每章写完、回写 Delta 前跑）
+- `python3 -m unittest discover tests`：改脚本后跑，确认没改坏
 - `python3 scripts/build_exports.py`：导出网页端 AI 可用的 `exports/system-prompt.md` 与 `exports/knowledge-pack.md`
 
 ## 三、Translate 模式（中文网文出海）
@@ -72,7 +74,8 @@ description: >-
 - 每满 10 章或每卷结束：提示并执行**记忆压缩**（10 条 Delta 合成 1 段 Arc Summary，已回收伏笔归档），模板见 [story-bible.md](./references/story-bible.md)
 
 **Part 3：自动审核**
-- 硬指标：词数（对照 1,200–1,800）、AI 味评分 0–100（能跑脚本就跑 `qa_check.py`）、章末钩子类型与落点
+- 硬指标：词数（对照 1,200–1,800）、AI 味评分 0–100、**读者吸引力评分 0–100（目标 ≥70 / B 级；黄金三章和付费卡点章 ≥85 / A 级）**、章末钩子类型与落点（能跑脚本就跑 `qa_check.py`，按它给的改进提示逐条修）
+- 一致性：跑 `bible_check.py`，新角色先补进 Story Bible 和 GENDER LOCK 再出 Delta
 - 6 视角挑刺（每个视角 1–2 句，只挑问题，不夸）：签约编辑 / 欧美付费老读者（按频道切换）/ 母语文字编辑 / 连载逻辑审计 / 商业变现顾问 / 平台风控
 - 判定：`GO`（可发）/ `改`（附 Top 3 必改项 + 可直接替换的句子）/ `重写`
 - **节点自动升级**：写到第 3 章、累计 4,000 词（Vetting）、累计 20,000 词（申约节点）时，追加 [webnovel-review.md](./references/webnovel-review.md) 的 **100 分 Inkstone 签约评估 + 模拟决定书**

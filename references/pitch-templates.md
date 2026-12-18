@@ -80,7 +80,7 @@ Chronological Plot Arcs (Full Spoilers for Editors):
 ### Field 4: Book's wow-factor (Max 3,500 chars)
 - Hook & Fresh Twist: [Proven trope + fresh twist in 1–2 punchy sentences.]
 - Retention Engine: [How rewards, relationships, and face-slapping escalate without getting repetitive.]
-- Update Commitment: [e.g., Daily 2 chapters (1,500–2,000 words/chapter), full multi-volume outline ready.]
+- Update Commitment: [e.g., Daily 2 chapters (1,200–1,800 words/chapter), full multi-volume outline ready.]
 
 ### Field 5–7: Dropdowns & Radio
 - Release frequency: Updates 7 days a week
@@ -92,7 +92,7 @@ Chronological Plot Arcs (Full Spoilers for Editors):
 
 ## 四、Inkstone 签约申请表“满分填写” 6 条铁律
 
-1. **最佳申请时机（20,000–30,000 词）**：虽然满 12,000 词即解锁按钮，但攒到 **20,000–30,000 词（15–20 章）** 再提交过签率更高；**等待审核的 1–7 个工作日内绝不能断更**，停更主页会被直接扣分或拒签。
+1. **最佳申请时机（20,000–30,000 词）**：虽然满 12,000 词即解锁按钮，但攒到 **20,000–30,000 词（15–20 章）** 再提交过签率更高；**审核期间（通常约 7 个工作日，最长 2 周）绝不能断更**，停更主页会被直接扣分或拒签。
 2. **大纲绝不对编辑藏剧透**：不要像简介一样卖关子，必须把核心反转、系统升级路线、每卷 Boss 和结局方向全部摊开，证明故事不会写到 20 章就卡壳。
 3. **主角写“动机 + 缺陷 + 主动性”**：不水身高体重和流水账履历，也不写被动挨打的苦情受害者；写清主角最迫切的目标、真实弱点，以及金手指如何驱动他主动出击。
 4. **Wow Factor 当 30 秒投资路演写**：严禁留白或写空话（如 *"My book is interesting with good grammar"*），必须用 **「爆款老套路 + 反差新玩法」** 一句话打穿卖点。
@@ -103,7 +103,7 @@ Chronological Plot Arcs (Full Spoilers for Editors):
 
 ## 五、Inkstone 申请表官方规则补充
 
-- **审核周期最长 2 周**；第 1 周后台可能弹出 `continue applying` 提示，不要乱点，等结果。
+- **审核通常约 7 个工作日，最长 2 周**；第 1 周后台可能弹出 `continue applying` 提示，不要乱点，等结果。
 - **编辑不负责润色文案**，申请表要自己写干净。
 - **结果区分**：`Rejected`（本书可能永久不能再申）与 `Declined`（可修改后重申；原封不动重新提交会被系统自动拒）。
 - **他站发布如实填写**（Don't lie）：书在别的平台发过就照实写。
