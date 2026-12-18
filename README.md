@@ -11,12 +11,14 @@
 <br>
 
 ![version](https://img.shields.io/badge/version-2.2-4F46E5?style=for-the-badge)
-![python](https://img.shields.io/badge/python-3.8+-3776AB?style=for-the-badge&logo=python&logoColor=white)
+![python](https://img.shields.io/badge/python-3.9+-3776AB?style=for-the-badge&logo=python&logoColor=white)
 ![deps](https://img.shields.io/badge/依赖-零-22C55E?style=for-the-badge)
-![tests](https://img.shields.io/badge/tests-40_passing-22C55E?style=for-the-badge)
+[![Tests](https://img.shields.io/github/actions/workflow/status/sbx66/webnovel-en-translate/test.yml?branch=main&style=for-the-badge&label=tests)](https://github.com/sbx66/webnovel-en-translate/actions/workflows/test.yml)
 ![license](https://img.shields.io/badge/license-MIT-64748B?style=for-the-badge)
 
 <br>
+
+**简体中文** · [English](README.en.md)
 
 [🚀 快速开始](#start) · [✨ 功能](#features) · [🔄 流程](#flow) · [🛠️ 脚本](#tools) · [📊 评分](#scoring) · [❓ 问题](#faq)
 
@@ -379,7 +381,9 @@ python3 -m unittest discover tests
 ```text
 webnovel-en-translate/
 ├── SKILL.md                    # 主入口：双模式 + 双频道 + 完稿闭环
-├── README.md
+├── README.md                   # 中文说明
+├── README.en.md                # English README
+├── .github/workflows/test.yml  # 每次 push 自动跑测试
 ├── LICENSE                     # MIT
 ├── scripts/
 │   ├── init_book.py            # 一键开书
