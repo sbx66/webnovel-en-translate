@@ -1,12 +1,12 @@
 ---
 name: webnovel-en-translate
 description: >-
-  Webnovel 英文网文全流程技能 v2.0：中文网文出海翻译（Translate）+ 英文原创直写（Original），
-  男频 ML / 女频 FL 双频道，去 AI 味（detect/edit/rewrite）、术语避坑、本土化脱敏、
-  Story Bible 防吃书与记忆压缩、完稿自动总结 + 6 视角审核 + 100 分 Inkstone 签约评估，
-  以及拆书、封面、书名简介、申请表、推流文案和后台数据救书。
-  用户说"翻译第X章""用英文写下一章""开一本 Webnovel 新书""去AI味""审一下能不能签约"
-  "写简介/书名/申请表""拆这本爆款""做封面提示词""数据不好怎么救"时使用。
+  Webnovel 英文网文出海与原创全流程技能 v2.0（仅限英文/出海网文，不用于纯中文去AI味）：
+  中文网文出海英译（Translate）+ 英文原创直写（Original），男频 ML / 女频 FL 双频道，
+  英文去 AI 味（detect/edit/rewrite）、系统术语避坑、本土化脱敏、Story Bible 防吃书与记忆压缩、
+  完稿自动总结 + 6 视角审核 + 100 分 Inkstone 签约评估，以及拆书、封面、英文简介/申请表和后台数据救书。
+  用户说"翻译成英文""用英文写下一章""开一本 Webnovel 新书""英文去AI味""审一下 Webnovel 能不能签约"
+  "写 Inkstone 简介/申请表""拆 Webnovel 爆款""做 Webnovel 封面提示词""后台数据不好怎么救"时使用。
 ---
 
 # Webnovel EN v2.0：译 / 写 双模式 × 男频 / 女频 双频道
