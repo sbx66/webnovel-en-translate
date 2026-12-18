@@ -24,10 +24,13 @@ webnovel-en-translate/
 ├── LICENSE                     # MIT
 ├── scripts/
 │   ├── init_book.py            # 一键开书脚手架
-│   ├── qa_check.py             # 质检 + 0–100 AI 味评分
+│   ├── qa_check.py             # 质检 + 0–100 AI 味评分 + 0–100 读者吸引力
+│   ├── bible_check.py          # Story Bible 一致性（漏记角色 / 代词冲突）
 │   └── build_exports.py        # 导出网页端 AI 用的 Prompt 与知识包
 ├── tests/
-│   └── sample_chapter.md       # 埋雷测试样章
+│   ├── sample_chapter.md       # 埋雷测试样章
+│   ├── clean_chapter.md        # 干净对照样章
+│   └── test_qa_check.py        # 自动回归测试
 └── references/
     ├── channels.md             # 男频 / 女频规则包
     ├── de-ai-rules.md          # 去 AI 味、保留红线、4 大 AI 病、评分标尺
@@ -71,15 +74,19 @@ python3 scripts/qa_check.py chapters/
 python3 scripts/qa_check.py chapter.md --glossary glossary.json --json
 python3 scripts/qa_check.py chapters/ --strict      # 有不合格章节时退出码为 1
 
+# Story Bible 一致性
+python3 scripts/bible_check.py story-bible.md chapters/
+
 # 演示 / 回归测试
 python3 scripts/qa_check.py tests/sample_chapter.md
+python3 -m unittest discover tests
 
 # 导出给 ChatGPT / Gemini / DeepSeek / Kimi 网页端使用
 python3 scripts/build_exports.py
 # -> exports/system-prompt.md（贴进系统提示）+ exports/knowledge-pack.md（作为知识文件上传）
 ```
 
-`qa_check.py` 检查项：词数（1,200–1,800）、汉字/全角残留、破折号、AI 高频词、not just…but / wasn't…it was、句尾 -ing、直译雷区、句长标准差、假爽短句、过滤词、文字墙、冒号对话、引号外标点、连续 3 段无标签对话、短段 he/she 混用、术语表大小写，并给出 0–100 AI 味评分（≤ 25 通过，26–35 精修，> 35 重写）。
+`qa_check.py` 检查项：词数（1,200–1,800）、汉字/全角残留、破折号、AI 高频词、not just…but / wasn't…it was、句尾 -ing、直译雷区、句长标准差、假爽短句、过滤词、文字墙、冒号对话、引号外标点、连续 3 段无标签对话、短段 he/she 混用、术语表大小写，倒数否定 / 自问自答句式、AI 高频人名、提示词残留、平淡结尾、重复短语、-ly 副词密度，并给出 0–100 AI 味评分（≤ 25 通过，26–35 精修，> 35 重写）和 0–100 读者吸引力评分（A ≥ 85，B ≥ 70）。
 
 ## 参考来源
 

@@ -12,7 +12,9 @@ residue, dash density (>3 per 1k words), AI buzzwords, contrast framing,
 trailing -ing clauses, literal mistranslation traps, sentence-length stdev,
 fake-punchy narration fragment runs (excluding dialogue), filter words, text walls,
 colon-dialogue, punctuation outside quotes, 3+ untagged dialogue paragraphs,
-he/she mixing in short paragraphs, custom glossary (.json or .md banned terms).
+he/she mixing in short paragraphs, custom glossary (.json or .md banned terms),
+AI-overused names, flat chapter endings, repeated 4-word phrases, -ly adverb
+density, dialogue ratio, heuristic 0-100 reader-appeal score, leftover prompt/assistant text (hard fail).
 """
 
 import argparse
@@ -25,6 +27,7 @@ from pathlib import Path
 WC_MIN, WC_MAX = 1200, 1800
 AI_PASS, AI_EDIT = 25, 35
 DASH_FREE_PER_K = 3.0  # <= 3 dashes per 1,000 words allowed without penalty
+DASH_MIN_COUNT = 3     # never flag fewer than 3 dashes (short texts inflate density)
 
 AI_WORDS = [
     "delve", "delves", "delved", "tapestry", "testament", "underscore", "underscores",
@@ -33,30 +36,58 @@ AI_WORDS = [
     "breathtaking", "ethereal", "myriad", "beacon", "symphony", "unwavering", "resonate",
     "resonated", "realm of", "serves as", "stands as", "boasts", "in order to",
     "due to the fact that", "it is important to note", "a sense of", "couldn't help but",
+    # 2026 additions (fiction-specific)
+    "quietly", "fundamentally", "remarkably", "plainly", "at its core", "speaks to",
+    "let that sink in", "jaw worked", "said thickly", "wet laugh", "with two fingers",
 ]
+AI_NAMES = r"\b(?:Elara|Lyra|Maren|Calder|Voss|Holloway|Ironhaven|Ravensmoor|Ravensbridge|Northern Reaches)\b"
+LEFTOVER = r"\b(?:as an AI|language model|I cannot fulfill|here is the (?:next )?chapter|certainly!|word count:)"
 CONTRAST = [
     r"\bnot just\b[^.!?]{0,80}\bbut\b",
     r"\bnot merely\b[^.!?]{0,80}\bbut\b",
+    r"\bnot because\b[^.!?]{0,80}\bbut because\b",
+    r"\bNot [^.!?]{1,40}\.\s+Not [^.!?]{1,40}\.\s+(?:Just|Only) ",
+    r"(?:^|[.!?]\s+)The [A-Za-z ]{2,25}\?\s+[A-Z][^.!?]{0,30}\.",
     r"\b(?:wasn't|isn't|weren't|aren't)\b[^.!?]{1,60}[.;,]\s*(?:it|this|that|he|she|they) (?:was|is|were|are)\b",
 ]
 TRAILING_ING = r",\s+(?:highlighting|symbolizing|showcasing|ensuring|reflecting|underscoring|emphasizing|signaling|marking|reminding)\b"
 FILTER = r"\b(?:he|she|they|i|we)\s+(?:felt|realized|noticed|saw|heard|wondered)\b"
 TRAPS = {
     r"\bintegrals?\b": "积分 -> Points",
-    r"\bcopy\b(?!\s+(?:of|that|this|the))": "副本 -> Dungeon / Instance (if game context)",
+    r"\b(?:enter(?:s|ed|ing)?|clear(?:s|ed|ing)?|raid(?:s|ed|ing)?)\s+(?:the\s+|a\s+|this\s+)?copy\b|\bcopy\s+(?:dungeon|boss|clear|instance)\b": "副本 -> Dungeon / Instance",
     r"\bworkdesk\b": "工作台 -> Crafting Bench",
     r"\breturn cash\b": "返现 -> Cashback / Rebate",
     r"\bkrypton gold\b": "氪金 -> Top-up / Pay-to-Win",
     r"\bexplode rate\b": "爆率 -> Drop Rate",
     r"\bgolden finger\b": "金手指 -> Cheat (consider)",
-    r"\bthe host\b": "宿主 -> use character's name / 'you' (except inside system panel)",
+    r"\bthe host\b(?!\s+(?:of|family|city|country|nation|club|team|said|smiled|nodded))": "宿主 -> use character's name / 'you' (except inside system panel)",
     r"\bbrush new\b": "刷新 -> Refresh / Respawn",
 }
+# Chapter endings that summarize / moralize instead of hooking
+FLAT_ENDING = (
+    r"\b(?:little did (?:he|she|they) know|only time would tell|for now,? (?:at least|that was enough)|"
+    r"tomorrow was another day|a new chapter (?:of|in) (?:his|her|their) life|the journey had (?:just )?begun|"
+    r"(?:he|she|they) drifted off to sleep|as the sun (?:set|sank)|whatever (?:came|happened) next)\b"
+)
+STOPWORDS = set("the a an and or but of to in on at for with he she they it his her their was were is are i you we "
+                "that this had have be been not as from by said".split())
+LY_OK = set("only family early reply supply belly holy ugly silly rally jelly lonely lovely friendly likely daily "
+            "elderly italy july emily lily kelly molly sally billy ally apply".split())
+# Reader-appeal signals
+HOOK_END = (
+    r"(?:\?[\"”]?\s*$|!\s*[\"”]?\s*$|\]\s*$|\b(?:then|suddenly|behind (?:him|her|them)|the door|blood|dead|"
+    r"gun|knife|scream(?:ed)?|vanished|wrong|no one|nobody|impossible|who are you|it was (?:him|her))\b)"
+)
+PAYOFF = (
+    r"\[[^\]]{3,}\]|\$\s?[\d,]+|\b\d[\d,]*(?:x| points| gold| credits| coins| levels?)\b|"
+    r"\b(?:level(?:ed)? up|reward|unlocked|promoted|apolog(?:y|ized|ize)|knelt|kneel|regret(?:ted)?|"
+    r"jaws? dropped|stunned|speechless|pale|trembl(?:ed|ing)|slapped|exposed|revenge|bought the)\b"
+)
 CJK = re.compile(r"[\u4e00-\u9fff\u3000-\u303f\uff00-\uffef]+")
 
 
 def load_glossary(path: Path):
-    """Load glossary from .json (exact-case terms) or .md (extract '不用/别写' banned terms)."""
+    """Load glossary from .json (exact-case terms) or .md (extract 不用/不写/别写/别用/禁用/混成 banned terms)."""
     exact_terms = []
     banned_terms = []
     if path.suffix.lower() == ".json":
@@ -64,13 +95,13 @@ def load_glossary(path: Path):
         exact_terms = list(g.keys()) if isinstance(g, dict) else list(g)
     else:
         text = path.read_text(encoding="utf-8")
-        # Extract English terms following 不用 / 混成 / 别写 in markdown tables/notes
+        # Extract English terms following 不用 / 不写 / 别写 / 别用 / 禁用 / 混成 in markdown tables/notes
         # Common everyday words that appear in "except for ..." notes (e.g. face, phone screen)
         ignore_common = {"face", "screen", "level", "rank", "trip", "gig", "blocked", "host"}
         for line in text.splitlines():
             if not line.strip().startswith("|"):
                 continue
-            for m in re.finditer(r"(?:不用|混成|不写)([^|。；\n（）()]+)", line):
+            for m in re.finditer(r"(?:不用|混成|不写|别写|别用|禁用)([^|。；\n（）()]+)", line):
                 chunk = m.group(1)
                 for term in re.findall(r"[A-Za-z][A-Za-z0-9\- ]{1,30}", chunk):
                     t = term.strip()
@@ -121,7 +152,8 @@ def check(text, exact_terms=None, banned_terms=None):
     dash_density = round(len(all_dashes) / per_k, 2)
     r["dash_per_1k"] = dash_density
     # Only flag dashes as an issue when density exceeds DASH_FREE_PER_K
-    iss["dashes"] = all_dashes if dash_density > DASH_FREE_PER_K else []
+    dash_flagged = dash_density > DASH_FREE_PER_K and len(all_dashes) >= DASH_MIN_COUNT
+    iss["dashes"] = all_dashes if dash_flagged else []
 
     ai_hits = []
     for w in AI_WORDS:
@@ -134,6 +166,8 @@ def check(text, exact_terms=None, banned_terms=None):
     iss["contrast_framing"] = contrast
     iss["trailing_ing"] = find_all(TRAILING_ING, text)
     iss["filter_words"] = find_all(FILTER, text)
+    iss["ai_names"] = find_all(AI_NAMES, text, 0)
+    iss["prompt_leftover"] = find_all(LEFTOVER, text)
 
     traps = []
     for p, hint in TRAPS.items():
@@ -190,6 +224,37 @@ def check(text, exact_terms=None, banned_terms=None):
             frag_runs.append((line_of(text, text.find(s[:20])), "4+ narration fragments in a row"))
     iss["fake_punchy_runs"] = frag_runs
 
+    # Chapter-end: last paragraph must not be a flat summary
+    last = paras[-1] if paras else ""
+    off = text.rfind(last) if last else 0
+    iss["flat_ending"] = [(line_of(text, off), m.group(0)) for m in re.finditer(FLAT_ENDING, last, re.I)]
+
+    # Repeated 4-word phrases (dead metaphors / copy-paste beats)
+    toks = [w.lower() for w in words(body)]
+    grams = {}
+    for i in range(len(toks) - 3):
+        g = toks[i:i + 4]
+        if sum(t in STOPWORDS for t in g) >= 3:
+            continue
+        key = " ".join(g)
+        grams[key] = grams.get(key, 0) + 1
+    iss["repeated_phrases"] = [(0, f"x{c}: {g}") for g, c in sorted(grams.items(), key=lambda x: -x[1]) if c >= 3][:10]
+
+    # -ly adverb density (narration only)
+    narr = re.sub(r"[\"“][^\"”]*[\"”]", " ", body)
+    ly = [w for w in words(narr) if w.lower().endswith("ly") and len(w) > 4 and w.lower() not in LY_OK]
+    r["adverb_ly_per_1k"] = round(len(ly) / per_k, 1)
+    iss["adverb_heavy"] = (
+        [(0, f"{r['adverb_ly_per_1k']} -ly adverbs per 1k words (>15)")]
+        if r["adverb_ly_per_1k"] > 15 and wc >= 300 else []
+    )
+
+    # Dialogue ratio (share of words inside quotes)
+    dlg_words = sum(len(words(m)) for m in re.findall(r"[\"“]([^\"”]*)[\"”]", body))
+    r["dialogue_ratio"] = round(dlg_words / max(wc, 1), 2)
+
+    r["appeal"] = reader_appeal(paras, wc, r["dialogue_ratio"], walls, iss["flat_ending"])
+
     gl = []
     if exact_terms:
         for term in exact_terms:
@@ -207,21 +272,69 @@ def check(text, exact_terms=None, banned_terms=None):
 
     score = 0
     score += min(25, len(iss["ai_words"]) / per_k * 4)
-    excess_dashes = max(0.0, dash_density - DASH_FREE_PER_K)
+    excess_dashes = max(0.0, dash_density - DASH_FREE_PER_K) if dash_flagged else 0.0
     score += min(15, excess_dashes * 3)
     score += min(12, len(iss["contrast_framing"]) * 4)
     score += min(8, len(iss["trailing_ing"]) * 4)
     score += min(10, len(iss["filter_words"]) / per_k * 2)
     score += min(8, len(iss["fake_punchy_runs"]) * 4)
     score += min(6, len(iss["text_walls"]) * 2)
+    score += 6 if iss["ai_names"] else 0
+    score += min(8, len(iss["repeated_phrases"]) * 2)
+    score += 4 if iss["adverb_heavy"] else 0
     if lens and stdev < 4.5:
         score += 16 * (4.5 - stdev) / 4.5
     r["ai_score"] = int(round(min(100, score)))
     r["ai_verdict"] = "PASS" if r["ai_score"] <= AI_PASS else ("EDIT" if r["ai_score"] <= AI_EDIT else "REWRITE")
 
-    hard_fail = bool(iss["cjk_fullwidth"] or iss["mistranslation_traps"])
+    hard_fail = bool(iss["cjk_fullwidth"] or iss["mistranslation_traps"] or iss["prompt_leftover"])
     r["pass"] = r["word_count_status"] == "OK" and r["ai_score"] <= AI_PASS and not hard_fail
     return r
+
+
+def reader_appeal(paras, wc, dialogue_ratio, walls, flat_ending):
+    """Heuristic 0-100 reader-appeal score for mobile serial readers.
+
+    Opening hook 20 / ending hook 25 / payoff density 20 / dialogue balance 15 /
+    mobile readability 20. Heuristic only: confirm with the 6-viewpoint review.
+    """
+    notes, pts = [], {}
+    first = " ".join(paras[:2])[:400] if paras else ""
+    # Opening: action, dialogue, conflict or a number in the first lines; not weather/waking up
+    weak_open = re.search(r"\b(?:woke up|opened (?:his|her|their) eyes|the sun|the sky|it was a (?:beautiful|normal|quiet))\b", first, re.I)
+    strong_open = re.search(r"[\"“]|\$|\d|!|\?|\b(?:dead|died|fired|evict|debt|broke|late|blood|betray|divorce|reborn|system)", first, re.I)
+    pts["opening"] = 20 if strong_open and not weak_open else (10 if strong_open or not weak_open else 4)
+    if pts["opening"] < 20:
+        notes.append("Opening: start on conflict, a line of dialogue or a hard number, not waking up / scenery")
+    # Ending hook: last ~60 words
+    tail = " ".join(" ".join(paras[-2:]).split()[-60:]) if paras else ""
+    if flat_ending:
+        pts["ending"] = 0
+        notes.append("Ending: flat summary line; cut it and end on an open threat, reveal or question")
+    elif re.search(HOOK_END, tail.strip(), re.I):
+        pts["ending"] = 25
+    else:
+        pts["ending"] = 10
+        notes.append("Ending: no clear cliffhanger in the last 60 words")
+    # Payoff density (shuang points / system rewards / face-slaps) per 1k words
+    hits = len(re.findall(PAYOFF, " ".join(paras), re.I))
+    per_k = hits / max(wc / 1000, 0.2)
+    pts["payoff"] = 20 if per_k >= 3 else (12 if per_k >= 1 else 4)
+    if pts["payoff"] < 20:
+        notes.append(f"Payoff: {per_k:.1f} payoff beats per 1k words; aim for 3+ (reward, reaction, status flip)")
+    # Dialogue balance: 25-60% reads best on mobile
+    pts["dialogue"] = 15 if 0.25 <= dialogue_ratio <= 0.6 else (8 if 0.15 <= dialogue_ratio <= 0.7 else 3)
+    if pts["dialogue"] < 15:
+        notes.append(f"Dialogue: {dialogue_ratio:.0%} of words; 25-60% keeps mobile readers scrolling")
+    # Mobile readability: no walls, short paragraphs
+    avg_para = wc / max(len(paras), 1)
+    pts["mobile"] = 20 - min(12, len(walls) * 4) - (8 if avg_para > 45 else 0)
+    pts["mobile"] = max(0, pts["mobile"])
+    if pts["mobile"] < 20:
+        notes.append(f"Mobile: avg paragraph {avg_para:.0f} words; keep most under 40 and split walls")
+    total = sum(pts.values())
+    grade = "A" if total >= 85 else "B" if total >= 70 else "C" if total >= 55 else "D"
+    return {"score": total, "grade": grade, "parts": pts, "notes": notes}
 
 
 def print_report(name, r):
@@ -231,11 +344,16 @@ def print_report(name, r):
         f"AI score: {r['ai_score']}/100 [{r['ai_verdict']}]  |  Dashes/1k: {r['dash_per_1k']}"
     )
     print(f"Sentences: {r['sentence_count']}  mean {r['sentence_len_mean']}  stdev {r['sentence_len_stdev']} (<4.5 = too uniform)")
+    print(f"Dialogue ratio: {r['dialogue_ratio']:.0%}  |  -ly adverbs/1k: {r['adverb_ly_per_1k']}")
+    ap = r["appeal"]
+    print(f"Reader appeal: {ap['score']}/100 [{ap['grade']}]  " + "  ".join(f"{k} {v}" for k, v in ap["parts"].items()))
+    for n in ap["notes"]:
+        print(f"    * {n}")
     for key, hits in r["issues"].items():
         if hits:
             print(f"- {key}: {len(hits)}")
             for ln, what in hits[:8]:
-                print(f"    L{ln}: {what}")
+                print(f"    L{ln}: {what}" if ln else f"    {what}")
     print("RESULT:", "PASS" if r["pass"] else "NEEDS WORK")
 
 
@@ -272,7 +390,10 @@ def main():
         files = [a.path]
 
     exact_terms, banned_terms = ([], [])
-    if a.glossary and a.glossary.exists():
+    if a.glossary:
+        if not a.glossary.exists():
+            print(f"Glossary not found: {a.glossary}", file=sys.stderr)
+            return 2
         exact_terms, banned_terms = load_glossary(a.glossary)
 
     results = {}
