@@ -126,7 +126,7 @@ def main():
     }
     (root / "book_config.json").write_text(json.dumps(config, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     (root / "story-bible.md").write_text(STORY_BIBLE.format(**fmt), encoding="utf-8")
-    (root / "glossary.json").write_text(json.dumps({}, indent=2) + "\n", encoding="utf-8")
+    (root / "glossary.json").write_text(json.dumps({"积分": "Points"}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     (root / "outline.md").write_text(OUTLINE.format(**fmt), encoding="utf-8")
     (root / "pitch-pack.md").write_text(PITCH.format(**fmt), encoding="utf-8")
     (root / "chapters" / ".gitkeep").write_text("", encoding="utf-8")

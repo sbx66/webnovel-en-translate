@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Webnovel v2.0 QA checker for English chapters.
+"""Webnovel v2.2 QA checker for English chapters.
 
 Usage:
   python3 scripts/qa_check.py chapter.md
@@ -12,7 +12,8 @@ residue, dash density (>3 per 1k words), AI buzzwords, contrast framing,
 trailing -ing clauses, literal mistranslation traps, sentence-length stdev,
 fake-punchy narration fragment runs (excluding dialogue), filter words, text walls,
 colon-dialogue, punctuation outside quotes, 3+ untagged dialogue paragraphs,
-he/she mixing in short paragraphs, custom glossary (.json or .md banned terms),
+he/she mixing in short paragraphs, custom glossary (.json or .md banned terms), volume report across a
+directory (trends, length spread, repeated hook types), book_config.json word range,
 AI-overused names, flat chapter endings, repeated 4-word phrases, -ly adverb
 density, dialogue ratio, heuristic 0-100 reader-appeal score, leftover prompt/assistant text (hard fail).
 """
@@ -92,7 +93,12 @@ def load_glossary(path: Path):
     banned_terms = []
     if path.suffix.lower() == ".json":
         g = json.loads(path.read_text(encoding="utf-8"))
-        exact_terms = list(g.keys()) if isinstance(g, dict) else list(g)
+        if isinstance(g, dict):
+            # {"English": ...} -> English keys; {"中文": "English"} -> English values
+            exact_terms = [v if re.search(r"[\u4e00-\u9fff]", k) else k for k, v in g.items()
+                           if isinstance(v, str) or not re.search(r"[\u4e00-\u9fff]", k)]
+        else:
+            exact_terms = list(g)
     else:
         text = path.read_text(encoding="utf-8")
         # Extract English terms following 不用 / 不写 / 别写 / 别用 / 禁用 / 混成 in markdown tables/notes
@@ -138,12 +144,30 @@ def is_dialogue_sentence(s: str) -> bool:
     return st.startswith(('"', "“", "'", "‘", "[")) or st.endswith(('"', "”", "]"))
 
 
-def check(text, exact_terms=None, banned_terms=None):
+HOOK_TYPES = [
+    ("system", r"\[[^\]]+\]\s*$"),
+    ("question", r"\?[\"”]?\s*$"),
+    ("danger", r"\b(?:blood|dead|kill|gun|knife|scream|attack|behind (?:him|her|them)|run)\w*\b"),
+    ("reveal", r"\b(?:it was (?:him|her)|realized|the truth|secret|recogni[sz]ed|identity|actually)\b"),
+    ("emotion", r"\b(?:kiss(?:ed)?|tears?|heart|love|betray(?:ed)?|divorce)\b"),
+]
+
+
+def hook_type(paras):
+    tail = " ".join(" ".join(paras[-2:]).split()[-60:]) if paras else ""
+    for name, pat in HOOK_TYPES:
+        if re.search(pat, tail, re.I):
+            return name
+    return "none"
+
+
+def check(text, exact_terms=None, banned_terms=None, wc_range=None):
+    wc_min, wc_max = wc_range or (WC_MIN, WC_MAX)
     r = {"issues": {}}
     body = re.sub(r"^#.*$", "", text, flags=re.M)
     wc = len(words(body))
     r["word_count"] = wc
-    r["word_count_status"] = "OK" if WC_MIN <= wc <= WC_MAX else ("SHORT" if wc < WC_MIN else "LONG (consider splitting)")
+    r["word_count_status"] = "OK" if wc_min <= wc <= wc_max else ("SHORT" if wc < wc_min else "LONG (consider splitting)")
 
     iss = r["issues"]
     iss["cjk_fullwidth"] = [(line_of(text, m.start()), m.group(0)) for m in CJK.finditer(text)][:20]
@@ -253,6 +277,7 @@ def check(text, exact_terms=None, banned_terms=None):
     dlg_words = sum(len(words(m)) for m in re.findall(r"[\"“]([^\"”]*)[\"”]", body))
     r["dialogue_ratio"] = round(dlg_words / max(wc, 1), 2)
 
+    r["hook_type"] = hook_type(paras)
     r["appeal"] = reader_appeal(paras, wc, r["dialogue_ratio"], walls, iss["flat_ending"])
 
     gl = []
@@ -370,8 +395,62 @@ def milestone_note(total_words: int, n_chapters: int) -> str:
     return f"Total: {total_words:,} words across {n_chapters} chapter(s) | " + "; ".join(notes)
 
 
+def natural_key(p):
+    return [int(t) if t.isdigit() else t.lower() for t in re.split(r"(\d+)", p.name)]
+
+
+def find_book_config(path):
+    """Look for book_config.json in the path, its parent and grandparent."""
+    start = path if path.is_dir() else path.parent
+    for d in (start, start.parent, start.parent.parent):
+        c = d / "book_config.json"
+        if c.exists():
+            try:
+                cfg = json.loads(c.read_text(encoding="utf-8"))
+                lo, hi = cfg.get("words_per_chapter", [WC_MIN, WC_MAX])
+                return int(lo), int(hi), c
+            except (ValueError, TypeError):
+                return None
+    return None
+
+
+def volume_report(results):
+    """Cross-chapter view: trends, length spread, repeated hook types."""
+    names = list(results)
+    rows = [results[n] for n in names]
+    print("\n" + "=" * 60)
+    print("VOLUME REPORT")
+    print(f"{'chapter':<28}{'words':>7}{'AI':>5}{'appeal':>8}  hook")
+    for n, r in zip(names, rows):
+        print(f"{Path(n).name[:27]:<28}{r['word_count']:>7}{r['ai_score']:>5}{r['appeal']['score']:>8}  {r['hook_type']}")
+    wcs = [r["word_count"] for r in rows]
+    notes = []
+    if len(wcs) > 2:
+        mean = statistics.mean(wcs)
+        cv = statistics.pstdev(wcs) / mean if mean else 0
+        if cv > 0.25:
+            notes.append(f"Chapter length swings a lot (CV {cv:.0%}); keep chapters near the same length")
+    for i in range(len(rows) - 2):
+        t = rows[i]["hook_type"]
+        if t == rows[i + 1]["hook_type"] == rows[i + 2]["hook_type"]:
+            notes.append(f"Same hook type '{t}' 3 chapters in a row from {Path(names[i]).name}; rotate hook types")
+            break
+    for key, label, worse in (("ai_score", "AI score", 1), ("appeal", "Reader appeal", -1)):
+        vals = [r[key]["score"] if key == "appeal" else r[key] for r in rows]
+        if len(vals) >= 4:
+            half = len(vals) // 2
+            a, b = statistics.mean(vals[:half]), statistics.mean(vals[half:])
+            if (b - a) * worse >= 8:
+                notes.append(f"{label} trending worse: {a:.0f} -> {b:.0f} (first vs second half)")
+    no_hook = [Path(n).name for n, r in zip(names, rows) if r["hook_type"] == "none"]
+    if no_hook:
+        notes.append(f"No clear chapter-end hook: {', '.join(no_hook[:8])}")
+    for n in notes or ["No cross-chapter problems found"]:
+        print(f"  * {n}")
+
+
 def main():
-    ap = argparse.ArgumentParser(description="Webnovel v2.0 QA checker")
+    ap = argparse.ArgumentParser(description="Webnovel v2.2 QA checker")
     ap.add_argument("path", type=Path, help="chapter file or directory")
     ap.add_argument("--glossary", type=Path, help="glossary.json or markdown glossary (e.g. 设定/术语表.md)")
     ap.add_argument("--json", action="store_true", help="print JSON")
@@ -383,8 +462,9 @@ def main():
         return 2
     if a.path.is_dir():
         files = sorted(
-            p for p in a.path.glob("*")
-            if p.is_file() and p.suffix in (".md", ".txt") and not p.name.startswith("_")
+            (p for p in a.path.glob("*")
+             if p.is_file() and p.suffix in (".md", ".txt") and not p.name.startswith("_")),
+            key=natural_key,
         )
     else:
         files = [a.path]
@@ -396,9 +476,14 @@ def main():
             return 2
         exact_terms, banned_terms = load_glossary(a.glossary)
 
+    cfg = find_book_config(a.path)
+    wc_range = cfg[:2] if cfg else None
+    if cfg and not a.json:
+        print(f"Using word range {cfg[0]}-{cfg[1]} from {cfg[2]}")
+
     results = {}
     for f in files:
-        results[str(f)] = check(f.read_text(encoding="utf-8"), exact_terms, banned_terms)
+        results[str(f)] = check(f.read_text(encoding="utf-8"), exact_terms, banned_terms, wc_range)
 
     total_wc = sum(r["word_count"] for r in results.values())
     if a.json:
@@ -409,6 +494,7 @@ def main():
         if len(files) > 1:
             print("\n" + "=" * 60)
             print(milestone_note(total_wc, len(files)))
+            volume_report(results)
     if a.strict and not all(r["pass"] for r in results.values()):
         return 1
     return 0

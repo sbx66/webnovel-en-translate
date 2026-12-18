@@ -1,7 +1,7 @@
 ---
 name: webnovel-en-translate
 description: >-
-  Webnovel 英文网文出海与原创全流程技能 v2.0（仅限英文/出海网文，不用于纯中文去AI味）：
+  Webnovel 英文网文出海与原创全流程技能 v2.2（仅限英文/出海网文，不用于纯中文去AI味）：
   中文网文出海英译（Translate）+ 英文原创直写（Original），男频 ML / 女频 FL 双频道，
   英文去 AI 味（detect/edit/rewrite）、系统术语避坑、本土化脱敏、Story Bible 防吃书与记忆压缩、
   完稿自动总结 + 6 视角审核 + 100 分 Inkstone 签约评估，以及拆书、封面、英文简介/申请表和后台数据救书。
@@ -9,7 +9,7 @@ description: >-
   "写 Inkstone 简介/申请表""拆 Webnovel 爆款""做 Webnovel 封面提示词""后台数据不好怎么救"时使用。
 ---
 
-# Webnovel EN v2.0：译 / 写 双模式 × 男频 / 女频 双频道
+# Webnovel EN v2.2：译 / 写 双模式 × 男频 / 女频 双频道
 
 ## 一、先定 4 个开关（用户没说就用默认值）
 
@@ -43,6 +43,10 @@ description: >-
 - `python3 scripts/init_book.py "Book Title" --mode translate|original --channel ml|fl [--dir 路径]`：一键开书脚手架
 - `python3 scripts/qa_check.py <文件或目录> [--glossary glossary.json] [--json] [--strict]`：质检 + 0–100 AI 味评分 + 0–100 读者吸引力评分（开头/章末钩子/爽点密度/对白占比/手机可读性）+ 重复短语、-ly 副词、平淡结尾检查
 - `python3 scripts/bible_check.py story-bible.md chapters/`：查漏记角色、代词与 GENDER LOCK 冲突、久未出场角色（每章写完、回写 Delta 前跑）
+- `python3 scripts/align_check.py source_zh/ chapters/ [--glossary glossary.json]`：Translate 模式对账，查数字、术语漏译与大段漏译（glossary.json 用 `{"中文": "English"}` 格式）
+- `python3 scripts/voice_check.py chapters/`：角色声线对比，找出说话听起来一样的角色
+- `python3 scripts/format_inkstone.py chapters/`：一键转成可直接粘贴进 Inkstone 的纯文本（输出到 `chapters/inkstone/`）
+- `python3 scripts/schedule.py chapters/ --published N [--paywall 40]`：存稿天数、断更风险、MGS 字数、签约节点和付费章倒计时
 - `python3 -m unittest discover tests`：改脚本后跑，确认没改坏
 - `python3 scripts/build_exports.py`：导出网页端 AI 可用的 `exports/system-prompt.md` 与 `exports/knowledge-pack.md`
 
@@ -52,6 +56,7 @@ description: >-
 2. **去水脱敏**（[localization.md](./references/localization.md)）：路人震惊压成 1–2 句，章首复述压成 1 句，面板只贴变动项；欧美雷区按脱敏表处理。
 3. **两步按意翻译**：第一遍忠实还原信息、因果、情绪；第二遍丢掉中文语序，用英语母语网文作者的写法重写。对话贴合角色声线。
 4. **去 AI 味 + 代词核对**：按档位处理；中文省略主语的句子逐句确认 he/she/they，与 Story Bible 代词锁一致。
+5. **对账**：跑 `align_check.py`，数字、术语对不上或比例过低（疑似漏译）必须先修再进入完稿闭环。
 
 ## 四、Original 模式（英文原创直写）
 
@@ -75,7 +80,8 @@ description: >-
 
 **Part 3：自动审核**
 - 硬指标：词数（对照 1,200–1,800）、AI 味评分 0–100、**读者吸引力评分 0–100（目标 ≥70 / B 级；黄金三章和付费卡点章 ≥85 / A 级）**、章末钩子类型与落点（能跑脚本就跑 `qa_check.py`，按它给的改进提示逐条修）
-- 一致性：跑 `bible_check.py`，新角色先补进 Story Bible 和 GENDER LOCK 再出 Delta
+- 一致性：跑 `bible_check.py`，新角色先补进 Story Bible 和 GENDER LOCK 再出 Delta；每 10 章跑一次 `voice_check.py` 和整卷 `qa_check.py chapters/`（看趋势、字数波动、钩子类型重复）
+- 发布：`format_inkstone.py` 转纯文本，`schedule.py` 确认存稿 ≥ 7 天
 - 6 视角挑刺（每个视角 1–2 句，只挑问题，不夸）：签约编辑 / 欧美付费老读者（按频道切换）/ 母语文字编辑 / 连载逻辑审计 / 商业变现顾问 / 平台风控
 - 判定：`GO`（可发）/ `改`（附 Top 3 必改项 + 可直接替换的句子）/ `重写`
 - **节点自动升级**：写到第 3 章、累计 4,000 词（Vetting）、累计 20,000 词（申约节点）时，追加 [webnovel-review.md](./references/webnovel-review.md) 的 **100 分 Inkstone 签约评估 + 模拟决定书**
@@ -86,7 +92,7 @@ description: >-
 - **拆书 / 竞品对标**：[deconstruct.md](./references/deconstruct.md)
 - **封面**：[cover-guide.md](./references/cover-guide.md)
 - **书名、简介、申请表、推流文案**：[pitch-templates.md](./references/pitch-templates.md)
-- **数据救书、一星差评预演、上线检查**：[webnovel-review.md](./references/webnovel-review.md)
+- **读者评论分析**（贴评论 → 归类 → Top 3 改法）、**数据救书、一星差评预演、上线检查**：[webnovel-review.md](./references/webnovel-review.md)
 
 ## 七、铁律
 

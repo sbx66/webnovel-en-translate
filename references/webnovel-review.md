@@ -246,3 +246,26 @@
 | 点击高、收藏低 | 简介没接住，或四件套不一致 | 改简介折叠前 3 行；检查书名/封面/简介/第 1 章是否讲同一个故事 |
 | 收藏高，但第 1–3 章留存断崖 | 开篇慢或开头 300 词没钩子 | 重修前 300 词和黄金三章 |
 | 免费留存好，付费墙解锁暴跌 | 付费前 1 章钩子弱，或前 20 章爽点重复 | 重切付费前 1 章的断章点；检查前 20 章爽点重复度 |
+
+### 6. 读者评论分析（把评论区贴进来就跑）
+
+**步骤**
+1. 用户贴入评论（Webnovel 段评、章评、书评都行），保留章节号；没有章节号就按发布时间估。
+2. 每条评论归入下表一类，可多选；纯催更、打卡、表情不计入。
+3. 统计每类条数与涉及章节，按"条数 × 严重度"排序，输出 Top 3 问题。
+4. 每个问题给出：涉及章节 → 原因 → 具体改法（可直接替换的句子或段落）→ 是否需要回炉旧章。
+5. 正面评论单独列出"读者最爱的点"，后续章节加码，不要改掉。
+
+| 类别 | 典型说法 | 严重度 | 对应动作 |
+| :--- | :--- | :--- | :--- |
+| 节奏慢 / 水 | slow, boring, filler, dragging | 高 | 压缩铺垫，按 localization.md 去水；跑 qa_check 看爽点密度 |
+| AI 味 | AI-written, ChatGPT, robotic, soulless | 极高 | 按 de-ai-rules.md rewrite；qa_check AI 分降到 ≤ 25 |
+| 人设崩 / 降智 | OOC, dumb MC, makes no sense | 高 | 对照 Story Bible 人物动机；补因果 |
+| 毒点 / 雷点 | NTR, harem complaints, abuse, cringe | 极高 | 查 channels.md 频道雷区；必要时改剧情走向（需作者确认） |
+| 吃书 / 前后矛盾 | plot hole, inconsistent, didn't he already | 中 | 跑 bible_check.py；修 Story Bible 账本 |
+| 翻译腔 | weird English, machine translated, grammar | 高 | 按两步翻译法重写；跑 align_check.py 防漏译 |
+| 付费不值 | not worth coins, paywall too early | 高 | 检查付费前 1 章钩子；调整 Privilege 档位 |
+| 名字/术语混乱 | confusing names, too many terms | 中 | 统一 glossary；首次出现加一句解释 |
+| 喜爱点（正面） | love the system, MC is badass, funny | — | 列为"保留并加码" |
+
+**输出格式**：Top 3 问题表 → 喜爱点 → 下 3 章写作调整建议 → 是否建议修改旧章（列章号）。
