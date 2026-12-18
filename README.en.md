@@ -10,7 +10,7 @@ From the first outline to the contract application, with built-in QA and review 
 
 <br>
 
-![version](https://img.shields.io/badge/version-2.2-4F46E5?style=for-the-badge)
+![version](https://img.shields.io/badge/version-2.3-4F46E5?style=for-the-badge)
 ![python](https://img.shields.io/badge/python-3.9+-3776AB?style=for-the-badge&logo=python&logoColor=white)
 ![deps](https://img.shields.io/badge/dependencies-none-22C55E?style=for-the-badge)
 [![Tests](https://img.shields.io/github/actions/workflow/status/sbx66/webnovel-en-translate/test.yml?branch=main&style=for-the-badge&label=tests)](https://github.com/sbx66/webnovel-en-translate/actions/workflows/test.yml)
@@ -79,7 +79,7 @@ Run the tests with `python3 -m unittest discover tests`.
 ## Scores
 
 **AI-tell score** (lower is better): ≤ 25 pass · 26–35 edit · > 35 rewrite.
-It looks for patterns such as *"It's not X, it's Y"*, *"Not X. Not Y. Just Z."*, *"The worst part? He knew."*, stock words (*delve, tapestry, quietly*), overused AI names (*Elara, Lyra, Voss*) and leftover assistant text.
+It works in four layers (words, sentence skeleton, rhythm, POV) and looks for patterns such as *"It's not X, it's Y"*, *"One builds a business. The other builds a graveyard."*, *"That's the real unlock."*, emotion labels like *"a mix of anger and grief"*, metronome rhythm (every sentence 15–25 words), stock words (*delve, tapestry, quietly*), overused AI names (*Elara, Lyra, Voss*) and leftover assistant text.
 
 **Reader-appeal score** (higher is better):
 

@@ -169,5 +169,36 @@ class BibleCheck(unittest.TestCase):
         self.assertEqual(r["pronoun_conflicts"], [])
 
 
+class FourLayer(unittest.TestCase):
+    def issues(self, text, key):
+        return qa_check.check(text)["issues"][key]
+
+    def test_mirrored(self):
+        self.assertTrue(self.issues("One builds a business. The other builds a graveyard.", "mirrored_sentences"))
+
+    def test_announced_insight(self):
+        self.assertTrue(self.issues("He signed. That's the real unlock.", "announced_insight"))
+
+    def test_emotion_labeling(self):
+        self.assertTrue(self.issues("She felt a mix of anger and grief.", "emotion_labeling"))
+        self.assertTrue(self.issues("A flicker of doubt crossed his face.", "emotion_labeling"))
+
+    def test_physical_action_not_labeling(self):
+        text = "She set the cup down. It clicked on the table. She looked at the door and said nothing."
+        self.assertEqual(self.issues(text, "emotion_labeling"), [])
+
+    def test_dash_sandwich(self):
+        self.assertTrue(self.issues("The man—tall, quiet, patient—waited.", "dash_sandwich"))
+
+    def test_metronome(self):
+        sent = "He walked down the long hallway toward the office where the manager had been waiting for him all day. "
+        self.assertTrue(self.issues(sent * 6, "metronome_rhythm"))
+        self.assertEqual(self.issues(sent * 5 + "He stopped. " + sent, "metronome_rhythm"), [])
+
+    def test_connector_overuse(self):
+        text = "Then, he ran. Immediately, she followed. Subsequently, they hid. Meanwhile, the car burned."
+        self.assertTrue(self.issues(text, "connector_overuse"))
+
+
 if __name__ == "__main__":
     unittest.main()

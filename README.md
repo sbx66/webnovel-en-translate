@@ -10,7 +10,7 @@
 
 <br>
 
-![version](https://img.shields.io/badge/version-2.2-4F46E5?style=for-the-badge)
+![version](https://img.shields.io/badge/version-2.3-4F46E5?style=for-the-badge)
 ![python](https://img.shields.io/badge/python-3.9+-3776AB?style=for-the-badge&logo=python&logoColor=white)
 ![deps](https://img.shields.io/badge/依赖-零-22C55E?style=for-the-badge)
 [![Tests](https://img.shields.io/github/actions/workflow/status/sbx66/webnovel-en-translate/test.yml?branch=main&style=for-the-badge&label=tests)](https://github.com/sbx66/webnovel-en-translate/actions/workflows/test.yml)
@@ -235,9 +235,10 @@ RESULT: NEEDS WORK
 | 类别 | 检查项 |
 | :--- | :--- |
 | 🔴 硬性错误（直接不合格） | 汉字 / 全角残留、直译雷区（integral、copy dungeon 等）、AI 提示词残留（"Certainly! Here is the next chapter"） |
-| 🤖 AI 句式 | not just…but、wasn't…it was、not because…but because、Not X. Not Y. Just Z.、自问自答（The worst part? He knew.）、句尾 -ing 从句 |
+| 🤖 AI 句式 | not just…but、wasn't…it was、not because…but because、Not X. Not Y. Just Z.、自问自答（The worst part? He knew.）、镜像对称句、强行三连、自夸洞察（That's the real unlock）、句尾 -ing 从句 |
+| 👁️ 视角与信息密度 | 情绪贴标签（a mix of anger and…、a flicker of doubt）、Then / Meanwhile 等连接词开头过密 |
 | 🤖 AI 用词 | delve、tapestry、quietly、jaw worked 等高频词；Elara、Lyra、Voss 等 AI 爱用的名字 |
-| 🎵 节奏 | 句长标准差、假爽短句、破折号密度、重复四词短语、-ly 副词密度 |
+| 🎵 节奏 | 节拍器节奏（连续 6 句都在 15–25 词）、句长标准差、假爽短句、破折号密度与夹心破折号、重复四词短语、-ly 副词密度 |
 | 📱 排版 | 文字墙、冒号引对话、引号外标点、连续 3 段无标签对话 |
 | 🧩 一致性 | 短段落 he/she 混用、术语表大小写与禁用词 |
 | 🎣 读者吸引力 | 开头钩子、章末钩子、平淡结尾、爽点密度、对白占比、手机可读性 |
@@ -456,6 +457,7 @@ webnovel-en-translate/
 
 | 版本 | 内容 |
 | :--- | :--- |
+| **v2.3** <sub>2026-12</sub> | 去 AI 味升级为四层模型（词表 → 句式 → 节奏 → 叙事信息密度）和活人感工作流；质检新增镜像句、强行三连、自夸洞察、情绪贴标签、节拍器节奏、连接词开头、夹心破折号 7 项检查；测试增至 47 个 |
 | **v2.2** <sub>2026-12</sub> | 新增翻译对账 `align_check.py`、角色声线 `voice_check.py`、一键排版 `format_inkstone.py`、日更存稿 `schedule.py`；`qa_check.py` 新增整卷体检并读取 `book_config.json`；新增读者评论分析流程；测试增至 40 个 |
 | **v2.1** <sub>2026-12</sub> | 新增读者吸引力评分和 `bible_check.py`；按 2026 年资料更新 AI 味特征；新增提示词残留、平淡结尾、重复短语、副词密度检查；修复误报；加入 23 个自动测试 |
 | **v2.0** | Translate / Original 双模式、ML / FL 双频道、完稿自动审核、100 分 Inkstone 签约评估 |

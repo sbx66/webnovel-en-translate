@@ -1,7 +1,7 @@
 ---
 name: webnovel-en-translate
 description: >-
-  Webnovel 英文网文出海与原创全流程技能 v2.2（仅限英文/出海网文，不用于纯中文去AI味）：
+  Webnovel 英文网文出海与原创全流程技能 v2.3（仅限英文/出海网文，不用于纯中文去AI味）：
   中文网文出海英译（Translate）+ 英文原创直写（Original），男频 ML / 女频 FL 双频道，
   英文去 AI 味（detect/edit/rewrite）、系统术语避坑、本土化脱敏、Story Bible 防吃书与记忆压缩、
   完稿自动总结 + 6 视角审核 + 100 分 Inkstone 签约评估，以及拆书、封面、英文简介/申请表和后台数据救书。
@@ -9,7 +9,7 @@ description: >-
   "写 Inkstone 简介/申请表""拆 Webnovel 爆款""做 Webnovel 封面提示词""后台数据不好怎么救"时使用。
 ---
 
-# Webnovel EN v2.2：译 / 写 双模式 × 男频 / 女频 双频道
+# Webnovel EN v2.3：译 / 写 双模式 × 男频 / 女频 双频道
 
 ## 一、先定 4 个开关（用户没说就用默认值）
 
@@ -54,7 +54,7 @@ description: >-
 
 1. **读设定**：本书 Story Bible（代词锁、文风指纹、账本、伏笔）+ 术语表。`❓ 未决` 的事实不准脑补。
 2. **去水脱敏**（[localization.md](./references/localization.md)）：路人震惊压成 1–2 句，章首复述压成 1 句，面板只贴变动项；欧美雷区按脱敏表处理。
-3. **两步按意翻译**：第一遍忠实还原信息、因果、情绪；第二遍丢掉中文语序，用英语母语网文作者的写法重写。对话贴合角色声线。
+3. **两步按意翻译**（翻译前先砍原稿的情绪解释、连接词流水线、NPC 空动作，见 [de-ai-rules.md](./references/de-ai-rules.md) 第八节）：第一遍忠实还原信息、因果、情绪；第二遍丢掉中文语序，用英语母语网文作者的写法重写。对话贴合角色声线。
 4. **去 AI 味 + 代词核对**：按档位处理；中文省略主语的句子逐句确认 he/she/they，与 Story Bible 代词锁一致。
 5. **对账**：跑 `align_check.py`，数字、术语对不上或比例过低（疑似漏译）必须先修再进入完稿闭环。
 
@@ -63,7 +63,7 @@ description: >-
 **开书立项**（一次性）：选频道 → 拆 1–2 本同类爆款（[deconstruct.md](./references/deconstruct.md)）→ 定卖点、书名、简介、大纲（[pitch-templates.md](./references/pitch-templates.md)）→ 跑 `init_book.py` 建 Story Bible。
 
 **单章直写**：
-1. 先出 3–4 行 **Beat Sheet**：目标 → 阻碍 → 反转 → 钩子。
+1. 先出 3–4 行 **Beat Sheet**：目标 → 阻碍 → 反转 → 钩子。同时写清本章的具体事实和 POV 角色此刻的偏见；Story Bible 里有 `SampleChapter` 就以它为 Voice Anchor。
 2. 用英语思维直接写 1,200–1,800 词。**禁止先想中文再翻**。
 3. 按频道包检查爽点/情绪价值，按 [opening-templates.md](./references/opening-templates.md) 检查章末最后 50–150 词的钩子。
 
@@ -88,7 +88,7 @@ description: >-
 
 ## 六、其他任务入口
 
-- **只去 AI 味**：按档位执行 [de-ai-rules.md](./references/de-ai-rules.md)，超过 35 分最多迭代 3 轮。
+- **只去 AI 味**：按档位执行 [de-ai-rules.md](./references/de-ai-rules.md)，超过 35 分最多迭代 3 轮。改稿顺序固定为：① 砍情绪总结、段尾升华、NPC 过场 → ② 破句式骨架 → ③ 打乱句长节奏 → ④ 最后才换词和标点；每段过一遍信息增量拷问。
 - **拆书 / 竞品对标**：[deconstruct.md](./references/deconstruct.md)
 - **封面**：[cover-guide.md](./references/cover-guide.md)
 - **书名、简介、申请表、推流文案**：[pitch-templates.md](./references/pitch-templates.md)

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Webnovel v2.2 QA checker for English chapters.
+"""Webnovel v2.3 QA checker for English chapters.
 
 Usage:
   python3 scripts/qa_check.py chapter.md
@@ -14,6 +14,8 @@ fake-punchy narration fragment runs (excluding dialogue), filter words, text wal
 colon-dialogue, punctuation outside quotes, 3+ untagged dialogue paragraphs,
 he/she mixing in short paragraphs, custom glossary (.json or .md banned terms), volume report across a
 directory (trends, length spread, repeated hook types), book_config.json word range,
+mirrored sentences, announced insight, emotion labeling,
+dash sandwiches, metronome rhythm, connector-led sentences, tricolon overuse,
 AI-overused names, flat chapter endings, repeated 4-word phrases, -ly adverb
 density, dialogue ratio, heuristic 0-100 reader-appeal score, leftover prompt/assistant text (hard fail).
 """
@@ -84,6 +86,24 @@ PAYOFF = (
     r"\b(?:level(?:ed)? up|reward|unlocked|promoted|apolog(?:y|ized|ize)|knelt|kneel|regret(?:ted)?|"
     r"jaws? dropped|stunned|speechless|pale|trembl(?:ed|ing)|slapped|exposed|revenge|bought the)\b"
 )
+# --- Layer 2-4 fingerprints (sentence skeleton, rhythm, POV) ---
+MIRRORED = r"\bOne [^.!?\n]{2,50}[.!?]\s+The other [^.!?\n]{2,50}[.!?]"
+ANNOUNCED = (
+    r"\b(?:that'?s the real (?:unlock|secret|answer|problem|kicker)|what happened next would change everything|"
+    r"and (?:that|it) changed everything|that was the moment (?:everything|it all) changed|here'?s the (?:thing|kicker)|"
+    r"the truth was simple|nothing would ever be the same|in that moment,? (?:he|she|they|I) (?:understood|knew))\b"
+)
+EMOTION_LABEL = (
+    r"\b(?:a mix(?:ture)? of [a-z]+ and [a-z]+|mixed emotions|complex emotions|complicated feelings|"
+    r"(?:felt|feeling) both [a-z]+ and [a-z]+|a (?:flicker|hint|glint|flash|trace) of [a-z]+ (?:in|crossed|flashed)|"
+    r"a wave of [a-z]+ (?:washed|swept|crashed)|the air (?:was )?(?:thick|heavy) with [a-z]+|"
+    r"emotions? (?:swirled|churned|warred)|couldn'?t help but feel)\b"
+)
+CONNECTOR_START = (
+    r"(?:^|(?<=[.!?]\s))(?:Then|Immediately|Subsequently|Afterwards|Following that|At the same time|Meanwhile|"
+    r"However|Thus|Therefore|Consequently|Moreover|Furthermore|Next|Soon after|Without hesitation),"
+)
+TRICOLON = r"\b[A-Za-z]{3,}, [A-Za-z]{3,},? and [A-Za-z]{3,}\b"
 CJK = re.compile(r"[\u4e00-\u9fff\u3000-\u303f\uff00-\uffef]+")
 
 
@@ -190,6 +210,15 @@ def check(text, exact_terms=None, banned_terms=None, wc_range=None):
     iss["contrast_framing"] = contrast
     iss["trailing_ing"] = find_all(TRAILING_ING, text)
     iss["filter_words"] = find_all(FILTER, text)
+    iss["mirrored_sentences"] = find_all(MIRRORED, text, 0)
+    iss["announced_insight"] = find_all(ANNOUNCED, text)
+    iss["emotion_labeling"] = find_all(EMOTION_LABEL, text)
+    iss["dash_sandwich"] = find_all(r"—[^—\n]{1,60}—", text, 0)
+    conn = find_all(CONNECTOR_START, body, re.M)
+    r["connector_starts_per_1k"] = round(len(conn) / per_k, 1)
+    iss["connector_overuse"] = conn if r["connector_starts_per_1k"] > 6 and len(conn) >= 3 else []
+    tri = find_all(TRICOLON, text, 0)
+    iss["tricolon_overuse"] = tri if len(tri) / per_k > 4 and len(tri) >= 3 else []
     iss["ai_names"] = find_all(AI_NAMES, text, 0)
     iss["prompt_leftover"] = find_all(LEFTOVER, text)
 
@@ -247,6 +276,18 @@ def check(text, exact_terms=None, banned_terms=None, wc_range=None):
         if k == 4:
             frag_runs.append((line_of(text, text.find(s[:20])), "4+ narration fragments in a row"))
     iss["fake_punchy_runs"] = frag_runs
+
+    # Metronome rhythm: 6+ narration sentences in a row all 15-25 words
+    metro, k = [], 0
+    for s_ in sents:
+        n = len(words(s_))
+        if is_dialogue_sentence(s_):
+            k = 0
+            continue
+        k = k + 1 if 15 <= n <= 25 else 0
+        if k == 6:
+            metro.append((line_of(text, text.find(s_[:20])), "6+ narration sentences in a row at 15-25 words"))
+    iss["metronome_rhythm"] = metro
 
     # Chapter-end: last paragraph must not be a flat summary
     last = paras[-1] if paras else ""
@@ -307,6 +348,13 @@ def check(text, exact_terms=None, banned_terms=None, wc_range=None):
     score += 6 if iss["ai_names"] else 0
     score += min(8, len(iss["repeated_phrases"]) * 2)
     score += 4 if iss["adverb_heavy"] else 0
+    score += min(8, len(iss["mirrored_sentences"]) * 4)
+    score += min(8, len(iss["announced_insight"]) * 4)
+    score += min(10, len(iss["emotion_labeling"]) * 3)
+    score += min(6, len(iss["dash_sandwich"]) * 3)
+    score += min(8, len(iss["metronome_rhythm"]) * 4)
+    score += 4 if iss["connector_overuse"] else 0
+    score += 4 if iss["tricolon_overuse"] else 0
     if lens and stdev < 4.5:
         score += 16 * (4.5 - stdev) / 4.5
     r["ai_score"] = int(round(min(100, score)))
@@ -450,7 +498,7 @@ def volume_report(results):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Webnovel v2.2 QA checker")
+    ap = argparse.ArgumentParser(description="Webnovel v2.3 QA checker")
     ap.add_argument("path", type=Path, help="chapter file or directory")
     ap.add_argument("--glossary", type=Path, help="glossary.json or markdown glossary (e.g. 设定/术语表.md)")
     ap.add_argument("--json", action="store_true", help="print JSON")

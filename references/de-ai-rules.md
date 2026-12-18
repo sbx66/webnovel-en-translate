@@ -122,7 +122,72 @@
 - 角色模板化：慈母心大妈、冷血律师、蠢萌好友；孩子都一个声音
 - 设定漂移：伤势、年龄、时间前后对不上（用 Story Bible 账本防）
 
-## 八、12 项指标与 0–100 AI 味评分
+## 八、四层模型：为什么换完词还是像 AI
+
+> 黑名单词全换掉，读起来仍然像 AI，是因为 AI 味的根源不在用词，而在两件事：
+> 1. **概率平均（过度顺滑）**：模型总挑最安全、最常见的接续，每句都对，但整体黏腻空洞。
+> 2. **决策缺席（不敢留白）**：真人写作有偏见、有盲区、会省略、会不对称；AI 怕读者看不懂，于是拼命解释、对称排比、替读者总结。
+>
+> 所以要按 **词表 → 句式 → 节奏 → 叙事信息密度** 四层一起改。词表只占约 20% 的分量。
+
+### 第 1 层：标点与表层词（约 20%）
+- **破折号**：重点抓双向夹心式 `— like this —`（`dash_sandwich`）。改成逗号、句号或括号，或干脆拆成两句。
+- **装腔虚词和清嗓子句**：`delve / pivotal / robust / seamless / leverage`、`It's important to note that…`，见第三节黑名单。
+
+### 第 2 层：句式骨架（比单词致命）
+| 句式 | 例子 | 脚本字段 | 改法 |
+| :--- | :--- | :--- | :--- |
+| 先否后立 | It's not X, it's Y / X isn't just Y, it's Z | `contrast_framing` | 直接说 Y；真人一周用一次，AI 一段一次 |
+| 镜像对称句 | One builds a business. The other builds a graveyard. | `mirrored_sentences` | 打破对仗，只保留一边并写具体 |
+| 强行三连 | brave, loyal, and kind | `tricolon_overuse` | 1 个带画面的具体例子胜过 3 个对称抽象词 |
+| 自夸洞察 | That's the real unlock. / What happened next would change everything. | `announced_insight` | 删掉，让事件本身说话 |
+| 连接词开头 | Then, / Immediately, / Meanwhile, / However, | `connector_overuse` | 删掉 70%，靠动作切换和场景硬切衔接（中文"于是、随后、紧接着"直译过来最常见） |
+
+### 第 3 层：节拍器节奏
+- 连续多句都落在 15–25 词，匀速像节拍器（`metronome_rhythm`：连续 6 句旁白都在这个区间就报）。换词治不好，必须打碎句长。
+- 撞击时用 3–5 词短句，铺垫时用 20 词以上长句，**允许段落长度极度不对称**。
+- 注意别矫枉过正：连续 4 个碎句会触发"假爽短句"（`fake_punchy_runs`）。
+
+### 第 4 层：视角抽离感（叙事信息密度）
+- AI 默认站在上帝视角冷静评判。小说要把文字按在 POV 角色的**偏见和感官盲区**里：角色看不见背后的表情，情绪上头时不会冷静分析自己"既愤怒又委屈"。
+- **情绪贴标签**（`emotion_labeling`）是头号死穴，英文和中文是同一个病：
+
+| ❌ AI 写法 | ✅ 改法：只写可观察的动作 |
+| :--- | :--- |
+| She felt a mix of anger and grief, and began planning her next move. | She set the cup down. The base clicked against the table. She glanced at the door and said nothing, one finger resting on the rim. |
+| A flicker of doubt crossed his face. | He read the last line twice. |
+| The air was thick with tension. | Nobody reached for the bill. |
+
+- **NPC 空动作**：走进来、拿起文件、看窗外、坐下思考，全是没信息量的镜头记录。每个动作都要泄露点什么：谨慎、悬念或抉择。
+  - ✅ He pushed the door halfway and left the light off. The car was still parked downstairs. He flipped to the signature page, then closed the file.
+- **审计员式对话**：`"Are you still thinking about it?" "I've let it go."` 把潜台词直接念出来了。改成答非所问、话说一半、绕开关键词（聊出差、聊旧外套）。
+- **全员同腔**：混混、总裁、老道士说话都一样温吞完整。拉开句长、口癖、打断别人、粗话和书面语的比例；跑 `voice_check.py` 验证。
+
+### Translate 模式专属：中文原稿的 4 个重灾区
+中文原稿里这些问题会被原样直译成英文 AI 味，**翻译前就要砍**：
+1. **过度解释情绪**："内心非常复杂""空气中弥漫着压抑""眼神闪过一丝……" → 译成动作，或直接删。
+2. **连接词流水线**："于是、随后、紧接着、因此、同时、仿佛、不禁、然而" → 大部分不译。
+3. **NPC 空动作 + 审计员对话** → 压缩或改成有信息增量的动作，对话保留潜台词。
+4. **四字格 / 排比堆砌** → 不要逐个对译成三连形容词，挑最有画面的一个。
+
+## 九、活人感工作流（中英通用，写作和改稿都按这个顺序）
+
+1. **动笔前先做决策（源头减味）**：模糊指令必出 AI 味。写前给死这三样：
+   - 具体事实（数字、地点、物件）
+   - 角色此刻的偏见和小心思
+   - 1 段作者满意的真人样章作为 **Voice Anchor**（放在 Story Bible 的 `SampleChapter`），比 20 条形容词要求管用得多
+2. **先动手术刀，再动修饰笔**，改稿顺序固定：
+   1. 砍情绪总结、段尾升华、NPC 过场
+   2. 破先否后立、三连排比、镜像句、自夸洞察
+   3. 打乱句长节奏
+   4. 最后才换 AI 高频词和标点
+3. **每段过一遍"信息增量拷问"**：
+   - 这一段有没有改变局势，或暴露人物底色？
+   - 有没有至少 1 个只有这个角色、这个当下才合理的细节？
+   - 两个都没有：删掉或重写。
+4. **把 AI 当多稿生成器**：关键转折和重要对话，用 2 种截然不同的节奏各写一版，挑最像人话的拼接。最后出声读一遍，凡是像朗诵腔、鸡汤总结、客服回复的，当场改。
+
+## 十、17 项指标与 0–100 AI 味评分
 
 | # | 指标 | 脚本是否自动检测 |
 | :--- | :--- | :--- |
@@ -138,6 +203,11 @@
 | 10 | 换词强迫症 | 人工 |
 | 11 | 意义注水 / 段尾升华 | 人工 |
 | 12 | 对话过于完整礼貌、无潜台词 | 人工 |
+| 13 | 镜像对称句 / 强行三连 | 是 |
+| 14 | 自夸洞察（That's the real unlock） | 是 |
+| 15 | 情绪贴标签（a mix of anger and…） | 是 |
+| 16 | 节拍器节奏（连续 6 句 15–25 词） | 是 |
+| 17 | 连接词开头过密 / 破折号夹心 | 是 |
 
 **评分标尺**（`qa_check.py` 输出，人工复核可上下调 10 分）：
 - **0–25**：可发，Webnovel 签约线（签约评估要求 ≤ 25）
