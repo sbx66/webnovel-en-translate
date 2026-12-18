@@ -35,6 +35,7 @@ webnovel-en-translate/
     ├── glossary.md             # 术语表与直译避坑
     ├── localization.md         # 去水、游戏化转译、雷区脱敏、美式排版
     ├── opening-templates.md    # 8 秒留存、黄金三章、前 6 章钩子、章末清单
+    ├── outline-guide.md        # 全书大纲、分卷纲与单章细纲（Beat Sheet）指南
     ├── deconstruct.md          # 爆款拆书与竞品对标
     ├── cover-guide.md          # 封面规格、100px 终检、生图提示词
     ├── pitch-templates.md      # 申请表、书名、简介、章节名、推流文案

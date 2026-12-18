@@ -32,6 +32,7 @@ description: >-
 | [glossary.md](./references/glossary.md) | 系统/LitRPG/都市/修仙术语 |
 | [localization.md](./references/localization.md) | Translate 模式去水、游戏化转译、雷区脱敏、美式排版 |
 | [opening-templates.md](./references/opening-templates.md) | 写/改第 1–6 章、检查章末钩子 |
+| [outline-guide.md](./references/outline-guide.md) | 列全书大纲、分卷纲、单章细纲（Beat Sheet） |
 | [deconstruct.md](./references/deconstruct.md) | 开书前拆爆款、竞品对标 |
 | [cover-guide.md](./references/cover-guide.md) | 封面与生图提示词 |
 | [pitch-templates.md](./references/pitch-templates.md) | 书名、简介、章节名、申请表、推流/爆更文案 |
