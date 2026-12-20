@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Webnovel EN v3.0 Unified CLI: init, doctor, check, titles, context, dashboard, contract.
+"""Webnovel EN v3.1 Unified CLI: init, doctor, check, cards, titles, context, dashboard, contract.
 
 Usage:
   python3 scripts/webnovel.py init "Book Title" --channel ml [--mode original|translate] [--dir PATH | --bind PATH]
   python3 scripts/webnovel.py doctor <book_dir> [--json]
   python3 scripts/webnovel.py check <book_dir> [--published 0] [--paywall 35] [--strict] [--json]
+  python3 scripts/webnovel.py cards <book_dir> [--min-mentions 3] [--write] [--json]
   python3 scripts/webnovel.py titles <book_dir> [--book-title "My Title"] [--json]
   python3 scripts/webnovel.py context <book_dir> --chapter 16 [--out task_ch16.md]
   python3 scripts/webnovel.py dashboard <book_dir> [--out dashboard.html]
@@ -26,6 +27,7 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(SCRIPT_DIR))
 import align_check  # noqa: E402
 import bible_check  # noqa: E402
+import character_cards  # noqa: E402
 import init_book  # noqa: E402
 import qa_check  # noqa: E402
 import schedule  # noqa: E402
@@ -58,6 +60,7 @@ def resolve_project(book_dir: Path):
         "narrator": cfg.get("narrator", "Narrator (I)"),
         "chapters": pick("chapters"),
         "bible": pick("bible"),
+        "cards": pick("cards"),
         "glossary": pick("glossary"),
         "outline": pick("outline"),
         "source_zh": pick("source_zh"),
@@ -145,6 +148,10 @@ def run_check(proj, published=0, paywall=None):
         graph_res = story_graph.analyze(btxt, ch_pairs, otxts, proj["channel"])
 
     voice_res = voice_check.check([f.read_text(encoding="utf-8") for f in ch_files], 5, proj["narrator"]) if ch_files else None
+    cards_res = (
+        character_cards.sync_cards(ch_dir, proj["bible"], proj["cards"], 3, proj["narrator"], write=False)
+        if (ch_dir and ch_dir.exists() and ch_files) else None
+    )
 
     align_res = None
     if proj["source_zh"] and proj["source_zh"].is_dir() and ch_dir and ch_dir.is_dir():
@@ -185,6 +192,7 @@ def run_check(proj, published=0, paywall=None):
         "bible": bible_res,
         "story_graph": graph_res,
         "voice": voice_res,
+        "character_cards": cards_res,
         "align": align_res,
         "schedule": sched_res,
     }
@@ -211,6 +219,23 @@ def find_chapter_outline(outline_path: Path, chapter_no: int) -> str:
     pat = re.compile(rf"(^###?\s*(?:Ch(?:apter)?\.?\s*0*{chapter_no}|第\s*0*{chapter_no}\s*章)\b.*?)(?=^##|\Z)", re.I | re.M | re.S)
     m = pat.search(text)
     return m.group(1).strip() if m else "(No Beat Sheet section for this chapter in outline.md yet.)"
+
+
+def select_active_cards(cards_dir: Path, reference_text: str, narrator: str = None):
+    """Load only character cards mentioned in Chapter N's outline or neighbor ending."""
+    if not cards_dir or not cards_dir.exists():
+        return []
+    selected = []
+    for f in sorted(cards_dir.glob("*.md"), key=qa_check.natural_key):
+        if f.name.startswith("_"):
+            continue
+        txt = f.read_text(encoding="utf-8").strip()
+        stem_clean = re.sub(r"^(?:Mr\.|Mrs\.|Ms\.|Dr\.)\s+", "", f.stem).strip()
+        tokens = [t for t in [f.stem, stem_clean, *stem_clean.split()] if len(t) >= 3]
+        is_lead = narrator and any(narrator.lower() == t.lower() for t in tokens)
+        if is_lead or any(re.search(r"\b" + re.escape(t) + r"\b", reference_text, re.I) for t in tokens):
+            selected.append((f.stem, txt))
+    return selected[:10]
 
 
 def build_context_pack(proj, chapter_no: int) -> str:
@@ -251,6 +276,10 @@ def build_context_pack(proj, chapter_no: int) -> str:
             ht = qa_check.hook_type(paras)
             neighbor.append(f"#### Neighbor Ch.{prev_n} ({by_num[prev_n].name}) — Ending Hook: `{ht}`\n{tail}")
 
+    ch_outline = find_chapter_outline(proj["outline"], chapter_no)
+    neighbor_str = "\n\n".join(neighbor)
+    active_cards = select_active_cards(proj["cards"], ch_outline + "\n" + neighbor_str, proj["narrator"])
+
     lo, hi = proj["words_per_chapter"]
     lines = [
         f"# Writing Task-Book: {proj['title']} — Chapter {chapter_no}",
@@ -265,10 +294,20 @@ def build_context_pack(proj, chapter_no: int) -> str:
         "",
         gl_summary,
         "",
-        f"## 3. Chapter {chapter_no} Outline / Beat Sheet",
-        find_chapter_outline(proj["outline"], chapter_no),
+        f"## 3. Active Cast Cards for Chapter {chapter_no} ({len(active_cards)} loaded on-demand)",
+    ]
+    if active_cards:
+        for cname, cbody in active_cards:
+            lines.append(f"### {cname}\n{cbody}\n")
+    else:
+        lines.append("(No matching character cards found in cards folder.)")
+
+    lines += [
         "",
-        "## 4. Foreshadowing & Open Loops",
+        f"## 4. Chapter {chapter_no} Outline / Beat Sheet",
+        ch_outline,
+        "",
+        "## 5. Foreshadowing & Open Loops",
     ]
     if due:
         lines.append("**Urgent / Due Now or Overdue:**")
@@ -280,8 +319,8 @@ def build_context_pack(proj, chapter_no: int) -> str:
     if not open_threads:
         lines.append("- No open foreshadowing threads recorded yet.")
 
-    lines += ["", "## 5. Neighbor Chapter Continuity (Pick up cleanly without recapping)", ""]
-    lines.append("\n\n".join(neighbor) if neighbor else "(No preceding chapter files found.)")
+    lines += ["", "## 6. Neighbor Chapter Continuity (Pick up cleanly without recapping)", ""]
+    lines.append(neighbor_str if neighbor else "(No preceding chapter files found.)")
     return "\n".join(lines) + "\n"
 
 
@@ -480,6 +519,12 @@ def main():
     p_tit.add_argument("--book-title", default=None, help="override English book title to score")
     p_tit.add_argument("--json", action="store_true")
 
+    p_crd = sub.add_parser("cards", help="discover unrecorded characters & auto-create draft character cards")
+    p_crd.add_argument("book_dir", type=Path)
+    p_crd.add_argument("--min-mentions", type=int, default=3)
+    p_crd.add_argument("--write", action="store_true", help="write new .md cards into characters/ or 设定/角色/")
+    p_crd.add_argument("--json", action="store_true")
+
     a = ap.parse_args()
 
     if a.cmd == "init":
@@ -527,6 +572,10 @@ def main():
             if r["chapter_titles"]:
                 ct = r["chapter_titles"]
                 print(f"Chapter titles: {ct['clean_titles']}/{ct['chapters_checked']} clean")
+            if r["character_cards"] and r["character_cards"]["discovered_count"]:
+                cc = r["character_cards"]
+                names_preview = ", ".join(c["name"] for c in cc["characters"][:6])
+                print(f"Missing character cards: {cc['discovered_count']} ({names_preview}) -> run 'webnovel.py cards --write'")
             if r["schedule"]:
                 sc = r["schedule"]
                 print(f"Buffer: {sc['buffer_days']} days (risk {sc['risk']})")
@@ -567,6 +616,24 @@ def main():
         if bt:
             cmd += ["--book-title", bt]
         cmd += ["--channel", proj["channel"]]
+        if a.json:
+            cmd.append("--json")
+        return subprocess.call(cmd)
+
+    if a.cmd == "cards":
+        if not proj["chapters"] or not proj["chapters"].exists():
+            print("Missing chapters directory.", file=sys.stderr)
+            return 2
+        cmd = [sys.executable, str(SCRIPT_DIR / "character_cards.py"), str(proj["chapters"]),
+               "--min-mentions", str(a.min_mentions)]
+        if proj["bible"] and proj["bible"].exists():
+            cmd += ["--bible", str(proj["bible"])]
+        if proj["cards"]:
+            cmd += ["--cards-dir", str(proj["cards"])]
+        if proj["narrator"] and proj["narrator"] != "Narrator (I)":
+            cmd += ["--narrator", proj["narrator"]]
+        if a.write:
+            cmd.append("--write")
         if a.json:
             cmd.append("--json")
         return subprocess.call(cmd)

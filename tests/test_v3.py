@@ -15,6 +15,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 import bible_check  # noqa: E402
+import character_cards  # noqa: E402
 import format_inkstone  # noqa: E402
 import qa_check  # noqa: E402
 import story_graph  # noqa: E402
@@ -213,6 +214,45 @@ class UnifiedCliTests(unittest.TestCase):
             con = run_cli("contract", book)
             self.assertEqual(con.returncode, 0)
             self.assertIn("Golden Three Chapters", con.stdout)
+
+
+class CharacterCardsTests(unittest.TestCase):
+    def test_auto_discovers_living_characters_skips_brands_and_never_overwrites(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            ch_dir = root / "chapters"
+            cards_dir = root / "characters"
+            ch_dir.mkdir()
+            cards_dir.mkdir()
+            # Existing handwritten card mentioning alias 'Nathaniel'
+            handwritten = "# Character Card: Nate\n- **Name**: Nate (Nathaniel)\n- **Role**: Handwritten Lead\n"
+            (cards_dir / "Nate.md").write_text(handwritten, encoding="utf-8")
+
+            sample = (
+                '# Chapter 1: Prince Street\n\n'
+                '"Those are your drivers," Mrs. Tran said. She wiped the counter. Tran sighed.\n\n'
+                'Casio calculators sat on Prince Street. Casio was cheap. Casio worked. Velo Fleet drove past Velo Fleet.\n\n'
+                '"Everybody got one," Jae said. He folded the paper. Jae nodded at Nate. Nathaniel nodded back.\n\n'
+                'Mrs. Tran shook her head. "Come back tomorrow," Mrs. Tran told Jae.\n'
+            )
+            (ch_dir / "ch1.md").write_text(sample, encoding="utf-8")
+
+            r = character_cards.sync_cards(ch_dir, None, cards_dir, min_mentions=3, narrator="Nate", write=True)
+            found_names = [c["name"] for c in r["characters"]]
+            self.assertIn("Mrs. Tran", found_names)
+            self.assertIn("Jae", found_names)
+            # Merged 'Tran' into 'Mrs. Tran', skipped 'Casio', 'Prince', 'Velo', and alias 'Nathaniel'
+            self.assertNotIn("Tran", found_names)
+            self.assertNotIn("Casio", found_names)
+            self.assertNotIn("Prince", found_names)
+            self.assertNotIn("Nathaniel", found_names)
+            self.assertTrue((cards_dir / "Mrs. Tran.md").exists())
+            self.assertTrue((cards_dir / "Jae.md").exists())
+            # Never overwrite existing handwritten card
+            self.assertEqual((cards_dir / "Nate.md").read_text(encoding="utf-8"), handwritten)
+            # Running a second time finds 0 missing cards
+            r2 = character_cards.sync_cards(ch_dir, None, cards_dir, min_mentions=3, narrator="Nate", write=False)
+            self.assertEqual(r2["discovered_count"], 0)
 
 
 if __name__ == "__main__":

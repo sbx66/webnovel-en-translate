@@ -33,6 +33,7 @@ NOT_SPEAKER = {
     "He", "She", "They", "It", "The", "Then", "But", "And", "When", "His", "Her", "I", "You", "We",
     "My", "Our", "Your", "Their", "This", "That", "There", "Here", "What", "Who", "Why", "How",
     "Never", "Same", "More", "Not", "Ones", "Everybody", "Someone", "Nobody", "Nothing", "Something",
+    "Guy", "Man", "Kid", "Lady", "Dude", "Bro", "Boss", "Buddy",
     "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday",
     "January", "February", "March", "April", "May", "June", "July", "August", "September",
     "October", "November", "December", "English", "Spanish", "Chinese",

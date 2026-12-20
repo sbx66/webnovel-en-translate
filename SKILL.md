@@ -1,16 +1,16 @@
 ---
 name: webnovel-en-translate
 description: >-
-  Webnovel 英文网文出海与原创全流程技能 v3.0（仅限英文/出海网文，不用于纯中文去AI味）：
+  Webnovel 英文网文出海与原创全流程技能 v3.1（仅限英文/出海网文，不用于纯中文去AI味）：
   中文网文出海英译（Translate）+ 英文原创直写（Original），男频 ML / 女频 FL 双频道，
   英文去 AI 味（detect/edit/rewrite）、书名与章节标题命名打分、系统术语避坑、本土化脱敏、
-  Story Bible 防吃书与伏笔逾期追踪、上下文任务书打包、可视化看板、完稿自动总结 +
+  Story Bible 防吃书、角色卡片自动提取与按章注入、伏笔逾期追踪、可视化看板、完稿自动总结 +
   6 视角审核 + 100 分 Inkstone 签约评估，以及拆书、封面、英文简介/申请表和后台数据救书。
   用户说"翻译成英文""用英文写下一章""开一本 Webnovel 新书""英文去AI味""审一下 Webnovel 能不能签约"
   "起英文书名/章节名""写 Inkstone 简介/申请表""拆 Webnovel 爆款""做 Webnovel 封面提示词""后台数据不好怎么救"时使用。
 ---
 
-# Webnovel EN v3.0：译 / 写 双模式 × 男频 / 女频 双频道
+# Webnovel EN v3.1：译 / 写 双模式 × 男频 / 女频 双频道
 
 ## 一、先定 4 个开关（用户没说就用默认值）
 
@@ -43,10 +43,11 @@ description: >-
 
 ### 脚本工具箱（在 Skill 目录下运行，零第三方依赖）
 
-**v3.0 统一总控入口（推荐优先使用，自动兼容英文 `chapters/` 与中文 `正文/ 设定/ 大纲/` 目录结构）：**
+**v3.1 统一总控入口（推荐优先使用，自动兼容英文 `chapters/ characters/` 与中文 `正文/ 设定/角色/ 大纲/` 目录结构）：**
 - `python3 scripts/webnovel.py init "Book Title" --channel ml|fl [--mode original|translate] [--dir 路径 | --bind 已有项目路径]`：一键开书或无损绑定已有项目
-- `python3 scripts/webnovel.py context <项目目录> --chapter N`：**写/译前必跑**，自动打包第 N 章上下文任务书（字数目标 + 禁用词 + 本章细纲 + 到期伏笔 + 上两章结尾衔接）
-- `python3 scripts/webnovel.py check <项目目录> [--published N] [--paywall 35] [--strict]`：**完稿一键全检**（结构健康 + 双评分质检 + 标题审计 + Story Bible + 伏笔逾期/爽点冷却 + 声线 + 存稿）
+- `python3 scripts/webnovel.py context <项目目录> --chapter N`：**写/译前必跑**，自动打包第 N 章上下文任务书（字数目标 + 禁用词 + **按章自动抽取的出场角色卡** + 本章细纲 + 到期伏笔 + 上两章结尾衔接）
+- `python3 scripts/webnovel.py cards <项目目录> [--min-mentions 3] [--write]`：**自动提取漏记角色卡**（基于对话/称谓/人物动作实锤过滤品牌与地名，自动合并别名、推断代词并摘录原话样本；默认预览，`--write` 自动写入 `characters/` 或 `设定/角色/`，绝不覆盖已有手写卡）
+- `python3 scripts/webnovel.py check <项目目录> [--published N] [--paywall 35] [--strict]`：**完稿一键全检**（结构健康 + 双评分质检 + 标题审计 + 漏记角色卡提醒 + Story Bible + 伏笔逾期/爽点冷却 + 声线 + 存稿）
 - `python3 scripts/webnovel.py titles <项目目录> [--book-title "Title"]`：英文书名 0–100 打分（含 42 字符手机截断预览）+ 全书章节标题去 AI 套话/防剧透/Title Case 检查
 - `python3 scripts/webnovel.py contract <项目目录>`：生成 100 分 Inkstone 签约前置体检单
 - `python3 scripts/webnovel.py dashboard <项目目录>`：生成零依赖本地可视化 `dashboard.html`（AI 味/吸引力/词数曲线、伏笔债、声线矩阵）
@@ -55,6 +56,7 @@ description: >-
 **单项精细脚本：**
 - `python3 scripts/qa_check.py <文件或目录> [--glossary 术语表] [--channel ml|fl] [--json] [--strict]`：质检 + 0–100 AI 味 + 0–100 频道感知吸引力 + MATTR 词汇丰富度 + 感官落地 + 统一钩子分类
 - `python3 scripts/title_check.py [chapters/] [--book-title "Title"] [--channel ml|fl]`：书名与章节标题专项审计
+- `python3 scripts/character_cards.py <chapters/> [--bible 设定/] [--cards-dir 设定/角色] [--write]`：自动发现未建卡的活人角色并生成带原话样本的草稿卡片
 - `python3 scripts/story_graph.py <设定文件或目录> <chapters/> [--outline 大纲/]`：伏笔逾期/临期追踪、连续 3 章平淡冷却预警、常驻角色掉线检查
 - `python3 scripts/bible_check.py <story-bible.md 或 设定/> <chapters/>`：漏记角色、代词与 GENDER LOCK 冲突、已故角色诈尸检查
 - `python3 scripts/align_check.py source_zh/ chapters/ [--glossary glossary.json]`：Translate 模式数字、术语与漏译对账
@@ -93,7 +95,7 @@ description: >-
 
 **Part 3：自动审核**
 - 硬指标：词数（对照 1,200–1,800）、AI 味评分 0–100（≤ 25）、**频道感知读者吸引力评分 0–100（日常 ≥ 70 / B 级；黄金三章与付费卡点章 ≥ 85 / A 级）**、章节标题合规度、章末钩子类型与落点（能跑脚本就跑 `webnovel.py check` 或 `qa_check.py` + `title_check.py`）
-- 一致性与伏笔债：跑 `bible_check.py` 与 `story_graph.py`，核查新角色、代词冲突、逾期未收伏笔与连续平淡章；每 10 章跑 `voice_check.py` 与 `webnovel.py dashboard`
+- 一致性与角色建卡：跑 `bible_check.py`、`story_graph.py` 与 `webnovel.py cards`（发现新常驻配角时加 `--write` 自动在角色文件夹建草稿卡并补齐角色功能），核查代词冲突、逾期伏笔与连续平淡章；每 10 章跑 `voice_check.py` 与 `webnovel.py dashboard`
 - 发布：`format_inkstone.py` 转纯文本，`schedule.py` 确认存稿 ≥ 7 天
 - 6 视角挑刺（每个视角 1–2 句，只挑问题，不夸）：签约编辑 / 欧美付费老读者（按频道切换）/ 母语文字编辑 / 连载逻辑审计 / 商业变现顾问 / 平台风控
 - 判定：`GO`（可发）/ `改`（附 Top 3 必改项 + 可直接替换的句子）/ `重写`

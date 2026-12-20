@@ -105,7 +105,9 @@ def detect_existing_paths(root: Path):
     glossary = next((d for d in ("glossary.json", "设定/术语表.md", "GLOSSARY.md") if (root / d).exists()), None)
     outline = next((d for d in ("outline.md", "大纲") if (root / d).exists()), "outline.md")
     source_zh = next((d for d in ("source_zh", "原文") if (root / d).is_dir()), None)
-    paths = {"chapters": chapters, "bible": bible, "outline": outline}
+    cards = next((d for d in ("设定/角色", "characters", "bible/characters") if (root / d).is_dir()),
+                 "设定/角色" if bible == "设定" else "characters")
+    paths = {"chapters": chapters, "bible": bible, "outline": outline, "cards": cards}
     if glossary:
         paths["glossary"] = glossary
     if source_zh:
@@ -154,6 +156,7 @@ def main():
         print(f"Refusing to overwrite non-empty folder: {root}", file=sys.stderr)
         return 1
     (root / "chapters").mkdir(parents=True, exist_ok=True)
+    (root / "characters").mkdir(parents=True, exist_ok=True)
     if a.mode == "translate":
         (root / "source_zh").mkdir(exist_ok=True)
 
@@ -169,6 +172,7 @@ def main():
         "paths": {
             "chapters": "chapters",
             "bible": "story-bible.md",
+            "cards": "characters",
             "glossary": "glossary.json",
             "outline": "outline.md",
             **({"source_zh": "source_zh"} if a.mode == "translate" else {}),
@@ -181,6 +185,7 @@ def main():
     (root / "outline.md").write_text(OUTLINE.format(**fmt), encoding="utf-8")
     (root / "pitch-pack.md").write_text(PITCH.format(**fmt), encoding="utf-8")
     (root / "chapters" / ".gitkeep").write_text("", encoding="utf-8")
+    (root / "characters" / ".gitkeep").write_text("", encoding="utf-8")
 
     print(f"Created {root}")
     for p in sorted(root.rglob("*")):
