@@ -10,7 +10,7 @@
 
 <br>
 
-![version](https://img.shields.io/badge/version-2.3-4F46E5?style=for-the-badge)
+![version](https://img.shields.io/badge/version-3.0-4F46E5?style=for-the-badge)
 ![python](https://img.shields.io/badge/python-3.9+-3776AB?style=for-the-badge&logo=python&logoColor=white)
 ![deps](https://img.shields.io/badge/依赖-零-22C55E?style=for-the-badge)
 [![Tests](https://img.shields.io/github/actions/workflow/status/sbx66/webnovel-en-translate/test.yml?branch=main&style=for-the-badge&label=tests)](https://github.com/sbx66/webnovel-en-translate/actions/workflows/test.yml)
@@ -80,10 +80,17 @@ python3 scripts/init_book.py "My System Novel" --mode original --channel ml --di
 
 > 💬 用 webnovel-en-translate 写第 1 章，男频都市系统，先给 Beat Sheet
 
-**④ 写完自检**
+**④ 写前打包上下文 & 写完一键全检（v3.0 统一 CLI）**
 
 ```bash
-python3 scripts/qa_check.py ~/Desktop/my-system-novel/chapters/
+# 写第 1 章前打包上下文任务书（大纲 + 术语 + 伏笔 + 邻章衔接）
+python3 scripts/webnovel.py context ~/Desktop/my-system-novel --chapter 1
+
+# 写完一键全检（质检 + 书名/章节名 + 设定防吃书 + 伏笔债 + 声线 + 存稿）
+python3 scripts/webnovel.py check ~/Desktop/my-system-novel
+
+# 生成本地可视化进度与质量看板 dashboard.html
+python3 scripts/webnovel.py dashboard ~/Desktop/my-system-novel
 ```
 
 > [!TIP]
@@ -108,10 +115,10 @@ python3 scripts/qa_check.py ~/Desktop/my-system-novel/chapters/
 <td width="50%" valign="top">
 
 #### 🔍 质检
-- **AI 味评分** + **读者吸引力评分**，各 0–100
-- **整卷体检**：分数趋势、字数波动、钩子重复
-- **翻译对账**：数字、术语、漏译
-- **一致性**：Story Bible 漏记角色、代词冲突、角色声线雷同
+- **AI 味评分** + **频道感知读者吸引力评分**（各 0–100）+ **MATTR 词汇丰富度**
+- **书名 & 章节标题审计**：0–100 书名打分（含 42 字符手机截断预览）+ 章节标题防剧透 / 去 AI 套话 / Title Case
+- **整卷体检 & 可视化看板**：分数趋势、字数波动、钩子轮换、独立 `dashboard.html`
+- **翻译对账 & 一致性**：数字术语漏译、Story Bible（支持分目录角色卡）、第一人称与配角声线对比
 
 </td>
 </tr>
@@ -119,8 +126,9 @@ python3 scripts/qa_check.py ~/Desktop/my-system-novel/chapters/
 <td width="50%" valign="top">
 
 #### 📚 防吃书
-- **Story Bible**：代词锁、文风指纹、账本、伏笔
-- 每章回写 Delta，每 10 章记忆压缩
+- **Story Bible**：代词锁、文风指纹、账本、伏笔（自动兼容英文单文件与中文 `设定/` 目录）
+- **伏笔逾期 & 爽点冷却图谱**（`story_graph.py`）：追踪逾期/临期伏笔、连续 3 章平淡预警、角色掉线
+- **写前上下文任务书**（`webnovel.py context`）：按章自动提取细纲 + 禁用词 + 到期伏笔 + 邻章结尾
 - **完稿闭环**：正文 → 章节总结 → 6 视角审核 → GO / 改 / 重写
 
 </td>
@@ -143,15 +151,14 @@ python3 scripts/qa_check.py ~/Desktop/my-system-novel/chapters/
 
 ```mermaid
 flowchart LR
-    A[📖 读 Story Bible] --> B[✍️ 写 / 译正文]
+    A[📦 webnovel context<br>打包细纲/伏笔/邻章] --> B[✍️ 写 / 译正文]
     B --> C{翻译模式?}
     C -- 是 --> D[🔢 align_check<br>数字术语对账]
     C -- 否 --> E
-    D --> E[🔍 qa_check<br>AI 味 ≤ 25<br>吸引力 ≥ 70]
-    E --> F[🧩 bible_check<br>新角色 / 代词]
-    F --> G[📝 回写 Delta]
-    G --> H[📄 format_inkstone]
-    H --> I[🚀 发布]
+    D --> E[🔍 webnovel check<br>AI≤25 / 吸引力≥70<br>标题 / 设定 / 伏笔债]
+    E --> F[📝 回写 Delta]
+    F --> G[📄 format_inkstone]
+    G --> H[🚀 发布 & dashboard]
 ```
 
 | 频率 | 要做的事 |
@@ -171,7 +178,7 @@ flowchart LR
 | ✍️ 英文直写 | 「用英文直写下一章，先给 Beat Sheet」 |
 | 🤖 只查 AI 味 | 「这章去 AI 味，只打分不改（detect）」 |
 | 📝 签约评估 | 「按 100 分签约评估审一下前 3 章」 |
-| 🎨 写包装 | 「帮我写 Inkstone 申请表 / 简介 / 书名」 |
+| 🎨 写包装 / 起书名 | 「帮我起 5 个英文书名并跑 title_check 打分」「帮我写 Inkstone 申请表 / 简介」 |
 | 💭 分析评论 | 「这是第 10–15 章的评论，帮我分析该改什么」 |
 | 🩺 救数据 | 「曝光高点击低怎么救」 |
 
@@ -185,14 +192,53 @@ flowchart LR
 
 | 脚本 | 用途 | 什么时候用 |
 | :--- | :--- | :--- |
-| `init_book.py` | 一键开书 | 开新书时 |
-| `qa_check.py` | 质检 + 双评分 + 整卷体检 | 每章写完 |
+| **`webnovel.py`** | **v3.0 统一总控 CLI（`init / doctor / check / titles / context / dashboard / contract`）** | **日常首选入口** |
+| `init_book.py` | 一键开书或 `--bind` 无损绑定已有项目 | 开新书 / 接入旧书 |
+| `qa_check.py` | 质检 + 双评分 + MATTR + 整卷体检 | 每章写完 |
+| `title_check.py` | 书名 0–100 打分（手机截断预览）+ 章节标题防剧透/去 AI 腔 | 开书起名 & 每章命名 |
+| `story_graph.py` | 伏笔逾期/临期追踪、连续平淡章冷却、常驻角色掉线 | 每章 / 每卷 |
 | `align_check.py` | 中英对账 | 翻译模式每章 |
-| `bible_check.py` | Story Bible 一致性 | 每章回写 Delta 前 |
-| `voice_check.py` | 角色声线对比 | 每 10 章 |
-| `format_inkstone.py` | 转 Inkstone 纯文本 | 发布前 |
+| `bible_check.py` | Story Bible 一致性（支持单文件或 `设定/` 目录 + 诈尸检测） | 每章回写 Delta 前 |
+| `voice_check.py` | 角色声线对比（支持第一人称 `--narrator` 与称谓） | 每 10 章 |
+| `format_inkstone.py` | 转 Inkstone 纯文本（支持 `--keep-italic`） | 发布前 |
 | `schedule.py` | 日更、存稿、签约节点 | 每天 |
 | `build_exports.py` | 导出给网页端 AI | 用 ChatGPT 等网页版时 |
+
+<details>
+<summary><b>🧭 webnovel.py</b>：v3.0 统一总控 CLI（推荐）</summary>
+
+```bash
+# 1. 开新书，或无损绑定已有中文/英文小说目录（自动识别 正文/ 设定/ 大纲/）
+python3 scripts/webnovel.py init "My System Novel" --channel ml --dir ~/Desktop
+python3 scripts/webnovel.py init "Tip Jar" --channel ml --bind ~/Desktop/小费万倍返_WebNovel --narrator Nate
+
+# 2. 写/译第 16 章前，一键生成上下文任务书（细纲 + 禁用词 + 到期伏笔 + 前两章结尾）
+python3 scripts/webnovel.py context ~/Desktop/my-system-novel --chapter 16
+
+# 3. 完稿一键全检 + 项目体检 + 书名/章节标题专项检查
+python3 scripts/webnovel.py check ~/Desktop/my-system-novel --paywall 35
+python3 scripts/webnovel.py doctor ~/Desktop/my-system-novel
+python3 scripts/webnovel.py titles ~/Desktop/my-system-novel --book-title "10,000x Tip Rebate"
+
+# 4. 生成签约前置体检单 & 零依赖可视化看板 dashboard.html
+python3 scripts/webnovel.py contract ~/Desktop/my-system-novel
+python3 scripts/webnovel.py dashboard ~/Desktop/my-system-novel
+```
+
+</details>
+
+<details>
+<summary><b>🏷️ title_check.py & story_graph.py</b>：书名/章节名打分 & 伏笔节奏图谱</summary>
+
+```bash
+# 英文书名 0-100 打分（42 字符手机截断预览 + 题材词 + AI 套话拦截）& 全书章节标题体检
+python3 scripts/title_check.py chapters/ --book-title "Every Tip Returns 10,000x" --channel ml
+
+# 伏笔逾期/临期追踪 + 连续 3 章平淡预警 + 常驻角色 10 章掉线提醒
+python3 scripts/story_graph.py story-bible.md chapters/ --outline outline.md
+```
+
+</details>
 
 <details>
 <summary><b>📁 init_book.py</b>：一键开书</summary>
@@ -387,19 +433,23 @@ webnovel-en-translate/
 ├── .github/workflows/test.yml  # 每次 push 自动跑测试
 ├── LICENSE                     # MIT
 ├── scripts/
-│   ├── init_book.py            # 一键开书
-│   ├── qa_check.py             # 质检 + AI 味评分 + 读者吸引力评分
-│   ├── bible_check.py          # Story Bible 一致性
+│   ├── webnovel.py             # v3.0 统一总控 CLI（init/doctor/check/titles/context/dashboard/contract）
+│   ├── init_book.py            # 一键开书 / --bind 绑定现有目录
+│   ├── qa_check.py             # 质检 + AI 味评分 + 频道感知吸引力 + MATTR
+│   ├── title_check.py          # 英文书名打分 + 章节标题去 AI 腔/防剧透/Title Case
+│   ├── story_graph.py          # 伏笔逾期追踪 + 爽点冷却矩阵 + 角色掉线检测
+│   ├── bible_check.py          # Story Bible 一致性（支持单文件与 设定/ 目录）
 │   ├── align_check.py          # 中英对账（数字 / 术语 / 漏译）
-│   ├── voice_check.py          # 角色声线对比
-│   ├── format_inkstone.py      # 转 Inkstone 纯文本
+│   ├── voice_check.py          # 角色声线对比（支持第一人称 --narrator）
+│   ├── format_inkstone.py      # 转 Inkstone 纯文本（支持 --keep-italic）
 │   ├── schedule.py             # 日更、存稿与签约节点
 │   └── build_exports.py        # 导出网页端 AI 用的提示词和知识包
 ├── tests/
 │   ├── sample_chapter.md       # 埋雷样章
 │   ├── clean_chapter.md        # 干净对照样章
 │   ├── test_qa_check.py        # 质检脚本测试
-│   └── test_tools.py           # 其他脚本测试
+│   ├── test_tools.py           # 工具箱测试
+│   └── test_v3.py              # v3.0 全新模块回归测试
 └── references/                 # AI 按需读取，不会一次全读
     ├── channels.md             # 男频 / 女频规则包
     ├── de-ai-rules.md          # 去 AI 味规则（含 2026 新特征）、评分标尺
@@ -408,6 +458,7 @@ webnovel-en-translate/
     ├── localization.md         # 去水、游戏化转译、雷区脱敏、美式排版
     ├── opening-templates.md    # 黄金三章、前 6 章钩子、章末清单
     ├── outline-guide.md        # 全书大纲、分卷纲、单章 Beat Sheet
+    ├── title-naming-guide.md   # 书名公式、手机截断法则、章节标题命名与 5 大死穴
     ├── deconstruct.md          # 爆款拆书与竞品对标
     ├── cover-guide.md          # 封面规格与生图提示词
     ├── pitch-templates.md      # 申请表、书名、简介、章节名、推流文案
@@ -457,6 +508,7 @@ webnovel-en-translate/
 
 | 版本 | 内容 |
 | :--- | :--- |
+| **v3.0** <sub>2026-12</sub> | **大版本架构升级**：新增统一总控 CLI `webnovel.py`（`init / doctor / check / titles / context / dashboard / contract`，原生兼容中英文双目录结构）；新增书名与章节标题工程 `title_check.py` + `title-naming-guide.md`（0–100 书名打分、42 字符手机截断预览、AI 标题套话/剧透/Title Case 拦截）；新增伏笔债与节奏冷却引擎 `story_graph.py`；新增按章上下文任务书打包与零依赖 SVG 可视化看板 `dashboard.html`；`qa_check.py` 升级统一钩子分类、ML/FL 频道感知爽点、MATTR 词汇丰富度与感官落地；`voice_check.py` 支持第一人称主角与稀疏维度距离；`bible_check.py` 支持 `设定/` 角色卡目录与已故角色复出检测 |
 | **v2.3** <sub>2026-12</sub> | 去 AI 味升级为四层模型（词表 → 句式 → 节奏 → 叙事信息密度）和活人感工作流；质检新增镜像句、强行三连、自夸洞察、情绪贴标签、节拍器节奏、连接词开头、夹心破折号 7 项检查；测试增至 47 个 |
 | **v2.2** <sub>2026-12</sub> | 新增翻译对账 `align_check.py`、角色声线 `voice_check.py`、一键排版 `format_inkstone.py`、日更存稿 `schedule.py`；`qa_check.py` 新增整卷体检并读取 `book_config.json`；新增读者评论分析流程；测试增至 40 个 |
 | **v2.1** <sub>2026-12</sub> | 新增读者吸引力评分和 `bible_check.py`；按 2026 年资料更新 AI 味特征；新增提示词残留、平淡结尾、重复短语、副词密度检查；修复误报；加入 23 个自动测试 |

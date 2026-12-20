@@ -1,18 +1,11 @@
 #!/usr/bin/env python3
-"""Convert finished chapters into paste-ready plain text for Inkstone.
+"""Convert finished chapters into paste-ready plain text for Inkstone (v3.0).
 
 Usage:
   python3 scripts/format_inkstone.py chapters/ch12.md            # -> chapters/inkstone/ch12.txt
   python3 scripts/format_inkstone.py chapters/ --out ready/       # whole folder
+  python3 scripts/format_inkstone.py ch12.md --keep-italic        # preserve *italic* inner thoughts/notes
   python3 scripts/format_inkstone.py ch12.md --stdout             # print instead of writing
-
-What it does:
-  - Strips Markdown (headings become the chapter title line, **bold**/*italic*/`code`, links, HR, HTML comments)
-  - Straight quotes and apostrophes (Inkstone mobile renders them consistently); ... -> …
-  - One blank line between paragraphs; joins hard-wrapped lines inside a paragraph
-  - Keeps [System panel] lines on their own line
-  - Trims trailing spaces, collapses double spaces, removes zero-width / non-breaking spaces
-  - Warns about CJK residue or leftover AI/assistant text
 """
 
 import argparse
@@ -20,23 +13,32 @@ import re
 import sys
 from pathlib import Path
 
-LEFTOVER = re.compile(r"\b(?:as an AI|language model|here is the (?:next )?chapter|certainly!|word count:|"
-                      r"story bible|delta|beat sheet)\b", re.I)
+# Avoid matching everyday English words like 'Delta Airlines'; only flag structural prompt/workflow leakage
+LEFTOVER = re.compile(
+    r"\b(?:as an AI|language model|here is the (?:next )?chapter|certainly!|word count\s*:|"
+    r"story bible(?: delta)?|chapter state delta|beat sheet\s*:|part [123]\s*:)\b",
+    re.I,
+)
 
 
-def fmt(text):
+def natural_key(p):
+    return [int(t) if t.isdigit() else t.lower() for t in re.split(r"(\d+)", p.name)]
+
+
+def fmt(text, keep_italic=False):
     text = text.replace("\r\n", "\n").replace("\r", "\n")
     text = re.sub(r"<!--.*?-->", "", text, flags=re.S)
-    text = re.sub(r"[​‌‍﻿]", "", text).replace(" ", " ")
+    text = re.sub(r"[\u200b\u200c\u200d\ufeff]", "", text).replace("\u00a0", " ")
     title = None
     m = re.search(r"^#{1,6}\s*(.+)$", text, re.M)
     if m:
         title = m.group(1).strip()
     text = re.sub(r"^#{1,6}\s*.+$", "", text, flags=re.M)
     text = re.sub(r"^\s*(?:-{3,}|\*{3,}|_{3,})\s*$", "\n", text, flags=re.M)
-    text = re.sub(r"\[([^\]]+)\]\((?:https?://|\.?/)[^)]*\)", r"\1", text)  # md links, keep [panels]
+    text = re.sub(r"\[([^\]]+)\]\((?:https?://|\.?/)[^)]*\)", r"\1", text)
     text = re.sub(r"\*\*(.+?)\*\*|__(.+?)__", lambda m: m.group(1) or m.group(2), text)
-    text = re.sub(r"(?<![\w*])\*(?!\s)(.+?)(?<!\s)\*(?![\w*])", r"\1", text)
+    if not keep_italic:
+        text = re.sub(r"(?<![\w*])\*(?!\s)(.+?)(?<!\s)\*(?![\w*])", r"\1", text)
     text = re.sub(r"`([^`]*)`", r"\1", text)
     text = text.replace("“", '"').replace("”", '"').replace("‘", "'").replace("’", "'")
     text = re.sub(r"\.{3,}", "…", text)
@@ -63,7 +65,7 @@ def fmt(text):
 
 def warnings(text):
     w = []
-    if re.search(r"[一-鿿]", text):
+    if re.search(r"[\u4e00-\u9fff]", text):
         w.append("CJK characters left in text")
     m = LEFTOVER.search(text)
     if m:
@@ -75,17 +77,20 @@ def main():
     ap = argparse.ArgumentParser(description="Format chapters for pasting into Inkstone")
     ap.add_argument("path", type=Path)
     ap.add_argument("--out", type=Path, help="output folder (default: <chapters>/inkstone/)")
+    ap.add_argument("--keep-italic", action="store_true", help="preserve *italic* inner thoughts / notes")
     ap.add_argument("--stdout", action="store_true")
     a = ap.parse_args()
     if not a.path.exists():
         print(f"Not found: {a.path}", file=sys.stderr)
         return 2
     files = [a.path] if a.path.is_file() else sorted(
-        p for p in a.path.glob("*") if p.suffix in (".md", ".txt") and not p.name.startswith("_"))
+        (p for p in a.path.glob("*") if p.is_file() and p.suffix in (".md", ".txt") and not p.name.startswith("_")),
+        key=natural_key,
+    )
     out_dir = a.out or ((a.path if a.path.is_dir() else a.path.parent) / "inkstone")
     bad = 0
     for f in files:
-        res = fmt(f.read_text(encoding="utf-8"))
+        res = fmt(f.read_text(encoding="utf-8"), keep_italic=a.keep_italic)
         for w in warnings(res):
             print(f"WARNING {f.name}: {w}", file=sys.stderr)
             bad += 1

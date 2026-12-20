@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Webnovel v2.3 QA checker for English chapters.
+"""Webnovel v3.0 QA checker for English chapters.
 
 Usage:
   python3 scripts/qa_check.py chapter.md
-  python3 scripts/qa_check.py chapters/ --glossary 设定/术语表.md
+  python3 scripts/qa_check.py chapters/ --glossary 设定/术语表.md --channel ml
   python3 scripts/qa_check.py chapters/ --glossary glossary.json --json
   python3 scripts/qa_check.py chapter.md --strict   # exit 1 if any chapter fails
 
@@ -12,12 +12,14 @@ residue, dash density (>3 per 1k words), AI buzzwords, contrast framing,
 trailing -ing clauses, literal mistranslation traps, sentence-length stdev,
 fake-punchy narration fragment runs (excluding dialogue), filter words, text walls,
 colon-dialogue, punctuation outside quotes, 3+ untagged dialogue paragraphs,
-he/she mixing in short paragraphs, custom glossary (.json or .md banned terms), volume report across a
-directory (trends, length spread, repeated hook types), book_config.json word range,
-mirrored sentences, announced insight, emotion labeling,
-dash sandwiches, metronome rhythm, connector-led sentences, tricolon overuse,
-AI-overused names, flat chapter endings, repeated 4-word phrases, -ly adverb
-density, dialogue ratio, heuristic 0-100 reader-appeal score, leftover prompt/assistant text (hard fail).
+he/she mixing in short paragraphs, custom glossary (.json or .md banned terms),
+volume report across a directory (trends, length spread, repeated hook types),
+book_config.json word range & channel (ML/FL), mirrored sentences, announced insight,
+emotion labeling, dash sandwiches, metronome rhythm, connector-led sentences,
+tricolon overuse, AI-overused names, flat chapter endings, repeated 4-word phrases,
+-ly adverb density, dialogue ratio, MATTR lexical diversity, sensory grounding,
+unified chapter-end hook classifier, channel-aware 0-100 reader-appeal score,
+leftover prompt/assistant text (hard fail).
 """
 
 import argparse
@@ -66,7 +68,6 @@ TRAPS = {
     r"\bthe host\b(?!\s+(?:of|family|city|country|nation|club|team|said|smiled|nodded))": "宿主 -> use character's name / 'you' (except inside system panel)",
     r"\bbrush new\b": "刷新 -> Refresh / Respawn",
 }
-# Chapter endings that summarize / moralize instead of hooking
 FLAT_ENDING = (
     r"\b(?:little did (?:he|she|they) know|only time would tell|for now,? (?:at least|that was enough)|"
     r"tomorrow was another day|a new chapter (?:of|in) (?:his|her|their) life|the journey had (?:just )?begun|"
@@ -76,16 +77,30 @@ STOPWORDS = set("the a an and or but of to in on at for with he she they it his 
                 "that this had have be been not as from by said".split())
 LY_OK = set("only family early reply supply belly holy ugly silly rally jelly lonely lovely friendly likely daily "
             "elderly italy july emily lily kelly molly sally billy ally apply".split())
-# Reader-appeal signals
-HOOK_END = (
-    r"(?:\?[\"”]?\s*$|!\s*[\"”]?\s*$|\]\s*$|\b(?:then|suddenly|behind (?:him|her|them)|the door|blood|dead|"
-    r"gun|knife|scream(?:ed)?|vanished|wrong|no one|nobody|impossible|who are you|it was (?:him|her))\b)"
-)
-PAYOFF = (
+
+# Channel-aware payoff signals (ML: progression/money/status; FL: emotional tension/groveling/reversal)
+PAYOFF_COMMON = (
     r"\[[^\]]{3,}\]|\$\s?[\d,]+|\b\d[\d,]*(?:x| points| gold| credits| coins| levels?)\b|"
-    r"\b(?:level(?:ed)? up|reward|unlocked|promoted|apolog(?:y|ized|ize)|knelt|kneel|regret(?:ted)?|"
-    r"jaws? dropped|stunned|speechless|pale|trembl(?:ed|ing)|slapped|exposed|revenge|bought the)\b"
+    r"\b(?:apolog(?:y|ized|ize)|knelt|kneel|regret(?:ted)?|jaws? dropped|stunned|speechless|"
+    r"pale|trembl(?:ed|ing)|slapped|exposed|revenge)\b"
 )
+PAYOFF_ML = (
+    r"\b(?:level(?:ed)? up|reward|unlocked|promoted|bought the|deposited|landed|hit (?:my|his) account|"
+    r"paid in full|breakthrough|rank(?:ed)? up|surged|crushed|fired|banned|delisted)\b"
+)
+PAYOFF_FL = (
+    r"\b(?:reject(?:ed)?|divorc(?:e|ed)|signed the papers|unclasped|walked out|on (?:his|her) knees|"
+    r"beg(?:ged|ging)?|mate|alpha|luna|lycan|contract|heiress|froze|obsess(?:ed|ion)?|jealous|"
+    r"chose (?:her|him)|never come back|too late)\b"
+)
+
+SENSORY = {
+    "visual": re.compile(r"\b(?:bright|dark|glow\w*|flash\w*|shadow\w*|neon|red|gold|silver|blue|white|black|stared|glanced)\b", re.I),
+    "auditory": re.compile(r"\b(?:hiss\w*|buzz\w*|ring\w*|rang|click\w*|hum\w*|squeak\w*|slam\w*|whisper\w*|yell\w*|rasped|echo\w*|loud|quiet)\b", re.I),
+    "tactile": re.compile(r"\b(?:cold|wet|warm|hot|damp|rough|sharp|heavy|tight|ache\w*|burn\w*|sweat\w*|shiver\w*|numb|soaked)\b", re.I),
+    "olfactory_gustatory": re.compile(r"\b(?:smell\w*|scent\w*|reek\w*|stink|stench|steam\w*|bitter|sweet|sour|salty|coffee|tea|grease|smoke)\b", re.I),
+}
+
 # --- Layer 2-4 fingerprints (sentence skeleton, rhythm, POV) ---
 MIRRORED = r"\bOne [^.!?\n]{2,50}[.!?]\s+The other [^.!?\n]{2,50}[.!?]"
 ANNOUNCED = (
@@ -114,15 +129,12 @@ def load_glossary(path: Path):
     if path.suffix.lower() == ".json":
         g = json.loads(path.read_text(encoding="utf-8"))
         if isinstance(g, dict):
-            # {"English": ...} -> English keys; {"中文": "English"} -> English values
             exact_terms = [v if re.search(r"[\u4e00-\u9fff]", k) else k for k, v in g.items()
                            if isinstance(v, str) or not re.search(r"[\u4e00-\u9fff]", k)]
         else:
             exact_terms = list(g)
     else:
         text = path.read_text(encoding="utf-8")
-        # Extract English terms following 不用 / 不写 / 别写 / 别用 / 禁用 / 混成 in markdown tables/notes
-        # Common everyday words that appear in "except for ..." notes (e.g. face, phone screen)
         ignore_common = {"face", "screen", "level", "rank", "trip", "gig", "blocked", "host"}
         for line in text.splitlines():
             if not line.strip().startswith("|"):
@@ -164,26 +176,64 @@ def is_dialogue_sentence(s: str) -> bool:
     return st.startswith(('"', "“", "'", "‘", "[")) or st.endswith(('"', "”", "]"))
 
 
+# Unified v3.0 Hook Classifier: aligned with reader_appeal ending check & restrained modern serial hooks
 HOOK_TYPES = [
     ("system", r"\[[^\]]+\]\s*$"),
-    ("question", r"\?[\"”]?\s*$"),
-    ("danger", r"\b(?:blood|dead|kill|gun|knife|scream|attack|behind (?:him|her|them)|run)\w*\b"),
-    ("reveal", r"\b(?:it was (?:him|her)|realized|the truth|secret|recogni[sz]ed|identity|actually)\b"),
-    ("emotion", r"\b(?:kiss(?:ed)?|tears?|heart|love|betray(?:ed)?|divorce)\b"),
+    ("question", r"\?[\"”']?\s*$|\bwho are you\b"),
+    ("danger", r"\b(?:blood|dead|kill\w*|gun|knife|scream\w*|attack\w*|behind (?:him|her|them)|"
+               r"vanished|impossible|wrong|trap|siren\w*|arrest\w*|evict\w*|deactivat\w*|banned)\b"),
+    ("reveal", r"\b(?:it was (?:him|her)|the truth|secret|recogni[sz]ed|identity|actually|"
+               r"on the back|handwriting|found our|meant one (?:guy|man|woman|person)|"
+               r"regular|owes me|apology,? in writing|screenshotted|hit send)\b|"
+               r"\$\s?\d[\d,]*(?:\.\d{2})?\b"),
+    ("arrival", r"\b(?:phone (?:rang|buzzed|vibrated)|let it ring|swiped to answer|knock(?:ed|ing)?|"
+                r"door(?:bell)? (?:rang|opened|creaked)|typed:|on my way|footsteps)\b"),
+    ("emotion", r"\b(?:kiss(?:ed)?|tears?|heart|love|betray(?:ed)?|divorce|reject(?:ed)?|accepted)\b"),
 ]
 
 
 def hook_type(paras):
-    tail = " ".join(" ".join(paras[-2:]).split()[-60:]) if paras else ""
+    """Classify the chapter-end hook across the final 60 words / final 3 short paragraphs."""
+    if not paras:
+        return "none"
+    tail = " ".join(" ".join(paras[-3:]).split()[-65:]).strip()
     for name, pat in HOOK_TYPES:
         if re.search(pat, tail, re.I):
             return name
+    # Restrained proper-name / sharp punchline drop on final short paragraph (e.g. "Kyle Brandt.")
+    last_p = paras[-1].strip()
+    last_words = words(last_p)
+    if 1 <= len(last_words) <= 5 and re.match(r"^[A-Z][a-z]+(?:\s+[A-Z][a-z]+)+\.?$", last_p):
+        return "reveal"
+    if last_p.endswith(("!", '!"', "!”")):
+        return "danger"
     return "none"
 
 
-def check(text, exact_terms=None, banned_terms=None, wc_range=None):
+def compute_mattr(toks, window=100):
+    """Moving-Average Type-Token Ratio (length-invariant lexical diversity, 0.0-1.0)."""
+    if not toks:
+        return 0.0
+    if len(toks) <= window:
+        return round(len(set(toks)) / len(toks), 3)
+    uniq = {}
+    for t in toks[:window]:
+        uniq[t] = uniq.get(t, 0) + 1
+    ratios = [len(uniq) / window]
+    for i in range(window, len(toks)):
+        out_t, in_t = toks[i - window], toks[i]
+        uniq[out_t] -= 1
+        if uniq[out_t] == 0:
+            del uniq[out_t]
+        uniq[in_t] = uniq.get(in_t, 0) + 1
+        ratios.append(len(uniq) / window)
+    return round(sum(ratios) / len(ratios), 3)
+
+
+def check(text, exact_terms=None, banned_terms=None, wc_range=None, channel="ML"):
     wc_min, wc_max = wc_range or (WC_MIN, WC_MAX)
-    r = {"issues": {}}
+    channel = (channel or "ML").upper()
+    r = {"issues": {}, "channel": channel}
     body = re.sub(r"^#.*$", "", text, flags=re.M)
     wc = len(words(body))
     r["word_count"] = wc
@@ -195,7 +245,6 @@ def check(text, exact_terms=None, banned_terms=None, wc_range=None):
     per_k = max(wc, 1) / 1000
     dash_density = round(len(all_dashes) / per_k, 2)
     r["dash_per_1k"] = dash_density
-    # Only flag dashes as an issue when density exceeds DASH_FREE_PER_K
     dash_flagged = dash_density > DASH_FREE_PER_K and len(all_dashes) >= DASH_MIN_COUNT
     iss["dashes"] = all_dashes if dash_flagged else []
 
@@ -225,8 +274,7 @@ def check(text, exact_terms=None, banned_terms=None, wc_range=None):
     traps = []
     for p, hint in TRAPS.items():
         for ln, m in find_all(p, text):
-            # Allow 'the Host' inside bracketed system panels [...]
-            if p == r"\bthe host\b":
+            if p.startswith(r"\bthe host\b"):
                 line_txt = text.splitlines()[ln - 1]
                 if "[" in line_txt and "]" in line_txt:
                     continue
@@ -265,7 +313,6 @@ def check(text, exact_terms=None, banned_terms=None, wc_range=None):
     r["sentence_len_mean"] = round(statistics.mean(lens), 1) if lens else 0
     r["sentence_len_stdev"] = round(stdev, 2)
 
-    # Only count narration sentences (skip dialogue & system panels) for fake-punchy runs
     frag_runs, k = [], 0
     for s in sents:
         n = len(words(s))
@@ -277,7 +324,6 @@ def check(text, exact_terms=None, banned_terms=None, wc_range=None):
             frag_runs.append((line_of(text, text.find(s[:20])), "4+ narration fragments in a row"))
     iss["fake_punchy_runs"] = frag_runs
 
-    # Metronome rhythm: 6+ narration sentences in a row all 15-25 words
     metro, k = [], 0
     for s_ in sents:
         n = len(words(s_))
@@ -289,13 +335,18 @@ def check(text, exact_terms=None, banned_terms=None, wc_range=None):
             metro.append((line_of(text, text.find(s_[:20])), "6+ narration sentences in a row at 15-25 words"))
     iss["metronome_rhythm"] = metro
 
-    # Chapter-end: last paragraph must not be a flat summary
     last = paras[-1] if paras else ""
     off = text.rfind(last) if last else 0
     iss["flat_ending"] = [(line_of(text, off), m.group(0)) for m in re.finditer(FLAT_ENDING, last, re.I)]
 
-    # Repeated 4-word phrases (dead metaphors / copy-paste beats)
     toks = [w.lower() for w in words(body)]
+    r["mattr"] = compute_mattr(toks, 100)
+    iss["low_lexical_diversity"] = (
+        [(0, f"MATTR {r['mattr']} (<0.62: repetitive vocabulary cycling)")]
+        if wc >= 400 and r["mattr"] < 0.62 else []
+    )
+    r["sensory_channels"] = [ch_name for ch_name, pat in SENSORY.items() if pat.search(body)]
+
     grams = {}
     for i in range(len(toks) - 3):
         g = toks[i:i + 4]
@@ -305,7 +356,6 @@ def check(text, exact_terms=None, banned_terms=None, wc_range=None):
         grams[key] = grams.get(key, 0) + 1
     iss["repeated_phrases"] = [(0, f"x{c}: {g}") for g, c in sorted(grams.items(), key=lambda x: -x[1]) if c >= 3][:10]
 
-    # -ly adverb density (narration only)
     narr = re.sub(r"[\"“][^\"”]*[\"”]", " ", body)
     ly = [w for w in words(narr) if w.lower().endswith("ly") and len(w) > 4 and w.lower() not in LY_OK]
     r["adverb_ly_per_1k"] = round(len(ly) / per_k, 1)
@@ -314,12 +364,12 @@ def check(text, exact_terms=None, banned_terms=None, wc_range=None):
         if r["adverb_ly_per_1k"] > 15 and wc >= 300 else []
     )
 
-    # Dialogue ratio (share of words inside quotes)
     dlg_words = sum(len(words(m)) for m in re.findall(r"[\"“]([^\"”]*)[\"”]", body))
     r["dialogue_ratio"] = round(dlg_words / max(wc, 1), 2)
 
-    r["hook_type"] = hook_type(paras)
-    r["appeal"] = reader_appeal(paras, wc, r["dialogue_ratio"], walls, iss["flat_ending"])
+    ht = "none" if iss["flat_ending"] else hook_type(paras)
+    r["hook_type"] = ht
+    r["appeal"] = reader_appeal(paras, wc, r["dialogue_ratio"], walls, iss["flat_ending"], ht, channel, r["sensory_channels"])
 
     gl = []
     if exact_terms:
@@ -355,6 +405,7 @@ def check(text, exact_terms=None, banned_terms=None, wc_range=None):
     score += min(8, len(iss["metronome_rhythm"]) * 4)
     score += 4 if iss["connector_overuse"] else 0
     score += 4 if iss["tricolon_overuse"] else 0
+    score += 5 if iss["low_lexical_diversity"] else 0
     if lens and stdev < 4.5:
         score += 16 * (4.5 - stdev) / 4.5
     r["ai_score"] = int(round(min(100, score)))
@@ -365,61 +416,62 @@ def check(text, exact_terms=None, banned_terms=None, wc_range=None):
     return r
 
 
-def reader_appeal(paras, wc, dialogue_ratio, walls, flat_ending):
-    """Heuristic 0-100 reader-appeal score for mobile serial readers.
-
-    Opening hook 20 / ending hook 25 / payoff density 20 / dialogue balance 15 /
-    mobile readability 20. Heuristic only: confirm with the 6-viewpoint review.
-    """
+def reader_appeal(paras, wc, dialogue_ratio, walls, flat_ending, ht="none", channel="ML", sensory=None):
+    """Heuristic 0-100 reader-appeal score for mobile serial readers (channel-aware ML/FL)."""
     notes, pts = [], {}
     first = " ".join(paras[:2])[:400] if paras else ""
-    # Opening: action, dialogue, conflict or a number in the first lines; not weather/waking up
     weak_open = re.search(r"\b(?:woke up|opened (?:his|her|their) eyes|the sun|the sky|it was a (?:beautiful|normal|quiet))\b", first, re.I)
-    strong_open = re.search(r"[\"“]|\$|\d|!|\?|\b(?:dead|died|fired|evict|debt|broke|late|blood|betray|divorce|reborn|system)", first, re.I)
+    strong_open = re.search(r"[\"“]|\$|\d|!|\?|\b(?:dead|died|fired|evict|debt|broke|late|blood|betray|divorce|reborn|reject|mate|system)", first, re.I)
     pts["opening"] = 20 if strong_open and not weak_open else (10 if strong_open or not weak_open else 4)
     if pts["opening"] < 20:
         notes.append("Opening: start on conflict, a line of dialogue or a hard number, not waking up / scenery")
-    # Ending hook: last ~60 words
-    tail = " ".join(" ".join(paras[-2:]).split()[-60:]) if paras else ""
+
+    # Unified ending hook check: consistent with hook_type(paras)
+    tail = " ".join(" ".join(paras[-3:]).split()[-65:]) if paras else ""
+    legacy_end = re.search(r"\b(?:then|suddenly|no one|nobody)\b", tail.strip(), re.I)
     if flat_ending:
         pts["ending"] = 0
         notes.append("Ending: flat summary line; cut it and end on an open threat, reveal or question")
-    elif re.search(HOOK_END, tail.strip(), re.I):
+    elif ht != "none" or legacy_end:
         pts["ending"] = 25
     else:
         pts["ending"] = 10
         notes.append("Ending: no clear cliffhanger in the last 60 words")
-    # Payoff density (shuang points / system rewards / face-slaps) per 1k words
-    hits = len(re.findall(PAYOFF, " ".join(paras), re.I))
-    per_k = hits / max(wc / 1000, 0.2)
+
+    payoff_pat = PAYOFF_COMMON + "|" + (PAYOFF_FL if channel == "FL" else PAYOFF_ML)
+    hits = len(re.findall(payoff_pat, " ".join(paras), re.I))
+    per_k = round(hits / max(wc / 1000, 0.2), 2)
     pts["payoff"] = 20 if per_k >= 3 else (12 if per_k >= 1 else 4)
     if pts["payoff"] < 20:
-        notes.append(f"Payoff: {per_k:.1f} payoff beats per 1k words; aim for 3+ (reward, reaction, status flip)")
-    # Dialogue balance: 25-60% reads best on mobile
+        notes.append(f"Payoff ({channel}): {per_k:.1f} payoff beats per 1k words; aim for 3+ (reward, reaction, status/emotional flip)")
+
     pts["dialogue"] = 15 if 0.25 <= dialogue_ratio <= 0.6 else (8 if 0.15 <= dialogue_ratio <= 0.7 else 3)
     if pts["dialogue"] < 15:
         notes.append(f"Dialogue: {dialogue_ratio:.0%} of words; 25-60% keeps mobile readers scrolling")
-    # Mobile readability: no walls, short paragraphs
+
     avg_para = wc / max(len(paras), 1)
     pts["mobile"] = 20 - min(12, len(walls) * 4) - (8 if avg_para > 45 else 0)
     pts["mobile"] = max(0, pts["mobile"])
     if pts["mobile"] < 20:
         notes.append(f"Mobile: avg paragraph {avg_para:.0f} words; keep most under 40 and split walls")
+    if wc >= 800 and sensory is not None and len(sensory) <= 1:
+        notes.append("Sensory grounding: add non-visual details (sound, touch, temperature, smell) to avoid flat AI staging")
+
     total = sum(pts.values())
     grade = "A" if total >= 85 else "B" if total >= 70 else "C" if total >= 55 else "D"
-    return {"score": total, "grade": grade, "parts": pts, "notes": notes}
+    return {"score": total, "grade": grade, "parts": pts, "payoff_per_1k": per_k, "notes": notes}
 
 
 def print_report(name, r):
     print(f"\n=== {name} ===")
     print(
         f"Words: {r['word_count']} [{r['word_count_status']}]  |  "
-        f"AI score: {r['ai_score']}/100 [{r['ai_verdict']}]  |  Dashes/1k: {r['dash_per_1k']}"
+        f"AI score: {r['ai_score']}/100 [{r['ai_verdict']}]  |  Dashes/1k: {r['dash_per_1k']}  |  MATTR: {r['mattr']}"
     )
     print(f"Sentences: {r['sentence_count']}  mean {r['sentence_len_mean']}  stdev {r['sentence_len_stdev']} (<4.5 = too uniform)")
-    print(f"Dialogue ratio: {r['dialogue_ratio']:.0%}  |  -ly adverbs/1k: {r['adverb_ly_per_1k']}")
+    print(f"Dialogue ratio: {r['dialogue_ratio']:.0%}  |  -ly adverbs/1k: {r['adverb_ly_per_1k']}  |  Hook: {r['hook_type']}")
     ap = r["appeal"]
-    print(f"Reader appeal: {ap['score']}/100 [{ap['grade']}]  " + "  ".join(f"{k} {v}" for k, v in ap["parts"].items()))
+    print(f"Reader appeal ({r['channel']}): {ap['score']}/100 [{ap['grade']}]  " + "  ".join(f"{k} {v}" for k, v in ap["parts"].items()))
     for n in ap["notes"]:
         print(f"    * {n}")
     for key, hits in r["issues"].items():
@@ -448,7 +500,9 @@ def natural_key(p):
 
 
 def find_book_config(path):
-    """Look for book_config.json in the path, its parent and grandparent."""
+    """Look for book_config.json in the path, its parent and grandparent.
+    Returns (wc_min, wc_max, config_path, channel) or None.
+    """
     start = path if path.is_dir() else path.parent
     for d in (start, start.parent, start.parent.parent):
         c = d / "book_config.json"
@@ -456,7 +510,8 @@ def find_book_config(path):
             try:
                 cfg = json.loads(c.read_text(encoding="utf-8"))
                 lo, hi = cfg.get("words_per_chapter", [WC_MIN, WC_MAX])
-                return int(lo), int(hi), c
+                ch = str(cfg.get("channel", "ML")).upper()
+                return int(lo), int(hi), c, ch
             except (ValueError, TypeError):
                 return None
     return None
@@ -480,7 +535,7 @@ def volume_report(results):
             notes.append(f"Chapter length swings a lot (CV {cv:.0%}); keep chapters near the same length")
     for i in range(len(rows) - 2):
         t = rows[i]["hook_type"]
-        if t == rows[i + 1]["hook_type"] == rows[i + 2]["hook_type"]:
+        if t != "none" and t == rows[i + 1]["hook_type"] == rows[i + 2]["hook_type"]:
             notes.append(f"Same hook type '{t}' 3 chapters in a row from {Path(names[i]).name}; rotate hook types")
             break
     for key, label, worse in (("ai_score", "AI score", 1), ("appeal", "Reader appeal", -1)):
@@ -492,15 +547,16 @@ def volume_report(results):
                 notes.append(f"{label} trending worse: {a:.0f} -> {b:.0f} (first vs second half)")
     no_hook = [Path(n).name for n, r in zip(names, rows) if r["hook_type"] == "none"]
     if no_hook:
-        notes.append(f"No clear chapter-end hook: {', '.join(no_hook[:8])}")
+        notes.append(f"No clear chapter-end hook ({len(no_hook)}): {', '.join(no_hook[:8])}")
     for n in notes or ["No cross-chapter problems found"]:
         print(f"  * {n}")
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Webnovel v2.3 QA checker")
+    ap = argparse.ArgumentParser(description="Webnovel v3.0 QA checker")
     ap.add_argument("path", type=Path, help="chapter file or directory")
     ap.add_argument("--glossary", type=Path, help="glossary.json or markdown glossary (e.g. 设定/术语表.md)")
+    ap.add_argument("--channel", choices=["ml", "fl", "ML", "FL"], default=None, help="channel override (ML or FL)")
     ap.add_argument("--json", action="store_true", help="print JSON")
     ap.add_argument("--strict", action="store_true", help="exit 1 if any file fails")
     a = ap.parse_args()
@@ -526,16 +582,17 @@ def main():
 
     cfg = find_book_config(a.path)
     wc_range = cfg[:2] if cfg else None
+    channel = (a.channel or (cfg[3] if cfg else "ML")).upper()
     if cfg and not a.json:
-        print(f"Using word range {cfg[0]}-{cfg[1]} from {cfg[2]}")
+        print(f"Using word range {cfg[0]}-{cfg[1]} (channel {channel}) from {cfg[2]}")
 
     results = {}
     for f in files:
-        results[str(f)] = check(f.read_text(encoding="utf-8"), exact_terms, banned_terms, wc_range)
+        results[str(f)] = check(f.read_text(encoding="utf-8"), exact_terms, banned_terms, wc_range, channel)
 
     total_wc = sum(r["word_count"] for r in results.values())
     if a.json:
-        print(json.dumps({"total_words": total_wc, "chapters": results}, ensure_ascii=False, indent=2))
+        print(json.dumps({"total_words": total_wc, "channel": channel, "chapters": results}, ensure_ascii=False, indent=2))
     else:
         for name, r in results.items():
             print_report(name, r)

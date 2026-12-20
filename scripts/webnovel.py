@@ -1,0 +1,578 @@
+#!/usr/bin/env python3
+"""Webnovel EN v3.0 Unified CLI: init, doctor, check, titles, context, dashboard, contract.
+
+Usage:
+  python3 scripts/webnovel.py init "Book Title" --channel ml [--mode original|translate] [--dir PATH | --bind PATH]
+  python3 scripts/webnovel.py doctor <book_dir> [--json]
+  python3 scripts/webnovel.py check <book_dir> [--published 0] [--paywall 35] [--strict] [--json]
+  python3 scripts/webnovel.py titles <book_dir> [--book-title "My Title"] [--json]
+  python3 scripts/webnovel.py context <book_dir> --chapter 16 [--out task_ch16.md]
+  python3 scripts/webnovel.py dashboard <book_dir> [--out dashboard.html]
+  python3 scripts/webnovel.py contract <book_dir> [--out contract_audit.md]
+
+Supports both standard English scaffolds (chapters/, story-bible.md, outline.md, glossary.json)
+and Chinese/hybrid project folders (正文/, 设定/, 大纲/, 设定/术语表.md) automatically.
+"""
+
+import argparse
+import html
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+SCRIPT_DIR = Path(__file__).resolve().parent
+sys.path.insert(0, str(SCRIPT_DIR))
+import align_check  # noqa: E402
+import bible_check  # noqa: E402
+import init_book  # noqa: E402
+import qa_check  # noqa: E402
+import schedule  # noqa: E402
+import story_graph  # noqa: E402
+import title_check  # noqa: E402
+import voice_check  # noqa: E402
+
+
+def resolve_project(book_dir: Path):
+    """Resolve config and directory paths for either English or Chinese project layouts."""
+    root = book_dir.resolve()
+    cfg_path = root / "book_config.json"
+    cfg = {}
+    if cfg_path.exists():
+        cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
+    detected = init_book.detect_existing_paths(root)
+    paths_cfg = cfg.get("paths", {})
+
+    def pick(key):
+        rel = paths_cfg.get(key) or detected.get(key)
+        return (root / rel) if rel else None
+
+    return {
+        "root": root,
+        "config_path": cfg_path if cfg_path.exists() else None,
+        "title": cfg.get("title", root.name),
+        "mode": cfg.get("mode", "translate" if pick("source_zh") and pick("source_zh").exists() else "original"),
+        "channel": str(cfg.get("channel", "ML")).upper(),
+        "words_per_chapter": tuple(cfg.get("words_per_chapter", [qa_check.WC_MIN, qa_check.WC_MAX])),
+        "narrator": cfg.get("narrator", "Narrator (I)"),
+        "chapters": pick("chapters"),
+        "bible": pick("bible"),
+        "glossary": pick("glossary"),
+        "outline": pick("outline"),
+        "source_zh": pick("source_zh"),
+    }
+
+
+def run_doctor(proj):
+    """Structural health check on a Webnovel project folder."""
+    issues, info = [], {}
+    ch_dir = proj["chapters"]
+    if not ch_dir or not ch_dir.exists():
+        issues.append("Missing chapters directory (expected 'chapters/' or '正文/')")
+        ch_files = []
+    else:
+        ch_files = bible_check.chapter_files(ch_dir)
+    info["chapter_files"] = len(ch_files)
+
+    nums = []
+    for f in ch_files:
+        m = re.search(r"(\d+)", f.stem)
+        if m:
+            nums.append(int(m.group(1)))
+    if nums:
+        dups = sorted({n for n in nums if nums.count(n) > 1})
+        if dups:
+            issues.append(f"Duplicate chapter numbers: {dups}")
+        lo, hi = min(nums), max(nums)
+        gaps = sorted(set(range(lo, hi + 1)) - set(nums))
+        if gaps:
+            issues.append(f"Missing chapter numbers in sequence ({lo}..{hi}): {gaps[:15]}")
+        info["chapter_range"] = [lo, hi]
+
+    bible = proj["bible"]
+    if not bible or not bible.exists():
+        issues.append("Missing Story Bible (expected 'story-bible.md' or '设定/')")
+        info["known_characters"] = 0
+    else:
+        names = bible_check.bible_names(bible_check.load_bible_text(bible))
+        info["known_characters"] = len(names)
+        if not names:
+            issues.append(f"Story Bible ({bible.name}) has 0 recorded characters in GENDER LOCK / character cards")
+
+    gl = proj["glossary"]
+    if gl and gl.exists():
+        try:
+            exact, banned = qa_check.load_glossary(gl)
+            info["glossary"] = {"file": str(gl.relative_to(proj["root"])), "exact": len(exact), "banned": len(banned)}
+        except Exception as e:
+            issues.append(f"Glossary parse error ({gl.name}): {e}")
+    else:
+        info["glossary"] = None
+
+    return {"healthy": len(issues) == 0, "title": proj["title"], "channel": proj["channel"],
+            "mode": proj["mode"], "info": info, "issues": issues}
+
+
+def run_check(proj, published=0, paywall=None):
+    """Unified full-project quality gate."""
+    doc = run_doctor(proj)
+    ch_dir = proj["chapters"]
+    ch_files = bible_check.chapter_files(ch_dir) if (ch_dir and ch_dir.exists()) else []
+
+    exact, banned = ([], [])
+    if proj["glossary"] and proj["glossary"].exists():
+        exact, banned = qa_check.load_glossary(proj["glossary"])
+
+    qa_results = {}
+    for f in ch_files:
+        qa_results[f.name] = qa_check.check(
+            f.read_text(encoding="utf-8"), exact, banned, proj["words_per_chapter"], proj["channel"]
+        )
+
+    total_words = sum(r["word_count"] for r in qa_results.values())
+    avg_ai = round(sum(r["ai_score"] for r in qa_results.values()) / max(len(qa_results), 1), 1)
+    avg_appeal = round(sum(r["appeal"]["score"] for r in qa_results.values()) / max(len(qa_results), 1), 1)
+    qa_pass_count = sum(1 for r in qa_results.values() if r["pass"])
+
+    bible_res = None
+    graph_res = None
+    if proj["bible"] and proj["bible"].exists() and ch_files:
+        btxt = bible_check.load_bible_text(proj["bible"])
+        ch_pairs = [(f.name, f.read_text(encoding="utf-8")) for f in ch_files]
+        bible_res = bible_check.check(btxt, ch_pairs)
+        otxts = story_graph.load_texts(proj["outline"])
+        graph_res = story_graph.analyze(btxt, ch_pairs, otxts, proj["channel"])
+
+    voice_res = voice_check.check([f.read_text(encoding="utf-8") for f in ch_files], 5, proj["narrator"]) if ch_files else None
+
+    align_res = None
+    if proj["source_zh"] and proj["source_zh"].is_dir() and ch_dir and ch_dir.is_dir():
+        gl_map = align_check.load_glossary(proj["glossary"]) if (proj["glossary"] and proj["glossary"].suffix == ".json") else {}
+        matched = align_check.pairs(proj["source_zh"], ch_dir)
+        if matched:
+            align_res = {f"{s.name}->{t.name}": align_check.check(s.read_text(encoding="utf-8"), t.read_text(encoding="utf-8"), gl_map)
+                         for s, t in matched}
+
+    sched_res = schedule.plan([r["word_count"] for r in qa_results.values()], min(published, len(ch_files)), 1500, 1, paywall) if ch_files else None
+    titles_res = title_check.check_chapter_titles(ch_files) if ch_files else None
+    book_title_res = (
+        title_check.score_book_title(proj["title"], proj["channel"])
+        if re.search(r"[A-Za-z]", proj["title"]) and not re.search(r"[\u4e00-\u9fff]", proj["title"])
+        else None
+    )
+
+    all_pass = (
+        doc["healthy"]
+        and qa_pass_count == len(qa_results)
+        and (not bible_res or not bible_res["dead_reappearances"])
+        and (not align_res or all(v["pass"] for v in align_res.values()))
+    )
+    return {
+        "pass": all_pass,
+        "title": proj["title"],
+        "channel": proj["channel"],
+        "mode": proj["mode"],
+        "chapters_count": len(ch_files),
+        "total_words": total_words,
+        "avg_ai_score": avg_ai,
+        "avg_reader_appeal": avg_appeal,
+        "qa_passed_chapters": qa_pass_count,
+        "doctor": doc,
+        "qa": qa_results,
+        "book_title": book_title_res,
+        "chapter_titles": titles_res,
+        "bible": bible_res,
+        "story_graph": graph_res,
+        "voice": voice_res,
+        "align": align_res,
+        "schedule": sched_res,
+    }
+
+
+def find_chapter_outline(outline_path: Path, chapter_no: int) -> str:
+    """Extract beat sheet / detailed outline for Chapter N from outline.md or 大纲/ folder."""
+    if not outline_path or not outline_path.exists():
+        return "(No outline file found for this chapter — draft a 4-line Beat Sheet first.)"
+    if outline_path.is_dir():
+        for p in sorted(outline_path.glob("*.md"), key=qa_check.natural_key):
+            m = re.search(r"(\d+)", p.stem)
+            if m and ("细纲" in p.stem or "ch" in p.stem.lower()) and int(m.group(1)) == chapter_no:
+                return p.read_text(encoding="utf-8").strip()
+        # Fallback: look for chapter mention in volume outlines
+        snippets = []
+        for p in sorted(outline_path.glob("*.md"), key=qa_check.natural_key):
+            for line in p.read_text(encoding="utf-8").splitlines():
+                if re.search(rf"第\s*0*{chapter_no}\s*章|\bCh(?:apter)?\.?\s*0*{chapter_no}\b", line, re.I):
+                    snippets.append(f"[{p.name}] {line.strip()}")
+        return "\n".join(snippets[:10]) if snippets else "(No dedicated chapter outline found in folder.)"
+
+    text = outline_path.read_text(encoding="utf-8")
+    pat = re.compile(rf"(^###?\s*(?:Ch(?:apter)?\.?\s*0*{chapter_no}|第\s*0*{chapter_no}\s*章)\b.*?)(?=^##|\Z)", re.I | re.M | re.S)
+    m = pat.search(text)
+    return m.group(1).strip() if m else "(No Beat Sheet section for this chapter in outline.md yet.)"
+
+
+def build_context_pack(proj, chapter_no: int) -> str:
+    """Compile a token-budgeted Context Task-Book for writing or translating Chapter N."""
+    ch_files = bible_check.chapter_files(proj["chapters"]) if (proj["chapters"] and proj["chapters"].exists()) else []
+    by_num = {}
+    for idx, f in enumerate(ch_files, 1):
+        by_num[story_graph.chapter_num(f.name, idx)] = f
+
+    btxt = bible_check.load_bible_text(proj["bible"]) if (proj["bible"] and proj["bible"].exists()) else ""
+    otxts = story_graph.load_texts(proj["outline"])
+    threads = story_graph.parse_foreshadowing([btxt, *otxts])
+    open_threads = [t for t in threads if not t["resolved"]]
+    due = [t for t in open_threads if t["target_min"] is not None and t["target_min"] <= chapter_no + 2]
+
+    # Extract Style Preset section if present
+    style_m = re.search(r"(^##+\s*(?:Style Preset|作者文风).*?)(?=^##[^#]|\Z)", btxt, re.I | re.M | re.S)
+    style_block = style_m.group(1).strip() if style_m else "Default Webnovel mobile pacing: 1-3 sentences/paragraph, active verbs, zero AI buzzwords."
+
+    # Glossary digest
+    gl_summary = "None configured."
+    if proj["glossary"] and proj["glossary"].exists():
+        exact, banned = qa_check.load_glossary(proj["glossary"])
+        parts = []
+        if exact:
+            parts.append("Locked terms: " + ", ".join(exact[:30]))
+        if banned:
+            parts.append("Banned terms (DO NOT USE): " + ", ".join(banned[:30]))
+        gl_summary = "\n".join(parts) or proj["glossary"].name
+
+    # Neighbor context: ending of Chapter N-1 (and N-2 hook)
+    neighbor = []
+    for prev_n in (chapter_no - 2, chapter_no - 1):
+        if prev_n in by_num:
+            ptxt = by_num[prev_n].read_text(encoding="utf-8")
+            paras = qa_check.split_paragraphs(ptxt)
+            tail = "\n\n".join(paras[-3:] if prev_n == chapter_no - 1 else paras[-1:])
+            ht = qa_check.hook_type(paras)
+            neighbor.append(f"#### Neighbor Ch.{prev_n} ({by_num[prev_n].name}) — Ending Hook: `{ht}`\n{tail}")
+
+    lo, hi = proj["words_per_chapter"]
+    lines = [
+        f"# Writing Task-Book: {proj['title']} — Chapter {chapter_no}",
+        "",
+        "## 1. Hard Targets",
+        f"- Mode: `{proj['mode']}` | Channel: `{proj['channel']}` | Word Range: `{lo}–{hi}` English words",
+        "- Quality Bar: AI-tell score `<= 25/100` | Reader Appeal `>= 70/100` (`>= 85` for Ch.1-3 & Paywall)",
+        "- Ending Rule: Land a clear hook (question / danger / reveal / arrival / system) in the final 50-150 words; avoid repeating the previous chapter's hook type.",
+        "",
+        "## 2. Style & Glossary Lock",
+        style_block,
+        "",
+        gl_summary,
+        "",
+        f"## 3. Chapter {chapter_no} Outline / Beat Sheet",
+        find_chapter_outline(proj["outline"], chapter_no),
+        "",
+        "## 4. Foreshadowing & Open Loops",
+    ]
+    if due:
+        lines.append("**Urgent / Due Now or Overdue:**")
+        for t in due:
+            lines.append(f"- `{t['id']}` ({t['priority']}, target {t['target_raw']}): {t['setup']}")
+    for t in open_threads[:12]:
+        if t not in due:
+            lines.append(f"- `{t['id']}` ({t['priority']}, target {t['target_raw']}): {t['setup']}")
+    if not open_threads:
+        lines.append("- No open foreshadowing threads recorded yet.")
+
+    lines += ["", "## 5. Neighbor Chapter Continuity (Pick up cleanly without recapping)", ""]
+    lines.append("\n\n".join(neighbor) if neighbor else "(No preceding chapter files found.)")
+    return "\n".join(lines) + "\n"
+
+
+def svg_sparkline(values, max_y, color, threshold=None):
+    if not values:
+        return "<p>No chapter data yet.</p>"
+    w, h, pad = 560, 140, 24
+    n = len(values)
+    step = (w - 2 * pad) / max(n - 1, 1)
+    pts = []
+    for i, v in enumerate(values):
+        x = round(pad + i * step, 1)
+        y = round(h - pad - (min(v, max_y) / max(max_y, 1)) * (h - 2 * pad), 1)
+        pts.append((x, y, v))
+    poly = " ".join(f"{x},{y}" for x, y, _ in pts)
+    dots = "".join(f'<circle cx="{x}" cy="{y}" r="3.5" fill="{color}"><title>Ch.{i+1}: {v}</title></circle>'
+                   for i, (x, y, v) in enumerate(pts))
+    th_line = ""
+    if threshold is not None:
+        ty = round(h - pad - (threshold / max_y) * (h - 2 * pad), 1)
+        th_line = f'<line x1="{pad}" y1="{ty}" x2="{w-pad}" y2="{ty}" stroke="#94a3b8" stroke-dasharray="4 4" stroke-width="1"/>'
+    return (f'<svg viewBox="0 0 {w} {h}" width="100%" height="{h}" role="img">'
+            f'<rect x="0" y="0" width="{w}" height="{h}" rx="8" fill="#0f172a"/>'
+            f'{th_line}<polyline fill="none" stroke="{color}" stroke-width="2.5" points="{poly}"/>{dots}</svg>')
+
+
+def build_dashboard_html(report) -> str:
+    qa_items = list(report["qa"].items())
+    ai_vals = [r["ai_score"] for _, r in qa_items]
+    ap_vals = [r["appeal"]["score"] for _, r in qa_items]
+    wc_vals = [r["word_count"] for _, r in qa_items]
+
+    rows_html = []
+    for fname, r in qa_items:
+        badge = "#22c55e" if r["pass"] else "#f59e0b"
+        rows_html.append(
+            f"<tr><td>{html.escape(fname)}</td><td>{r['word_count']}</td>"
+            f"<td>{r['ai_score']} ({r['ai_verdict']})</td>"
+            f"<td>{r['appeal']['score']} ({r['appeal']['grade']})</td>"
+            f"<td><code>{r['hook_type']}</code></td>"
+            f"<td><span style='color:{badge};font-weight:600'>{'PASS' if r['pass'] else 'CHECK'}</span></td></tr>"
+        )
+
+    fg = report["story_graph"] or {}
+    overdue_html = "".join(
+        f"<li><b>{html.escape(t['id'])}</b> (target {html.escape(t['target_raw'])}): {html.escape(t['setup'])}</li>"
+        for t in fg.get("overdue_foreshadowing", [])
+    ) or "<li>None — zero overdue hooks!</li>"
+
+    voices = (report["voice"] or {}).get("profiles", {})
+    v_rows = "".join(
+        f"<tr><td>{html.escape(k)}</td><td>{p['lines']}</td><td>{p['avg_words']}</td>"
+        f"<td>{p['contractions_per_100w']}</td><td>{html.escape(', '.join(p['signature_words']))}</td></tr>"
+        for k, p in sorted(voices.items(), key=lambda kv: -kv[1]["lines"])[:12]
+    )
+
+    return f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>{html.escape(report['title'])} — Webnovel v3.0 Dashboard</title>
+<style>
+  body {{ font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background:#020617; color:#e2e8f0; margin:0; padding:28px; }}
+  .wrap {{ max-width: 1120px; margin: 0 auto; }}
+  .cards {{ display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:14px; margin:18px 0 24px; }}
+  .card {{ background:#0f172a; border:1px solid #1e293b; border-radius:10px; padding:16px; }}
+  .card .k {{ color:#94a3b8; font-size:12px; text-transform:uppercase; }}
+  .card .v {{ font-size:26px; font-weight:700; margin-top:4px; }}
+  .grid2 {{ display:grid; grid-template-columns: 1fr 1fr; gap:18px; margin-bottom:22px; }}
+  .panel {{ background:#0f172a; border:1px solid #1e293b; border-radius:10px; padding:18px; margin-bottom:18px; }}
+  h1 {{ margin:0 0 4px; font-size:24px; }}
+  h2 {{ margin:0 0 12px; font-size:16px; color:#cbd5e1; }}
+  table {{ width:100%; border-collapse:collapse; font-size:13px; }}
+  th, td {{ text-align:left; padding:8px 10px; border-bottom:1px solid #1e293b; }}
+  th {{ color:#94a3b8; font-weight:600; }}
+  code {{ background:#1e293b; padding:2px 6px; border-radius:4px; }}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>{html.escape(report['title'])} <span style="font-size:13px;color:#38bdf8;font-weight:500">[{report['channel']} · {report['mode']}]</span></h1>
+  <div style="color:#94a3b8;font-size:13px">Webnovel EN v3.0 Quality & Continuity Dashboard</div>
+  <div class="cards">
+    <div class="card"><div class="k">Chapters</div><div class="v">{report['chapters_count']}</div></div>
+    <div class="card"><div class="k">Total Words</div><div class="v">{report['total_words']:,}</div></div>
+    <div class="card"><div class="k">Avg AI-Tell Score</div><div class="v" style="color:#38bdf8">{report['avg_ai_score']}/100</div></div>
+    <div class="card"><div class="k">Avg Reader Appeal</div><div class="v" style="color:#22c55e">{report['avg_reader_appeal']}/100</div></div>
+    <div class="card"><div class="k">Open Foreshadowing</div><div class="v">{fg.get('foreshadowing_open', 0)}</div></div>
+  </div>
+  <div class="grid2">
+    <div class="panel"><h2>AI-Tell Score Trend (target &le; 25)</h2>{svg_sparkline(ai_vals, 100, '#38bdf8', 25)}</div>
+    <div class="panel"><h2>Reader Appeal Trend (target &ge; 70)</h2>{svg_sparkline(ap_vals, 100, '#22c55e', 70)}</div>
+  </div>
+  <div class="panel"><h2>Word Count per Chapter (target {proj_range_str(wc_vals)})</h2>{svg_sparkline(wc_vals, max(wc_vals + [2200]), '#a78bfa', 1500)}</div>
+  <div class="panel"><h2>Chapter Quality Matrix</h2>
+    <table><thead><tr><th>Chapter</th><th>Words</th><th>AI Score</th><th>Reader Appeal</th><th>End Hook</th><th>Status</th></tr></thead>
+    <tbody>{''.join(rows_html)}</tbody></table>
+  </div>
+  <div class="grid2">
+    <div class="panel"><h2>Overdue Foreshadowing Hooks</h2><ul>{overdue_html}</ul></div>
+    <div class="panel"><h2>Character Voice Fingerprints</h2>
+      <table><thead><tr><th>Character</th><th>Lines</th><th>Avg W</th><th>Contr%</th><th>Signature</th></tr></thead>
+      <tbody>{v_rows}</tbody></table>
+    </div>
+  </div>
+</div>
+</body></html>
+"""
+
+
+def proj_range_str(wc_vals):
+    return f"avg {int(sum(wc_vals)/len(wc_vals))}w" if wc_vals else "1,200-1,800w"
+
+
+def build_contract_audit(report) -> str:
+    """Build objective pre-flight metrics for the 100-Point Inkstone Contract Evaluation."""
+    qa_items = list(report["qa"].items())
+    first3 = qa_items[:3]
+    tw = report["total_words"]
+    window = ("READY (20k-30k+ sweet spot)" if tw >= 20000 else
+              "UNLOCKED (12k+, recommend building to 20k)" if tw >= 12000 else
+              f"NOT YET ({12000 - tw:,} words to 12k unlock)")
+    lines = [
+        f"# Inkstone Contract Pre-Flight Audit: {report['title']}",
+        "",
+        f"- **Channel / Mode**: `{report['channel']}` / `{report['mode']}`",
+        f"- **Written Volume**: `{report['chapters_count']}` chapters, `{tw:,}` words -> **{window}**",
+        f"- **Prose Naturalness**: Avg AI-Tell Score `{report['avg_ai_score']}/100` (contract bar `<= 25`)",
+        f"- **Reader Appeal**: Avg `{report['avg_reader_appeal']}/100` (daily bar `>= 70`, Golden Three bar `>= 85`)",
+        "",
+        "## Golden Three Chapters (25% of Editorial Weight)",
+    ]
+    for fname, r in first3:
+        lines.append(
+            f"- **{fname}**: `{r['word_count']}`w | AI `{r['ai_score']}/100` | "
+            f"Appeal `{r['appeal']['score']}/100 [{r['appeal']['grade']}]` | Dialogue `{r['dialogue_ratio']:.0%}` | Hook `{r['hook_type']}`"
+        )
+    sg = report["story_graph"] or {}
+    sc = report["schedule"] or {}
+    lines += [
+        "",
+        "## Continuity & Serialization Sustainability",
+        f"- **Buffer**: `{sc.get('buffer_chapters', 0)}` chapters (`{sc.get('buffer_days', 0)}` days, target `>= 7` before applying, `>= 30` before Premium Privilege)",
+        f"- **Chapters < 1,500w MGS floor**: `{sc.get('chapters_below_daily_floor', []) or 'None'}`",
+        f"- **Foreshadowing Health**: `{sg.get('foreshadowing_open', 0)}` open, `{len(sg.get('overdue_foreshadowing', []))}` overdue, `{len(sg.get('dry_streaks', []))}` pacing dry streaks",
+        "",
+        "## Submission Gate Checklist",
+        f"- [{'x' if tw >= 12000 else ' '}] Minimum 12,000 words reached (`{'x' if tw >= 20000 else ' '}` 20,000+ sweet spot)",
+        f"- [{'x' if all(r['ai_score'] <= 25 for _, r in first3) and first3 else ' '}] Ch.1-3 AI-Tell score <= 25",
+        f"- [{'x' if all(r['appeal']['score'] >= 85 for _, r in first3) and first3 else ' '}] Ch.1-3 Reader Appeal >= 85 (A grade)",
+        "- [ ] Cover passes 100px thumbnail check (3:4, 600x800)",
+        "- [ ] Synopsis 1,000-1,500 chars, hook in first 3 lines, distinct from Story Outline",
+        "- [ ] Application form uses real character names (no MC/FL), <= 4 characters, 3rd-person present Outline",
+    ]
+    return "\n".join(lines) + "\n"
+
+
+def main():
+    ap = argparse.ArgumentParser(description="Webnovel EN v3.0 Unified CLI")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+
+    p_init = sub.add_parser("init", help="create new book scaffold or bind existing project")
+    p_init.add_argument("title")
+    p_init.add_argument("--mode", choices=["translate", "original"], default="original")
+    p_init.add_argument("--channel", choices=["ml", "fl"], required=True)
+    p_init.add_argument("--dir", type=Path, default=None)
+    p_init.add_argument("--bind", type=Path, default=None)
+    p_init.add_argument("--narrator", default=None)
+
+    p_doc = sub.add_parser("doctor", help="check project folder structure, numbering gaps & config health")
+    p_doc.add_argument("book_dir", type=Path)
+    p_doc.add_argument("--json", action="store_true")
+
+    p_chk = sub.add_parser("check", help="run full quality gate (QA + Bible + StoryGraph + Voice + Schedule)")
+    p_chk.add_argument("book_dir", type=Path)
+    p_chk.add_argument("--published", type=int, default=0)
+    p_chk.add_argument("--paywall", type=int, default=None)
+    p_chk.add_argument("--strict", action="store_true")
+    p_chk.add_argument("--json", action="store_true")
+
+    p_ctx = sub.add_parser("context", help="build token-budgeted writing/translation task-book for Chapter N")
+    p_ctx.add_argument("book_dir", type=Path)
+    p_ctx.add_argument("--chapter", type=int, required=True)
+    p_ctx.add_argument("--out", type=Path, default=None)
+
+    p_dash = sub.add_parser("dashboard", help="generate standalone HTML visual dashboard")
+    p_dash.add_argument("book_dir", type=Path)
+    p_dash.add_argument("--out", type=Path, default=None)
+
+    p_con = sub.add_parser("contract", help="generate Inkstone contract pre-flight readiness audit")
+    p_con.add_argument("book_dir", type=Path)
+    p_con.add_argument("--out", type=Path, default=None)
+
+    p_tit = sub.add_parser("titles", help="score book title & audit all chapter titles for clichés/spoilers/Title Case")
+    p_tit.add_argument("book_dir", type=Path)
+    p_tit.add_argument("--book-title", default=None, help="override English book title to score")
+    p_tit.add_argument("--json", action="store_true")
+
+    a = ap.parse_args()
+
+    if a.cmd == "init":
+        cmd = [sys.executable, str(SCRIPT_DIR / "init_book.py"), a.title, "--mode", a.mode, "--channel", a.channel]
+        if a.dir:
+            cmd += ["--dir", str(a.dir)]
+        if a.bind:
+            cmd += ["--bind", str(a.bind)]
+        if a.narrator:
+            cmd += ["--narrator", a.narrator]
+        return subprocess.call(cmd)
+
+    if not a.book_dir.exists():
+        print(f"Not found: {a.book_dir}", file=sys.stderr)
+        return 2
+    proj = resolve_project(a.book_dir)
+
+    if a.cmd == "doctor":
+        r = run_doctor(proj)
+        if a.json:
+            print(json.dumps(r, ensure_ascii=False, indent=2))
+        else:
+            print(f"Doctor: {r['title']} [{r['channel']} · {r['mode']}] -> {'HEALTHY' if r['healthy'] else 'ISSUES FOUND'}")
+            print(f"  Chapters: {r['info'].get('chapter_files', 0)} | Characters in Bible: {r['info'].get('known_characters', 0)}")
+            for iss in r["issues"]:
+                print(f"  [!] {iss}")
+        return 0 if r["healthy"] else 1
+
+    if a.cmd == "check":
+        r = run_check(proj, a.published, a.paywall)
+        if a.json:
+            print(json.dumps(r, ensure_ascii=False, indent=2))
+        else:
+            print(f"=== Webnovel v3.0 Quality Gate: {r['title']} [{r['channel']} · {r['mode']}] ===")
+            print(f"Chapters: {r['chapters_count']} ({r['qa_passed_chapters']} QA PASS) | Words: {r['total_words']:,}")
+            print(f"Avg AI-Tell Score: {r['avg_ai_score']}/100 | Avg Reader Appeal: {r['avg_reader_appeal']}/100")
+            if not r["doctor"]["healthy"]:
+                print("Doctor issues: " + "; ".join(r["doctor"]["issues"]))
+            if r["story_graph"]:
+                sg = r["story_graph"]
+                print(f"Foreshadowing: {sg['foreshadowing_open']} open, {len(sg['overdue_foreshadowing'])} overdue, "
+                      f"{len(sg['due_soon_foreshadowing'])} due soon | Dry streaks: {len(sg['dry_streaks'])}")
+            if r["voice"]:
+                print(f"Voices profiled: {len(r['voice']['profiles'])} | Near-identical pairs: {len(r['voice']['too_similar'])}")
+            if r["chapter_titles"]:
+                ct = r["chapter_titles"]
+                print(f"Chapter titles: {ct['clean_titles']}/{ct['chapters_checked']} clean")
+            if r["schedule"]:
+                sc = r["schedule"]
+                print(f"Buffer: {sc['buffer_days']} days (risk {sc['risk']})")
+            print("OVERALL:", "PASS" if r["pass"] else "NEEDS ATTENTION")
+        return 0 if (r["pass"] or not a.strict) else 1
+
+    if a.cmd == "context":
+        pack = build_context_pack(proj, a.chapter)
+        if a.out:
+            a.out.write_text(pack, encoding="utf-8")
+            print(f"Wrote context task-book -> {a.out}")
+        else:
+            print(pack)
+        return 0
+
+    if a.cmd == "dashboard":
+        r = run_check(proj)
+        dest = a.out or (proj["root"] / "dashboard.html")
+        dest.write_text(build_dashboard_html(r), encoding="utf-8")
+        print(f"Generated visual dashboard -> {dest}")
+        return 0
+
+    if a.cmd == "contract":
+        r = run_check(proj)
+        audit = build_contract_audit(r)
+        if a.out:
+            a.out.write_text(audit, encoding="utf-8")
+            print(f"Wrote contract pre-flight audit -> {a.out}")
+        else:
+            print(audit)
+        return 0
+
+    if a.cmd == "titles":
+        cmd = [sys.executable, str(SCRIPT_DIR / "title_check.py")]
+        if proj["chapters"] and proj["chapters"].exists():
+            cmd.append(str(proj["chapters"]))
+        bt = a.book_title or (proj["title"] if not re.search(r"[\u4e00-\u9fff]", proj["title"]) else None)
+        if bt:
+            cmd += ["--book-title", bt]
+        cmd += ["--channel", proj["channel"]]
+        if a.json:
+            cmd.append("--json")
+        return subprocess.call(cmd)
+
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

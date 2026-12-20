@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""One-command book scaffold for Webnovel projects.
+"""One-command book scaffold & existing-project binder for Webnovel projects (v3.0).
 
 Usage:
   python3 scripts/init_book.py "Book Title" --mode translate|original --channel ml|fl [--dir PATH]
+  python3 scripts/init_book.py "Book Title" --channel ml --bind /path/to/existing_book [--narrator Nate]
 """
 
 import argparse
@@ -97,13 +98,56 @@ PITCH = """# Pitch Pack: {title}
 """
 
 
+def detect_existing_paths(root: Path):
+    """Auto-discover English or Chinese directory layout inside an existing project."""
+    chapters = next((d for d in ("chapters", "正文") if (root / d).is_dir()), "chapters")
+    bible = next((d for d in ("story-bible.md", "设定", "bible") if (root / d).exists()), "story-bible.md")
+    glossary = next((d for d in ("glossary.json", "设定/术语表.md", "GLOSSARY.md") if (root / d).exists()), None)
+    outline = next((d for d in ("outline.md", "大纲") if (root / d).exists()), "outline.md")
+    source_zh = next((d for d in ("source_zh", "原文") if (root / d).is_dir()), None)
+    paths = {"chapters": chapters, "bible": bible, "outline": outline}
+    if glossary:
+        paths["glossary"] = glossary
+    if source_zh:
+        paths["source_zh"] = source_zh
+    return paths
+
+
 def main():
-    ap = argparse.ArgumentParser(description="Create a Webnovel book scaffold")
+    ap = argparse.ArgumentParser(description="Create or bind a Webnovel book project (v3.0)")
     ap.add_argument("title")
     ap.add_argument("--mode", choices=["translate", "original"], default="original")
     ap.add_argument("--channel", choices=["ml", "fl"], required=True)
-    ap.add_argument("--dir", type=Path, default=None, help="parent directory (default: current dir)")
+    ap.add_argument("--dir", type=Path, default=None, help="parent directory for new book (default: current dir)")
+    ap.add_argument("--bind", type=Path, default=None, help="bind an existing book folder non-destructively")
+    ap.add_argument("--narrator", default=None, help="first-person protagonist name for voice_check (optional)")
     a = ap.parse_args()
+
+    ch = a.channel.upper()
+    if a.bind:
+        root = a.bind.resolve()
+        if not root.is_dir():
+            print(f"Not a directory: {root}", file=sys.stderr)
+            return 2
+        cfg_file = root / "book_config.json"
+        if cfg_file.exists():
+            print(f"Refusing to overwrite existing {cfg_file}", file=sys.stderr)
+            return 1
+        config = {
+            "title": a.title,
+            "mode": a.mode,
+            "channel": ch,
+            "quality": "Normal",
+            "de_ai_level": "edit",
+            "words_per_chapter": [1200, 1800],
+            "narrator": a.narrator or "Narrator (I)",
+            "paths": detect_existing_paths(root),
+            "created": date.today().isoformat(),
+        }
+        cfg_file.write_text(json.dumps(config, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        print(f"Bound existing project at {root} -> {cfg_file}")
+        print(json.dumps(config["paths"], ensure_ascii=False, indent=2))
+        return 0
 
     root = (a.dir or Path.cwd()) / slug(a.title)
     if root.exists() and any(root.iterdir()):
@@ -113,7 +157,6 @@ def main():
     if a.mode == "translate":
         (root / "source_zh").mkdir(exist_ok=True)
 
-    ch = a.channel.upper()
     fmt = dict(title=a.title, channel=ch, mode=a.mode)
     config = {
         "title": a.title,
@@ -122,6 +165,14 @@ def main():
         "quality": "Normal",
         "de_ai_level": "edit",
         "words_per_chapter": [1200, 1800],
+        "narrator": a.narrator or "Narrator (I)",
+        "paths": {
+            "chapters": "chapters",
+            "bible": "story-bible.md",
+            "glossary": "glossary.json",
+            "outline": "outline.md",
+            **({"source_zh": "source_zh"} if a.mode == "translate" else {}),
+        },
         "created": date.today().isoformat(),
     }
     (root / "book_config.json").write_text(json.dumps(config, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

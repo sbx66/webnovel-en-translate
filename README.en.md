@@ -10,7 +10,7 @@ From the first outline to the contract application, with built-in QA and review 
 
 <br>
 
-![version](https://img.shields.io/badge/version-2.3-4F46E5?style=for-the-badge)
+![version](https://img.shields.io/badge/version-3.0-4F46E5?style=for-the-badge)
 ![python](https://img.shields.io/badge/python-3.9+-3776AB?style=for-the-badge&logo=python&logoColor=white)
 ![deps](https://img.shields.io/badge/dependencies-none-22C55E?style=for-the-badge)
 [![Tests](https://img.shields.io/github/actions/workflow/status/sbx66/webnovel-en-translate/test.yml?branch=main&style=for-the-badge&label=tests)](https://github.com/sbx66/webnovel-en-translate/actions/workflows/test.yml)
@@ -33,9 +33,9 @@ From the first outline to the contract application, with built-in QA and review 
 | :--- | :--- |
 | ✍️ **Two modes** | `Translate`: trim filler and localize, then translate for meaning in two passes. `Original`: write a beat sheet, then draft 1,200–1,800 words natively in English |
 | 🎯 **Two channels** | `ML` (Male Lead: system, progression, urban power fantasy) and `FL` (Female Lead: romance, CEO, rebirth), each with its own tropes, pacing and red lines |
-| 🔍 **QA suite** | 0–100 AI-tell score, 0–100 reader-appeal score, volume report, translation alignment, story-bible consistency, character voice check |
-| 📚 **Continuity** | A Story Bible with pronoun locks, style fingerprint, ledger and foreshadowing, updated after every chapter and compressed every 10 chapters |
-| 📝 **Review** | Six-viewpoint review per chapter (GO / revise / rewrite) and a 100-point Inkstone contract assessment at Ch.3, 4k and 20k words |
+| 🔍 **QA suite** | 0–100 AI-tell score (with MATTR & sensory grounding), channel-aware 0–100 reader-appeal score, book & chapter title linter, translation alignment, story-bible & voice check |
+| 📚 **Continuity & Graph** | Story Bible (single file or character-card folder), foreshadowing debt & pacing-cooling tracker (`story_graph.py`), chapter context task-book packer |
+| 📝 **Review & Dashboard** | Six-viewpoint review, 100-point Inkstone contract pre-flight audit, and a zero-dependency visual `dashboard.html` |
 | 📈 **Publishing** | Paste-ready text for Inkstone, buffer and daily-update tracking, synopsis, titles, contract form, cover prompts, reader-comment analysis |
 
 ## Quick start
@@ -53,10 +53,13 @@ Then ask your agent:
 
 > 💬 Use webnovel-en-translate to write Chapter 1 of a male-lead urban system novel. Start with a beat sheet.
 
-Check what it wrote:
+Check what it wrote (or build a context task-book / HTML dashboard with the v3.0 unified CLI):
 
 ```bash
-python3 scripts/qa_check.py ~/Desktop/my-system-novel/chapters/
+python3 scripts/webnovel.py context ~/Desktop/my-system-novel --chapter 1
+python3 scripts/webnovel.py check ~/Desktop/my-system-novel
+python3 scripts/webnovel.py titles ~/Desktop/my-system-novel --book-title "My System Novel"
+python3 scripts/webnovel.py dashboard ~/Desktop/my-system-novel
 ```
 
 No dependencies: every script uses only the Python standard library.
@@ -65,12 +68,15 @@ No dependencies: every script uses only the Python standard library.
 
 | Script | What it checks or does | When |
 | :--- | :--- | :--- |
-| `init_book.py` | Book scaffold: story bible, outline, pitch pack, glossary, config | New book |
-| `qa_check.py` | AI tells, reader appeal, pacing, formatting; volume report for a folder | Every chapter |
+| **`webnovel.py`** | **Unified v3.0 CLI (`init`, `doctor`, `check`, `titles`, `context`, `dashboard`, `contract`)** | **Primary entry point** |
+| `init_book.py` | Book scaffold or `--bind` existing English/Chinese project folder | New or existing book |
+| `qa_check.py` | AI tells, channel-aware reader appeal, MATTR, unified hooks, volume report | Every chapter |
+| `title_check.py` | Book title 0–100 scorer (42-char mobile preview) & chapter title cliché/spoiler/Title Case linter | Naming & every chapter |
+| `story_graph.py` | Overdue/due-soon foreshadowing debt, 3-chapter dry-streak cooling, dormant characters | Every chapter / arc |
 | `align_check.py` | Numbers, glossary terms and omissions between Chinese source and English draft | Every translated chapter |
-| `bible_check.py` | Unrecorded names, pronouns that contradict the gender lock | Every chapter |
-| `voice_check.py` | Characters whose dialogue sounds the same | Every 10 chapters |
-| `format_inkstone.py` | Strips Markdown and normalizes quotes for pasting into Inkstone | Before publishing |
+| `bible_check.py` | Unrecorded names, gender-lock conflicts, dead-character reappearances (file or folder) | Every chapter |
+| `voice_check.py` | Character dialogue distinctiveness (supports 1st-person `--narrator` & titles) | Every 10 chapters |
+| `format_inkstone.py` | Strips Markdown (with optional `--keep-italic`) for pasting into Inkstone | Before publishing |
 | `schedule.py` | Buffer days, daily word floor, contract milestones, paywall countdown | Daily |
 | `build_exports.py` | Bundles the skill for ChatGPT / Gemini / DeepSeek / Kimi web apps | Web chat use |
 
