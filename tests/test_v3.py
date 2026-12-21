@@ -216,6 +216,16 @@ class UnifiedCliTests(unittest.TestCase):
             self.assertEqual(con.returncode, 0)
             self.assertIn("Golden Three Chapters", con.stdout)
 
+            # Interactive menu: default no-subcommand & --choice dispatch
+            menu_list = run_cli(book, "--list")
+            self.assertEqual(menu_list.returncode, 0, menu_list.stderr)
+            self.assertIn("Interactive Feature Menu", menu_list.stdout)
+            self.assertIn("[3] Golden Three Funnel Audit", menu_list.stdout)
+
+            menu_pick = run_cli(book, "--choice", "6")
+            self.assertEqual(menu_pick.returncode, 0, menu_pick.stderr)
+            self.assertIn("Book Title Audit", menu_pick.stdout)
+
 
 class CharacterCardsTests(unittest.TestCase):
     def test_auto_discovers_living_characters_skips_brands_and_never_overwrites(self):

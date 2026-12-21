@@ -10,7 +10,7 @@ From the first outline to the contract application, with built-in QA and review 
 
 <br>
 
-![version](https://img.shields.io/badge/version-3.2-4F46E5?style=for-the-badge)
+![version](https://img.shields.io/badge/version-3.3-4F46E5?style=for-the-badge)
 ![python](https://img.shields.io/badge/python-3.9+-3776AB?style=for-the-badge&logo=python&logoColor=white)
 ![deps](https://img.shields.io/badge/dependencies-none-22C55E?style=for-the-badge)
 [![Tests](https://img.shields.io/github/actions/workflow/status/sbx66/webnovel-en-translate/test.yml?branch=main&style=for-the-badge&label=tests)](https://github.com/sbx66/webnovel-en-translate/actions/workflows/test.yml)
@@ -49,13 +49,16 @@ cd ~/.claude/skills/webnovel-en-translate
 python3 scripts/init_book.py "My System Novel" --mode original --channel ml --dir ~/Desktop
 ```
 
-Then ask your agent:
+Then ask your agent (either open the **1–9 interactive feature menu** by simply naming the skill, or jump straight to a task):
 
-> 💬 Use webnovel-en-translate to write Chapter 1 of a male-lead urban system novel. Start with a beat sheet.
+> 💬 Open `webnovel-en-translate` *(shows project progress + numbered menu `[1]..[9]`)*
+>
+> 💬 Or direct: Use `webnovel-en-translate` to write Chapter 1 of a male-lead urban system novel. Start with a beat sheet.
 
-Check what it wrote (or build a context task-book / HTML dashboard with the v3.0 unified CLI):
+Check what it wrote (or launch the interactive terminal menu with `webnovel.py`):
 
 ```bash
+python3 scripts/webnovel.py ~/Desktop/my-system-novel          # 1-9 interactive menu
 python3 scripts/webnovel.py context ~/Desktop/my-system-novel --chapter 1
 python3 scripts/webnovel.py check ~/Desktop/my-system-novel
 python3 scripts/webnovel.py titles ~/Desktop/my-system-novel --book-title "My System Novel"
@@ -68,7 +71,7 @@ No dependencies: every script uses only the Python standard library.
 
 | Script | What it checks or does | When |
 | :--- | :--- | :--- |
-| **`webnovel.py`** | **Unified v3.2 CLI (`init`, `doctor`, `check`, `golden3`, `analyze`, `cards`, `titles`, `context`, `dashboard`, `contract`)** | **Primary entry point** |
+| **`webnovel.py`** | **Unified v3.3 CLI & 1–9 Interactive Menu (`menu`, `init`, `doctor`, `check`, `golden3`, `analyze`, `cards`, `titles`, `context`, `dashboard`, `contract`)** | **Primary entry point** |
 | `manuscript_analyze.py` | **Golden Three Add-to-Library funnel (0–100) + 1..N binge-read drop-off radar & subagent window planner** | **Ch.1–3 & arc reviews** |
 | `init_book.py` | Book scaffold or `--bind` existing English/Chinese project folder | New or existing book |
 | `qa_check.py` | AI tells, channel-aware reader appeal, MATTR, unified hooks, volume report | Every chapter |

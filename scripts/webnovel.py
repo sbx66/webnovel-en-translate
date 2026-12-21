@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
-"""Webnovel EN v3.2 Unified CLI: init, doctor, check, golden3, analyze, cards, titles, context, dashboard, contract.
+"""Webnovel EN v3.3 Unified CLI & Interactive Menu:
+  menu (default), init, doctor, check, golden3, analyze, cards, titles, context, dashboard, contract.
 
 Usage:
+  python3 scripts/webnovel.py [menu] [book_dir] [--choice 1..9] [--list]
   python3 scripts/webnovel.py init "Book Title" --channel ml [--mode original|translate] [--dir PATH | --bind PATH]
   python3 scripts/webnovel.py doctor <book_dir> [--json]
   python3 scripts/webnovel.py check <book_dir> [--published 0] [--paywall 35] [--strict] [--json]
@@ -480,9 +482,91 @@ def build_contract_audit(report) -> str:
     return "\n".join(lines) + "\n"
 
 
+MENU_ITEMS = [
+    ("1", "New / Bind Book Project", "Create a new Webnovel scaffold or bind an existing folder"),
+    ("2", "Next-Chapter Context Task-Book", "Pack outline + active character cards + due hooks + neighbor ending"),
+    ("3", "Golden Three Funnel Audit (Ch.1-3)", "0-100 Add-to-Library conversion check against Webnovel charts"),
+    ("4", "1..N Binge-Read & Subagent Analyzer", "Retention heartbeat, drop-off radar & Map-Reduce window plan"),
+    ("5", "Full Quality & De-AI Gate", "Run QA + Story Bible + Foreshadowing + Voice + Buffer check"),
+    ("6", "Book & Chapter Title Audit", "0-100 title score, 42-char mobile preview, anti-spoiler/AI cliché"),
+    ("7", "Auto Character Cards Discovery", "Preview/create missing living character cards with quotes"),
+    ("8", "Inkstone 100-Pt Contract Pre-Flight", "Contract window, Golden Three metrics & submission checklist"),
+    ("9", "Visual HTML Dashboard", "Generate standalone SVG quality & continuity dashboard.html"),
+]
+
+
+def run_menu(book_dir: Path, choice: str = None, list_only: bool = False) -> int:
+    has_book = book_dir.exists() and (
+        (book_dir / "chapters").is_dir() or (book_dir / "正文").is_dir() or (book_dir / "book_config.json").exists()
+    )
+    next_ch = 1
+    print("============================================================")
+    print("  Webnovel EN v3.3 — Interactive Feature Menu")
+    print("============================================================")
+    if has_book:
+        proj = resolve_project(book_dir)
+        ch_files = bible_check.chapter_files(proj["chapters"]) if (proj["chapters"] and proj["chapters"].exists()) else []
+        tw = sum(len(qa_check.words(re.sub(r"^#.*$", "", f.read_text(encoding="utf-8"), flags=re.M))) for f in ch_files)
+        next_ch = len(ch_files) + 1
+        print(f"  Active Project: {proj['title']} [{proj['channel']} · {proj['mode']}]")
+        print(f"  Progress:       {len(ch_files)} chapter(s), {tw:,} words (next: Ch.{next_ch})")
+    else:
+        print(f"  Directory:      {book_dir} (no book detected yet — pick [1] to create/bind)")
+    print("------------------------------------------------------------")
+    for key, label, desc in MENU_ITEMS:
+        print(f"  [{key}] {label:<36} - {desc}")
+    print("============================================================")
+
+    if list_only or (choice is None and not sys.stdin.isatty()):
+        return 0
+
+    sel = choice
+    if sel is None:
+        try:
+            sel = input("Select a feature [1-9, or q to quit]: ").strip()
+        except EOFError:
+            return 0
+    if not sel or sel.lower() in ("q", "quit", "exit"):
+        return 0
+
+    self_cmd = [sys.executable, str(Path(__file__).resolve())]
+    if sel == "1":
+        title = input("Book title: ").strip() if choice is None else "New Webnovel"
+        ch = (input("Channel [ml/fl] (default ml): ").strip() or "ml").lower() if choice is None else "ml"
+        return subprocess.call([*self_cmd, "init", title, "--channel", ch, "--dir", str(book_dir)])
+    if not has_book:
+        print(f"No Webnovel project found in {book_dir}. Run 'webnovel.py init' or pass a valid book folder.", file=sys.stderr)
+        return 2
+
+    dispatch = {
+        "2": ["context", str(book_dir), "--chapter", str(next_ch)],
+        "3": ["golden3", str(book_dir)],
+        "4": ["analyze", str(book_dir)],
+        "5": ["check", str(book_dir)],
+        "6": ["titles", str(book_dir)],
+        "7": ["cards", str(book_dir)],
+        "8": ["contract", str(book_dir)],
+        "9": ["dashboard", str(book_dir)],
+    }
+    if sel not in dispatch:
+        print(f"Unknown selection: {sel} (choose 1-9)", file=sys.stderr)
+        return 2
+    return subprocess.call([*self_cmd, *dispatch[sel]])
+
+
 def main():
-    ap = argparse.ArgumentParser(description="Webnovel EN v3.0 Unified CLI")
+    known_cmds = {"menu", "init", "doctor", "check", "context", "dashboard", "contract", "titles", "cards", "golden3", "analyze", "-h", "--help"}
+    argv = sys.argv[1:]
+    if not argv or (argv[0] not in known_cmds):
+        argv = ["menu", *argv]
+
+    ap = argparse.ArgumentParser(description="Webnovel EN v3.3 Unified CLI & Interactive Menu")
     sub = ap.add_subparsers(dest="cmd", required=True)
+
+    p_menu = sub.add_parser("menu", help="launch interactive numbered feature selector (default)")
+    p_menu.add_argument("book_dir", type=Path, nargs="?", default=Path.cwd())
+    p_menu.add_argument("--choice", default=None, help="directly run menu option 1-9")
+    p_menu.add_argument("--list", action="store_true", help="print feature menu and exit")
 
     p_init = sub.add_parser("init", help="create new book scaffold or bind existing project")
     p_init.add_argument("title")
@@ -540,7 +624,10 @@ def main():
     p_ana.add_argument("--out", type=Path, default=None)
     p_ana.add_argument("--json", action="store_true")
 
-    a = ap.parse_args()
+    a = ap.parse_args(argv)
+
+    if a.cmd == "menu":
+        return run_menu(a.book_dir, a.choice, a.list)
 
     if a.cmd == "init":
         cmd = [sys.executable, str(SCRIPT_DIR / "init_book.py"), a.title, "--mode", a.mode, "--channel", a.channel]

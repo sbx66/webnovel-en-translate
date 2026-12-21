@@ -32,7 +32,7 @@ def main():
 
     refs = ROOT / "references"
     names = ORDER + sorted(p.name for p in refs.glob("*.md") if p.name not in ORDER)
-    parts = ["# Webnovel EN v3.0 Knowledge Pack\n"]
+    parts = ["# Webnovel EN v3.3 Knowledge Pack\n"]
     for n in names:
         p = refs / n
         if p.exists():

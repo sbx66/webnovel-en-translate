@@ -10,7 +10,7 @@
 
 <br>
 
-![version](https://img.shields.io/badge/version-3.2-4F46E5?style=for-the-badge)
+![version](https://img.shields.io/badge/version-3.3-4F46E5?style=for-the-badge)
 ![python](https://img.shields.io/badge/python-3.9+-3776AB?style=for-the-badge&logo=python&logoColor=white)
 ![deps](https://img.shields.io/badge/依赖-零-22C55E?style=for-the-badge)
 [![Tests](https://img.shields.io/github/actions/workflow/status/sbx66/webnovel-en-translate/test.yml?branch=main&style=for-the-badge&label=tests)](https://github.com/sbx66/webnovel-en-translate/actions/workflows/test.yml)
@@ -76,14 +76,19 @@ python3 scripts/init_book.py "My System Novel" --mode original --channel ml --di
 
 自动生成 `story-bible.md`、`outline.md`、`pitch-pack.md`、`glossary.json`、`book_config.json` 和 `chapters/` 目录。
 
-**③ 在对话里说**
+**③ 在对话里直接唤起功能菜单（也可以一句话直达）**
 
-> 💬 用 webnovel-en-translate 写第 1 章，男频都市系统，先给 Beat Sheet
+> 💬 打开 `webnovel-en-translate`（自动检测当前书目进度并弹出 **1–9 号功能选择菜单**，回数字即可点选）
+>
+> 💬 或者一句话直达：「用 webnovel-en-translate 写第 1 章，男频都市系统，先给 Beat Sheet」
 
-**④ 写前打包上下文 & 写完一键全检（v3.0 统一 CLI）**
+**④ 终端交互式菜单 / 写完一键全检（v3.3 统一 CLI）**
 
 ```bash
-# 写第 1 章前打包上下文任务书（大纲 + 术语 + 伏笔 + 邻章衔接）
+# 不带子命令直接运行，打开 1-9 号终端交互式功能菜单
+python3 scripts/webnovel.py ~/Desktop/my-system-novel
+
+# 写第 1 章前打包上下文任务书（大纲 + 术语 + 出场角色卡 + 伏笔 + 邻章衔接）
 python3 scripts/webnovel.py context ~/Desktop/my-system-novel --chapter 1
 
 # 写完一键全检（质检 + 书名/章节名 + 设定防吃书 + 伏笔债 + 声线 + 存稿）
@@ -173,6 +178,7 @@ flowchart LR
 
 | 你想做的事 | 可以这样说 |
 | :--- | :--- |
+| 🧭 **打开功能菜单自己选** | **「打开 `webnovel-en-translate`」（弹出 1–9 号菜单，回数字点选）** |
 | 🆕 开新书 | 「用 webnovel-en-translate 开一本男频都市系统新书」 |
 | 🌐 翻译 | 「翻译第 12 章，女频，Refined 档」 |
 | ✍️ 英文直写 | 「用英文直写下一章，先给 Beat Sheet」 |
@@ -194,7 +200,7 @@ flowchart LR
 
 | 脚本 | 用途 | 什么时候用 |
 | :--- | :--- | :--- |
-| **`webnovel.py`** | **v3.2 统一总控 CLI（`init / doctor / check / golden3 / analyze / cards / titles / context / dashboard / contract`）** | **日常首选入口** |
+| **`webnovel.py`** | **v3.3 统一总控 CLI & 1–9 号交互菜单（`menu / init / doctor / check / golden3 / analyze / cards / titles / context / dashboard / contract`）** | **日常首选入口** |
 | `manuscript_analyze.py` | **黄金三章连续转化漏斗（0–100）+ 1~N 章追读心电图 & 子智能体分窗器** | **前三章打磨 / 阶段复盘卡文** |
 | `init_book.py` | 一键开书或 `--bind` 无损绑定已有项目 | 开新书 / 接入旧书 |
 | `qa_check.py` | 质检 + 双评分 + MATTR + 整卷体检 | 每章写完 |
@@ -520,6 +526,7 @@ webnovel-en-translate/
 
 | 版本 | 内容 |
 | :--- | :--- |
+| **v3.3** <sub>2026-12</sub> | **交互式功能选择菜单（Agent + CLI 双端）**：激活 Skill 未指定任务时自动检测当前书目进度并展示 1–9 号分组功能菜单（回复数字即可点选，一句话明确任务则直达不啰嗦）；`python3 scripts/webnovel.py [目录]` 默认启动终端 1–9 号交互式选择菜单（支持 `--list` 与 `--choice N`） |
 | **v3.2** <sub>2026-12</sub> | **榜单实证黄金三章 & 阶段全量连读推演引擎**：新增 `golden-three-benchmarks.md`（拆解 Webnovel Power Ranking / Golden Ticket / 新人潜力榜 / 女频畅销榜四大开篇范式与三次流失悬崖）；新增 `manuscript_analyze.py` 与 `manuscript-analysis.md`（`webnovel.py golden3` 0–100 加书架连续漏斗审计 + `webnovel.py analyze --range 1-N` 全量追读心电图、弃书高危章定位、Map-Reduce 子智能体分窗连读调度与后续 3–5 章高留存剧情推演规程） |
 | **v3.1** <sub>2026-12</sub> | 新增角色卡片自动提取与按章注入 `character_cards.py`（`webnovel.py cards [--write]`）：基于对话/称谓/动作实锤过滤品牌与地名，自动合并别名、推断性别代词、摘录原话生成中/英文草稿卡且绝不覆盖手写卡；`webnovel.py context` 支持按本章细纲与邻章动态抽取当章出场角色卡 |
 | **v3.0** <sub>2026-12</sub> | **大版本架构升级**：新增统一总控 CLI `webnovel.py`（`init / doctor / check / titles / context / dashboard / contract`，原生兼容中英文双目录结构）；新增书名与章节标题工程 `title_check.py` + `title-naming-guide.md`（0–100 书名打分、42 字符手机截断预览、AI 标题套话/剧透/Title Case 拦截）；新增伏笔债与节奏冷却引擎 `story_graph.py`；新增按章上下文任务书打包与零依赖 SVG 可视化看板 `dashboard.html`；`qa_check.py` 升级统一钩子分类、ML/FL 频道感知爽点、MATTR 词汇丰富度与感官落地；`voice_check.py` 支持第一人称主角与稀疏维度距离；`bible_check.py` 支持 `设定/` 角色卡目录与已故角色复出检测 |
