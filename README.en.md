@@ -10,7 +10,7 @@ From the first outline to the contract application, with built-in QA and review 
 
 <br>
 
-![version](https://img.shields.io/badge/version-3.1-4F46E5?style=for-the-badge)
+![version](https://img.shields.io/badge/version-3.2-4F46E5?style=for-the-badge)
 ![python](https://img.shields.io/badge/python-3.9+-3776AB?style=for-the-badge&logo=python&logoColor=white)
 ![deps](https://img.shields.io/badge/dependencies-none-22C55E?style=for-the-badge)
 [![Tests](https://img.shields.io/github/actions/workflow/status/sbx66/webnovel-en-translate/test.yml?branch=main&style=for-the-badge&label=tests)](https://github.com/sbx66/webnovel-en-translate/actions/workflows/test.yml)
@@ -35,7 +35,7 @@ From the first outline to the contract application, with built-in QA and review 
 | 🎯 **Two channels** | `ML` (Male Lead: system, progression, urban power fantasy) and `FL` (Female Lead: romance, CEO, rebirth), each with its own tropes, pacing and red lines |
 | 🔍 **QA suite** | 0–100 AI-tell score (with MATTR & sensory grounding), channel-aware 0–100 reader-appeal score, book & chapter title linter, translation alignment, story-bible & voice check |
 | 📚 **Continuity & Graph** | Auto-extracted draft character cards (`webnovel.py cards`), on-demand per-chapter card injection in `context`, foreshadowing debt & pacing-cooling tracker (`story_graph.py`) |
-| 📝 **Review & Dashboard** | Six-viewpoint review, 100-point Inkstone contract pre-flight audit, and a zero-dependency visual `dashboard.html` |
+| 📝 **Review & Binge Audit** | Webnovel chart-benchmarked **Golden Three Funnel** (`golden3`), **1..N Binge-Read Subagent Map-Reduce Analyzer & Next-Arc Engine** (`analyze`), 100-pt contract audit, visual `dashboard.html` |
 | 📈 **Publishing** | Paste-ready text for Inkstone, buffer and daily-update tracking, synopsis, titles, contract form, cover prompts, reader-comment analysis |
 
 ## Quick start
@@ -68,7 +68,8 @@ No dependencies: every script uses only the Python standard library.
 
 | Script | What it checks or does | When |
 | :--- | :--- | :--- |
-| **`webnovel.py`** | **Unified v3.1 CLI (`init`, `doctor`, `check`, `cards`, `titles`, `context`, `dashboard`, `contract`)** | **Primary entry point** |
+| **`webnovel.py`** | **Unified v3.2 CLI (`init`, `doctor`, `check`, `golden3`, `analyze`, `cards`, `titles`, `context`, `dashboard`, `contract`)** | **Primary entry point** |
+| `manuscript_analyze.py` | **Golden Three Add-to-Library funnel (0–100) + 1..N binge-read drop-off radar & subagent window planner** | **Ch.1–3 & arc reviews** |
 | `init_book.py` | Book scaffold or `--bind` existing English/Chinese project folder | New or existing book |
 | `qa_check.py` | AI tells, channel-aware reader appeal, MATTR, unified hooks, volume report | Every chapter |
 | `character_cards.py` | Auto-discovers unrecorded living characters & writes draft `.md` cards with dialogue samples | New recurring cast |

@@ -13,8 +13,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 ORDER = [
     "channels.md", "de-ai-rules.md", "examples.md", "glossary.md", "localization.md",
-    "opening-templates.md", "outline-guide.md", "title-naming-guide.md", "deconstruct.md",
-    "cover-guide.md", "pitch-templates.md", "webnovel-review.md", "story-bible.md",
+    "opening-templates.md", "golden-three-benchmarks.md", "outline-guide.md", "title-naming-guide.md",
+    "deconstruct.md", "cover-guide.md", "pitch-templates.md", "webnovel-review.md",
+    "manuscript-analysis.md", "story-bible.md",
 ]
 
 

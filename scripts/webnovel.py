@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""Webnovel EN v3.1 Unified CLI: init, doctor, check, cards, titles, context, dashboard, contract.
+"""Webnovel EN v3.2 Unified CLI: init, doctor, check, golden3, analyze, cards, titles, context, dashboard, contract.
 
 Usage:
   python3 scripts/webnovel.py init "Book Title" --channel ml [--mode original|translate] [--dir PATH | --bind PATH]
   python3 scripts/webnovel.py doctor <book_dir> [--json]
   python3 scripts/webnovel.py check <book_dir> [--published 0] [--paywall 35] [--strict] [--json]
+  python3 scripts/webnovel.py golden3 <book_dir> [--channel ml|fl] [--json]
+  python3 scripts/webnovel.py analyze <book_dir> [--range 1-14] [--window 4] [--out report.md] [--json]
   python3 scripts/webnovel.py cards <book_dir> [--min-mentions 3] [--write] [--json]
   python3 scripts/webnovel.py titles <book_dir> [--book-title "My Title"] [--json]
   python3 scripts/webnovel.py context <book_dir> --chapter 16 [--out task_ch16.md]
@@ -525,6 +527,19 @@ def main():
     p_crd.add_argument("--write", action="store_true", help="write new .md cards into characters/ or 设定/角色/")
     p_crd.add_argument("--json", action="store_true")
 
+    p_g3 = sub.add_parser("golden3", help="audit Ch.1-3 as a continuous Webnovel Add-to-Library conversion funnel")
+    p_g3.add_argument("book_dir", type=Path)
+    p_g3.add_argument("--channel", choices=["ml", "fl", "ML", "FL"], default=None)
+    p_g3.add_argument("--json", action="store_true")
+
+    p_ana = sub.add_parser("analyze", help="multi-chapter binge-read telemetry, drop-off radar & subagent window planner")
+    p_ana.add_argument("book_dir", type=Path)
+    p_ana.add_argument("--range", dest="ch_range", default=None, help="chapter range, e.g. '1-14'")
+    p_ana.add_argument("--window", type=int, default=4, help="chapters per subagent window")
+    p_ana.add_argument("--channel", choices=["ml", "fl", "ML", "FL"], default=None)
+    p_ana.add_argument("--out", type=Path, default=None)
+    p_ana.add_argument("--json", action="store_true")
+
     a = ap.parse_args()
 
     if a.cmd == "init":
@@ -616,6 +631,26 @@ def main():
         if bt:
             cmd += ["--book-title", bt]
         cmd += ["--channel", proj["channel"]]
+        if a.json:
+            cmd.append("--json")
+        return subprocess.call(cmd)
+
+    if a.cmd == "golden3":
+        cmd = [sys.executable, str(SCRIPT_DIR / "manuscript_analyze.py"), str(a.book_dir), "--golden3"]
+        if a.channel:
+            cmd += ["--channel", a.channel]
+        if a.json:
+            cmd.append("--json")
+        return subprocess.call(cmd)
+
+    if a.cmd == "analyze":
+        cmd = [sys.executable, str(SCRIPT_DIR / "manuscript_analyze.py"), str(a.book_dir), "--window", str(a.window)]
+        if a.ch_range:
+            cmd += ["--range", a.ch_range]
+        if a.channel:
+            cmd += ["--channel", a.channel]
+        if a.out:
+            cmd += ["--out", str(a.out)]
         if a.json:
             cmd.append("--json")
         return subprocess.call(cmd)

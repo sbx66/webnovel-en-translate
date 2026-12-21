@@ -17,6 +17,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import bible_check  # noqa: E402
 import character_cards  # noqa: E402
 import format_inkstone  # noqa: E402
+import manuscript_analyze  # noqa: E402
 import qa_check  # noqa: E402
 import story_graph  # noqa: E402
 import title_check  # noqa: E402
@@ -253,6 +254,50 @@ class CharacterCardsTests(unittest.TestCase):
             # Running a second time finds 0 missing cards
             r2 = character_cards.sync_cards(ch_dir, None, cards_dir, min_mentions=3, narrator="Nate", write=False)
             self.assertEqual(r2["discovered_count"], 0)
+
+
+class GoldenThreeAndAnalyzeTests(unittest.TestCase):
+    def test_golden_three_strong_vs_weak_funnel(self):
+        body = CLEAN.split("\n", 1)[1]
+        strong_c1 = "# Ch 1\n\n" + "\n\n".join([body] * 6)
+        strong_c2 = '# Ch 2\n\n"$113,800 hit my account," Nate said, staring at the locked tier penalty.\n\n' + "\n\n".join([body] * 5) + "\n\nWho sent the threat?"
+        strong_c3 = '# Ch 3\n\n"Pay the rent fine," Nate told him.\n\n' + "\n\n".join([body] * 5) + "\n\nKyle Brandt deactivated his account."
+        triples_strong = [
+            (1, "ch1.md", strong_c1, qa_check.check(strong_c1)),
+            (2, "ch2.md", strong_c2, qa_check.check(strong_c2)),
+            (3, "ch3.md", strong_c3, qa_check.check(strong_c3)),
+        ]
+        g_strong = manuscript_analyze.audit_golden_three(triples_strong, "ML")
+        self.assertGreaterEqual(g_strong["score"], 85)
+        self.assertIn("GOLDEN", g_strong["verdict"])
+
+        flat = "# Ch\n\nHe woke up and looked at the sunny sky. Nothing happened all afternoon.\n\nHe drifted off to sleep."
+        triples_weak = [(i, f"ch{i}.md", flat, qa_check.check(flat)) for i in (1, 2, 3)]
+        g_weak = manuscript_analyze.audit_golden_three(triples_weak, "ML")
+        self.assertLess(g_weak["score"], 50)
+        self.assertEqual(g_weak["verdict"], "HIGH DROP-OFF RISK")
+
+    def test_analyze_range_and_subagent_windows(self):
+        with tempfile.TemporaryDirectory() as d:
+            run_cli("init", "Binge Test Novel", "--channel", "ml", "--dir", d)
+            book = Path(d, "binge-test-novel")
+            body = CLEAN.split("\n", 1)[1]
+            for i in range(1, 9):
+                (book / "chapters" / f"ch{i}.md").write_text(f"# Chapter {i}: Run {i}\n\n" + "\n\n".join([body] * 6), encoding="utf-8")
+
+            g3_run = run_cli("golden3", book)
+            self.assertEqual(g3_run.returncode, 0, g3_run.stderr)
+            self.assertIn("Golden Three Continuous Funnel", g3_run.stdout)
+
+            ana_run = run_cli("analyze", book, "--range", "1-7", "--window", "4", "--json")
+            self.assertEqual(ana_run.returncode, 0, ana_run.stderr)
+            data = json.loads(ana_run.stdout)
+            self.assertEqual(data["analyzed_chapters"], 7)
+            self.assertEqual(data["range"], "Ch.1-Ch.7")
+            self.assertEqual(len(data["subagent_windows"]), 2)
+            self.assertEqual(data["subagent_windows"][0]["chapter_range"], "Ch.1-Ch.3")
+            self.assertEqual(data["subagent_windows"][1]["chapter_range"], "Ch.4-Ch.7")
+            self.assertEqual(data["next_arc_seeds"]["next_chapter"], 8)
 
 
 if __name__ == "__main__":
