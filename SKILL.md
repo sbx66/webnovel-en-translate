@@ -145,8 +145,8 @@ description: >-
 - **`[3]` 黄金三章专项打磨 / 体检**：读取 [golden-three-benchmarks.md](./references/golden-three-benchmarks.md)，对照 Webnovel 四大榜单三章连读范式，跑 `webnovel.py golden3 <项目目录>` 核查三次流失悬崖与 Ch.3 加书架门槛钩子。
 - **`[4]` 1~N 章阶段全量连读诊断 & 接下来怎么写（子智能体 Map-Reduce 必走流程）**：读取 [manuscript-analysis.md](./references/manuscript-analysis.md)：
   1. 先跑 `python3 scripts/webnovel.py analyze <项目目录> [--range 1-N]` 获取追读心电图、弃书高危章与自动切好的 `Window 1..K`；
-  2. 按窗口**并行调用只读 `research` 子智能体**逐章精读完整原文（严禁主智能体跳读糊弄，也严禁修改原稿），收集每窗高光点、劝退尿点、读者饥渴点与人物鲜活度；
-  3. 主智能体汇总交付 **Top 3 必改劝退点 + 读者当前多巴胺饥渴度诊断 + 接下来 3–5 章的 2–3 条差异化吸睛路线与逐章钩子排布表**。
+  2. 按窗口**并行调用只读 `research` 子智能体**逐章精读完整原文（严禁主智能体跳读糊弄，也严禁修改原稿）。**子智能体默认指定轻量快速模型**（如 `Model: "flash"`，30+ 章批量精读可用 `flash_lite`；其他平台对应 `haiku` / `mini` 等轻量档，不继承昂贵主模型，除非用户明确指定），只负责按固定模板提取每窗高光点、劝退尿点、读者饥渴点与人物鲜活度；
+  3. **主智能体（强模型）**汇总所有窗口笔记（Reduce），交付 **Top 3 必改劝退点 + 读者当前多巴胺饥渴度诊断 + 接下来 3–5 章的 2–3 条差异化吸睛路线与逐章钩子排布表**。
 - **`[5]` 只去 AI 味**：按档位执行 [de-ai-rules.md](./references/de-ai-rules.md)，超过 35 分最多迭代 3 轮。改稿顺序固定为：① 砍情绪总结、段尾升华、NPC 过场 → ② 破句式骨架 → ③ 打乱句长节奏 → ④ 最后才换词和标点；每段过一遍信息增量拷问。
 - **`[6]` 书名 & 章节标题起名/体检**：读取 [title-naming-guide.md](./references/title-naming-guide.md) 并跑 `title_check.py`（给 3–5 个备选书名逐一算 0–100 分和 42 字符手机截断预览）。
 - **`[7]` 自动提取角色卡 & 防吃书全检**：跑 `webnovel.py cards` + `bible_check.py` + `story_graph.py`。

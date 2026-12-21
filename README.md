@@ -526,7 +526,7 @@ webnovel-en-translate/
 
 | 版本 | 内容 |
 | :--- | :--- |
-| **v3.3** <sub>2026-12</sub> | **交互式功能选择菜单（Agent + CLI 双端）**：激活 Skill 未指定任务时自动检测当前书目进度并展示 1–9 号分组功能菜单（回复数字即可点选，一句话明确任务则直达不啰嗦）；`python3 scripts/webnovel.py [目录]` 默认启动终端 1–9 号交互式选择菜单（支持 `--list` 与 `--choice N`） |
+| **v3.3** <sub>2026-12</sub> | **交互式功能选择菜单 + 子智能体轻量模型路由**：激活 Skill 未指定任务时自动检测当前书目进度并展示 1–9 号分组功能菜单（回复数字即可点选，一句话明确任务则直达不啰嗦）；`python3 scripts/webnovel.py [目录]` 默认启动终端 1–9 号交互式选择菜单（支持 `--list` 与 `--choice N`）；Map-Reduce 分窗精读子智能体默认路由至轻量低成本模型（`flash` / `flash_lite`），强模型留给主智能体做全局诊断与后续剧情推演 |
 | **v3.2** <sub>2026-12</sub> | **榜单实证黄金三章 & 阶段全量连读推演引擎**：新增 `golden-three-benchmarks.md`（拆解 Webnovel Power Ranking / Golden Ticket / 新人潜力榜 / 女频畅销榜四大开篇范式与三次流失悬崖）；新增 `manuscript_analyze.py` 与 `manuscript-analysis.md`（`webnovel.py golden3` 0–100 加书架连续漏斗审计 + `webnovel.py analyze --range 1-N` 全量追读心电图、弃书高危章定位、Map-Reduce 子智能体分窗连读调度与后续 3–5 章高留存剧情推演规程） |
 | **v3.1** <sub>2026-12</sub> | 新增角色卡片自动提取与按章注入 `character_cards.py`（`webnovel.py cards [--write]`）：基于对话/称谓/动作实锤过滤品牌与地名，自动合并别名、推断性别代词、摘录原话生成中/英文草稿卡且绝不覆盖手写卡；`webnovel.py context` 支持按本章细纲与邻章动态抽取当章出场角色卡 |
 | **v3.0** <sub>2026-12</sub> | **大版本架构升级**：新增统一总控 CLI `webnovel.py`（`init / doctor / check / titles / context / dashboard / contract`，原生兼容中英文双目录结构）；新增书名与章节标题工程 `title_check.py` + `title-naming-guide.md`（0–100 书名打分、42 字符手机截断预览、AI 标题套话/剧透/Title Case 拦截）；新增伏笔债与节奏冷却引擎 `story_graph.py`；新增按章上下文任务书打包与零依赖 SVG 可视化看板 `dashboard.html`；`qa_check.py` 升级统一钩子分类、ML/FL 频道感知爽点、MATTR 词汇丰富度与感官落地；`voice_check.py` 支持第一人称主角与稀疏维度距离；`bible_check.py` 支持 `设定/` 角色卡目录与已故角色复出检测 |
