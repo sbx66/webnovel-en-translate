@@ -7,7 +7,7 @@ Usage:
 
 Checks that the English translation keeps the facts of the Chinese source:
   1. Numbers: every number in the source (Arabic or Chinese numerals such as 五百 / 三万 / 1.5万)
-     should appear in the translation (as digits, or as an English number word for 0-20).
+     should appear in the translation (as digits or number words such as twenty-five).
   2. Glossary terms: glossary.json maps Chinese -> English ({"积分": "Points"}); any Chinese key
      found in the source must have its English value in the translation.
   3. Length ratio: English words per Chinese character, overall and per paragraph block.
@@ -23,17 +23,44 @@ from pathlib import Path
 CN_DIGIT = {"零": 0, "〇": 0, "一": 1, "二": 2, "两": 2, "三": 3, "四": 4, "五": 5, "六": 6, "七": 7, "八": 8, "九": 9}
 CN_UNIT = {"十": 10, "百": 100, "千": 1000}
 CN_BIG = {"万": 10_000, "亿": 100_000_000}
-EN_WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven",
-            "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty"]
 # Common idioms / fixed phrases whose numerals are not facts
 CN_IDIOM = re.compile(r"一(?:下|些|点|样|起|直|定|切|边|旦|般|时|向|阵|声|眼|口气|会儿|瞬|脸|身|把|个人)|"
-                      r"三心二意|一心一意|七上八下|乱七八糟|十分|万一|千万|万分|一五一十|九死一生|千辛万苦|"
-                      r"四面八方|五颜六色|七嘴八舌|一模一样|独一无二|万万|百分百|第一时间|一言不发")
+                      r"三心二意|一心一意|七上八下|乱七八糟|十分(?!之|钟)|万一|千万(?=别|不|要|记|小心)|万分|一五一十|九死一生|千辛万苦|"
+                      r"四面八方|五颜六色|七嘴八舌|一模一样|独一无二|万万(?=不|没)|百分百|第一时间|一言不发|"
+                      r"三三两两|五湖四海|千千万万|成千上万|十全十美|百分之(?=[零〇一二两三四五六七八九十百])")
+
+EN_UNITS = {w: i for i, w in enumerate(
+    "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen "
+    "sixteen seventeen eighteen nineteen".split())}
+EN_TENS = {w: (i + 2) * 10 for i, w in enumerate("twenty thirty forty fifty sixty seventy eighty ninety".split())}
+EN_SCALES = {"thousand": 1e3, "grand": 1e3, "million": 1e6, "billion": 1e9, "trillion": 1e12}
+EN_ORDINALS = {
+    "first": "one", "second": "two", "third": "three", "fourth": "four", "fifth": "five", "sixth": "six",
+    "seventh": "seven", "eighth": "eight", "ninth": "nine", "tenth": "ten", "eleventh": "eleven",
+    "twelfth": "twelve", "thirteenth": "thirteen", "fourteenth": "fourteen", "fifteenth": "fifteen",
+    "sixteenth": "sixteen", "seventeenth": "seventeen", "eighteenth": "eighteen", "nineteenth": "nineteen",
+    "twentieth": "twenty", "thirtieth": "thirty", "fortieth": "forty", "fiftieth": "fifty", "sixtieth": "sixty",
+    "seventieth": "seventy", "eightieth": "eighty", "ninetieth": "ninety", "hundredth": "hundred",
+    "thousandth": "thousand", "millionth": "million",
+}
+SUFFIX = {"k": 1e3, "m": 1e6, "b": 1e9, **EN_SCALES}
 
 
 def cn_to_int(s):
-    """Convert a Chinese numeral string (e.g. 三千五百, 两万, 十二) to int; None if not parseable."""
+    """Convert a Chinese numeral string to int; None if it is not one exact number.
+
+    Handles 三千五百, 两万, 十二, colloquial 三千五 (3500) / 一百二 (120) / 两万五 (25000),
+    一百零二 (102) and digit strings such as 二〇二四. Approximations like 三四 return None.
+    """
     if not s:
+        return None
+    if all(ch in CN_DIGIT for ch in s):
+        if len(s) == 1:
+            return CN_DIGIT[s]
+        if len(s) >= 4 or "零" in s or "〇" in s:
+            return int("".join(str(CN_DIGIT[ch]) for ch in s))
+        return None
+    if re.search(r"[一二两三四五六七八九]{2}", s):
         return None
     total, section, num = 0, 0, 0
     for ch in s:
@@ -44,53 +71,124 @@ def cn_to_int(s):
             num = 0
         elif ch in CN_BIG:
             section += num
-            total += section * CN_BIG[ch]
+            if ch == "亿":
+                total = (total + section) * CN_BIG[ch]
+            else:
+                total += section * CN_BIG[ch]
             section, num = 0, 0
         else:
             return None
+    # A trailing digit straight after 百/千/万/亿 means the next unit down: 三千五 = 3500
+    if num and len(s) >= 2 and s[-2] in "百千万亿":
+        num *= {"百": 10, "千": 100, "万": 1000, "亿": 10_000_000}[s[-2]]
     return total + section + num
 
 
 def source_numbers(zh):
     text = CN_IDIOM.sub(" ", zh)
     nums = []
-    # Arabic with optional 万/亿 suffix: 1.5万, 3000, 10,000
-    for m in re.finditer(r"(\d[\d,]*(?:\.\d+)?)\s*([万亿])?", text):
+    # Arabic with optional 千/万/亿 suffix: 1.5万, 3000, 10,000
+    for m in re.finditer(r"(\d[\d,]*(?:\.\d+)?)\s*([百千万亿]+)?", text):
         v = float(m.group(1).replace(",", ""))
-        if m.group(2):
-            v *= CN_BIG[m.group(2)]
-        nums.append((m.group(0), v))
-    # Chinese numerals (need a unit or 2+ chars to avoid stray 一)
-    for m in re.finditer(r"[零〇一二两三四五六七八九十百千万亿]{2,}|[十百千万亿]", text):
-        v = cn_to_int(m.group(0))
-        if v is not None and v > 0:
-            nums.append((m.group(0), float(v)))
+        for unit in m.group(2) or "":
+            v *= {**CN_UNIT, **CN_BIG}[unit]
+        nums.append((m.group(0).strip(), v))
+    # Chinese numerals: 2+ characters, or 十 alone. 几百 / 数千 / 十几 are approximate, so skip them.
+    for m in re.finditer(r"(?<![\d几数.])(?<!\d )[零〇一二两三四五六七八九十百千万亿]+(?!几)", text):
+        raw = m.group(0)
+        if len(raw) == 1 and raw != "十":
+            continue
+        v = cn_to_int(raw) if re.search(r"[零〇一二两三四五六七八九十]", raw) else None
+        if v:
+            nums.append((raw, float(v)))
     return nums
+
+
+def _word_numbers(en):
+    """Values of number words, including compounds: twenty-five, three hundred and five, 3 hundred thousand."""
+    vals = set()
+    toks = re.findall(r"\d[\d,]*(?:\.\d+)?|[a-z]+|[^\sa-z\d-]", en.lower())
+    toks = [EN_ORDINALS.get(t, t) for t in toks]
+    i = 0
+    while i < len(toks):
+        total, cur, last, used, only_digits = 0.0, 0.0, None, 0, False
+        j = i
+        while j < len(toks):
+            t = toks[j]
+            if t in EN_UNITS and (last in (None, "scale", "hundred") or (last == "tens" and 0 < EN_UNITS[t] < 10)):
+                cur += EN_UNITS[t]
+                last = "unit"
+            elif t in EN_TENS and last in (None, "scale", "hundred"):
+                cur += EN_TENS[t]
+                last = "tens"
+            elif re.match(r"\d", t) and last is None:
+                cur, last, only_digits = float(t.replace(",", "")), "digits", True
+            elif t in ("hundred", "dozen") and last in (None, "unit", "tens", "digits"):
+                cur = (cur or 1) * (100 if t == "hundred" else 12)
+                last, only_digits = "hundred", False
+            elif t in EN_SCALES and last is not None or (t in EN_SCALES and t != "grand"):
+                total += (cur or 1) * EN_SCALES[t]
+                cur, last, only_digits = 0.0, "scale", False
+            elif (t == "and" and last in ("hundred", "scale") and j + 1 < len(toks)
+                  and (toks[j + 1] in EN_UNITS or toks[j + 1] in EN_TENS)):
+                j += 1
+                continue
+            else:
+                break
+            j += 1
+            used = j
+        if used:
+            if not only_digits:
+                vals.add(total + cur)
+            # Spoken years: twenty twenty-four, nineteen ninety-nine
+            if 10 <= cur <= 99 and not total and used < len(toks) and toks[used] in EN_TENS:
+                low = EN_TENS[toks[used]]
+                nxt = toks[used + 1] if used + 1 < len(toks) else ""
+                vals.add(cur * 100 + low + (EN_UNITS.get(nxt, 0) if EN_UNITS.get(nxt, 10) < 10 else 0))
+            i = used
+        else:
+            i += 1
+    return vals
 
 
 def target_numbers(en):
     vals = set()
-    for m in re.finditer(r"(\d[\d,]*(?:\.\d+)?)\s*(k|K|million|billion|thousand)?\b", en):
-        v = float(m.group(1).replace(",", ""))
-        mult = {"k": 1e3, "K": 1e3, "thousand": 1e3, "million": 1e6, "billion": 1e9}.get(m.group(2) or "", 1)
-        vals.add(v * mult)
-    low = en.lower()
-    for i, w in enumerate(EN_WORDS):
-        if re.search(r"\b" + w + r"\b", low):
-            vals.add(float(i))
-    for w, v in (("hundred", 100), ("thousand", 1000), ("million", 1e6), ("dozen", 12), ("half", 0.5)):
-        if re.search(r"\b" + w + r"\b", low):
-            vals.add(float(v))
+    for m in re.finditer(r"(\d[\d,]*(?:\.\d+)?)(?:\s*(thousand|million|billion|trillion|grand|k|m|b)\b)?", en, re.I):
+        v = float(m.group(1).rstrip(",").replace(",", ""))
+        vals.add(round(v * SUFFIX.get((m.group(2) or "").lower(), 1), 4))
+    vals |= _word_numbers(en)
+    if re.search(r"\bhalf\b", en, re.I):
+        vals.add(0.5)
     return vals
 
 
+def glossary_pairs(path):
+    """Return {Chinese: English} from glossary.json or a markdown table (first Chinese cell -> next English cell)."""
+    if not path or not path.exists():
+        return {}
+    text = path.read_text(encoding="utf-8")
+    if path.suffix.lower() == ".json":
+        g = json.loads(text)
+        if not isinstance(g, dict):
+            return {}
+        return {k: v for k, v in g.items() if re.search(r"[\u4e00-\u9fff]", k) and isinstance(v, str)}
+    out = {}
+    for line in text.splitlines():
+        cells = [re.sub(r"[*`]", "", c).strip() for c in line.strip().strip("|").split("|")]
+        if not line.strip().startswith("|") or len(cells) < 2:
+            continue
+        zh, en = cells[0], cells[1]
+        if re.search(r"[\u4e00-\u9fff]", en) and not re.search(r"[\u4e00-\u9fff]", zh):
+            zh, en = en, zh
+        if re.search(r"[\u4e00-\u9fff]", zh) and re.match(r"[A-Za-z]", en):
+            for key in re.split(r"\s*[/、]\s*", re.sub(r"[（(].*?[）)]", "", zh)):
+                if key:
+                    out.setdefault(key, en)
+    return out
+
+
 def load_glossary(path):
-    if not path:
-        return {}
-    g = json.loads(path.read_text(encoding="utf-8"))
-    if not isinstance(g, dict):
-        return {}
-    return {k: v for k, v in g.items() if re.search(r"[一-鿿]", k) and isinstance(v, str)}
+    return glossary_pairs(path) if path and path.suffix.lower() == ".json" else {}
 
 
 def cjk_len(s):
@@ -139,7 +237,10 @@ def check(zh, en, glossary=None):
 
 def chapter_no(p):
     m = re.search(r"(\d+)", p.stem)
-    return int(m.group(1)) if m else None
+    if m:
+        return int(m.group(1))
+    m = re.search(r"第([零〇一二两三四五六七八九十百千]+)[章回]", p.stem)
+    return cn_to_int(m.group(1)) if m else None
 
 
 def pairs(src, dst):

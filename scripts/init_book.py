@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""One-command book scaffold & existing-project binder for Webnovel projects (v3.0).
+"""One-command book scaffold & existing-project binder for Webnovel projects.
 
 Usage:
   python3 scripts/init_book.py "Book Title" --mode translate|original --channel ml|fl [--dir PATH]
@@ -116,7 +116,7 @@ def detect_existing_paths(root: Path):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Create or bind a Webnovel book project (v3.0)")
+    ap = argparse.ArgumentParser(description="Create or bind a Webnovel book project")
     ap.add_argument("title")
     ap.add_argument("--mode", choices=["translate", "original"], default="original")
     ap.add_argument("--channel", choices=["ml", "fl"], required=True)

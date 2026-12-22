@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Character voice check v3.0: do your characters sound different from each other?
+"""Character voice check: do your characters sound different from each other?
 
 Usage:
   python3 scripts/voice_check.py chapters/ [--narrator Nate] [--min-lines 5] [--json]
 
-Upgrades in v3.0:
+Upgrades in:
   - Supports first-person narrator attribution ("..." I said -> --narrator or 'Narrator (I)')
   - Two-pass attribution eliminates sentence-initial non-character false positives
     (My, Swallowed, Thick, Same, Never, etc.)
@@ -160,7 +160,7 @@ def check(texts, min_lines=5, narrator="Narrator (I)"):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Character voice distinctiveness check v3.0")
+    ap = argparse.ArgumentParser(description="Character voice distinctiveness check")
     ap.add_argument("path", type=Path)
     ap.add_argument("--narrator", default="Narrator (I)", help="name for first-person 'I' speaker")
     ap.add_argument("--min-lines", type=int, default=5)

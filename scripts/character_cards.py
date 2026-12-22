@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Automatic Character Card Extractor & Syncer (v3.1).
+"""Automatic Character Card Extractor & Syncer.
 
 Usage:
   python3 scripts/character_cards.py <book_dir_or_chapters> [--bible 设定/] [--cards-dir 设定/角色] [--min-mentions 3] [--write] [--json]
@@ -307,7 +307,7 @@ def sync_cards(chapters_path: Path, bible_path: Path = None, cards_dir: Path = N
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Auto-discover & generate draft character cards (v3.1)")
+    ap = argparse.ArgumentParser(description="Auto-discover & generate draft character cards")
     ap.add_argument("chapters", type=Path, help="chapters directory or file")
     ap.add_argument("--bible", type=Path, default=None, help="story-bible.md or 设定/ folder")
     ap.add_argument("--cards-dir", type=Path, default=None, help="target folder for character cards")

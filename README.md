@@ -82,7 +82,7 @@ python3 scripts/init_book.py "My System Novel" --mode original --channel ml --di
 >
 > 💬 或者一句话直达：「用 webnovel-en-translate 写第 1 章，男频都市系统，先给 Beat Sheet」
 
-**④ 终端交互式菜单 / 写完一键全检（v3.3 统一 CLI）**
+**④ 终端交互式菜单 / 写完一键全检（统一 CLI）**
 
 ```bash
 # 不带子命令直接运行，打开 1-9 号终端交互式功能菜单
@@ -139,7 +139,7 @@ python3 scripts/webnovel.py dashboard ~/Desktop/my-system-novel
 <td width="50%" valign="top">
 
 #### 📈 签约与运营
-- **榜单实证黄金三章漏斗**（`webnovel.py golden3`）：对标 Power / 新人潜力榜 / 女频畅销榜三章连读检验加书架转化率
+- **黄金三章漏斗**（`webnovel.py golden3`）：按四种常见开篇范式检查前三章的抓力、钩子接力和收藏点（经验规则，不是平台数据）
 - **1~N 章子智能体连读总诊 & 后续推演**（`webnovel.py analyze`）：追读心电图 + 并行子智能体精读 + 接下来 3–5 章高留存走法处方
 - 第 3 章、4,000 词、20,000 词节点自动做 **100 分 Inkstone 签约评估**
 - 一键转 Inkstone 纯文本，存稿预警，拆书、封面、简介、申请表、后台数据救书
@@ -200,7 +200,7 @@ flowchart LR
 
 | 脚本 | 用途 | 什么时候用 |
 | :--- | :--- | :--- |
-| **`webnovel.py`** | **v3.3 统一总控 CLI & 1–9 号交互菜单（`menu / init / doctor / check / golden3 / analyze / cards / titles / context / dashboard / contract`）** | **日常首选入口** |
+| **`webnovel.py`** | **统一总控 CLI & 1–9 号交互菜单（`menu / init / doctor / check / golden3 / analyze / cards / titles / context / dashboard / contract`）** | **日常首选入口** |
 | `manuscript_analyze.py` | **黄金三章连续转化漏斗（0–100）+ 1~N 章追读心电图 & 子智能体分窗器** | **前三章打磨 / 阶段复盘卡文** |
 | `init_book.py` | 一键开书或 `--bind` 无损绑定已有项目 | 开新书 / 接入旧书 |
 | `qa_check.py` | 质检 + 双评分 + MATTR + 整卷体检 | 每章写完 |
@@ -215,7 +215,7 @@ flowchart LR
 | `build_exports.py` | 导出给网页端 AI | 用 ChatGPT 等网页版时 |
 
 <details>
-<summary><b>🧭 webnovel.py</b>：v3.0 统一总控 CLI（推荐）</summary>
+<summary><b>🧭 webnovel.py</b>：统一总控 CLI（推荐）</summary>
 
 ```bash
 # 1. 开新书，或无损绑定已有中文/英文小说目录（自动识别 正文/ 设定/ 大纲/）
@@ -364,7 +364,7 @@ python3 scripts/schedule.py chapters/ --published 18 --paywall 40
 ```
 
 - 存稿还能撑几天：少于 3 天 🔴 高风险，少于 7 天 🟡 中风险
-- 低于每日 1,500 词（MGS 要求）的章节
+- 哪几天的更新总量低于 1,500 词（MGS 按**天**算，不按章算；日更两章就把两章加起来；全检用的是 `book_config.json` 里的 `"chapters_per_day": 2`）
 - 离 4,000 / 12,000 / 20,000 词节点和付费章还差多少
 
 </details>
@@ -447,7 +447,7 @@ webnovel-en-translate/
 ├── .github/workflows/test.yml  # 每次 push 自动跑测试
 ├── LICENSE                     # MIT
 ├── scripts/
-│   ├── webnovel.py             # v3.2 统一总控 CLI（含 golden3 / analyze / check / cards / titles / context / dashboard / contract）
+│   ├── webnovel.py             # 统一总控 CLI（含 golden3 / analyze / check / cards / titles / context / dashboard / contract）
 │   ├── manuscript_analyze.py   # 黄金三章连续转化漏斗 + 1~N 章追读心电图与子智能体分窗器
 │   ├── init_book.py            # 一键开书 / --bind 绑定现有目录
 │   ├── qa_check.py             # 质检 + AI 味评分 + 频道感知吸引力 + MATTR
@@ -465,7 +465,8 @@ webnovel-en-translate/
 │   ├── clean_chapter.md        # 干净对照样章
 │   ├── test_qa_check.py        # 质检脚本测试
 │   ├── test_tools.py           # 工具箱测试
-│   └── test_v3.py              # v3.0 全新模块回归测试
+│   ├── test_v3.py              # 总控 CLI、伏笔、标题等回归测试
+│   └── test_v34.py             # v3.4 误报 / 漏报回归测试
 └── references/                 # AI 按需读取，不会一次全读
     ├── channels.md             # 男频 / 女频规则包
     ├── de-ai-rules.md          # 去 AI 味规则（含 2026 新特征）、评分标尺
@@ -473,7 +474,7 @@ webnovel-en-translate/
     ├── glossary.md             # 术语表与直译避坑
     ├── localization.md         # 去水、游戏化转译、雷区脱敏、美式排版
     ├── opening-templates.md    # 黄金三章、前 6 章钩子、章末清单
-    ├── golden-three-benchmarks.md # Webnovel 四大榜单实证黄金三章拆解与加书架漏斗
+    ├── golden-three-benchmarks.md # 黄金三章四种开篇范式与加书架漏斗（标明来源与经验）
     ├── outline-guide.md        # 全书大纲、分卷纲、单章 Beat Sheet
     ├── title-naming-guide.md   # 书名公式、手机截断法则、章节标题命名与 5 大死穴
     ├── deconstruct.md          # 爆款拆书与竞品对标
@@ -526,6 +527,7 @@ webnovel-en-translate/
 
 | 版本 | 内容 |
 | :--- | :--- |
+| **v3.4** <sub>2026-12</sub> | **误报 / 漏报大修**：`check` 会列出每条不合格原因，包括翻译对账、代词锁反了、章节重复；新增章内和跨章重复检测，重复文字不再拿高分；翻译任务书自带本章中文原文和中英术语；对账认得 twenty-five、五千、百分之三十、三千五等写法；修正 “Certainly!”“the host”“integral to” 误判、章末钩子过宽、伏笔 “not resolved” 被当成已回收；分清单章 1,200 词下限和 MGS 每日 1,500 词；黄金三章文档标明哪些有来源、哪些是经验 |
 | **v3.3** <sub>2026-12</sub> | **交互式功能选择菜单 + 子智能体轻量模型路由**：激活 Skill 未指定任务时自动检测当前书目进度并展示 1–9 号分组功能菜单（回复数字即可点选，一句话明确任务则直达不啰嗦）；`python3 scripts/webnovel.py [目录]` 默认启动终端 1–9 号交互式选择菜单（支持 `--list` 与 `--choice N`）；Map-Reduce 分窗精读子智能体默认路由至轻量低成本模型（`flash` / `flash_lite`），强模型留给主智能体做全局诊断与后续剧情推演 |
 | **v3.2** <sub>2026-12</sub> | **榜单实证黄金三章 & 阶段全量连读推演引擎**：新增 `golden-three-benchmarks.md`（拆解 Webnovel Power Ranking / Golden Ticket / 新人潜力榜 / 女频畅销榜四大开篇范式与三次流失悬崖）；新增 `manuscript_analyze.py` 与 `manuscript-analysis.md`（`webnovel.py golden3` 0–100 加书架连续漏斗审计 + `webnovel.py analyze --range 1-N` 全量追读心电图、弃书高危章定位、Map-Reduce 子智能体分窗连读调度与后续 3–5 章高留存剧情推演规程） |
 | **v3.1** <sub>2026-12</sub> | 新增角色卡片自动提取与按章注入 `character_cards.py`（`webnovel.py cards [--write]`）：基于对话/称谓/动作实锤过滤品牌与地名，自动合并别名、推断性别代词、摘录原话生成中/英文草稿卡且绝不覆盖手写卡；`webnovel.py context` 支持按本章细纲与邻章动态抽取当章出场角色卡 |

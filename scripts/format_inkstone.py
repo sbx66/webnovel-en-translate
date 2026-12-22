@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Convert finished chapters into paste-ready plain text for Inkstone (v3.0).
+"""Convert finished chapters into paste-ready plain text for Inkstone.
 
 Usage:
   python3 scripts/format_inkstone.py chapters/ch12.md            # -> chapters/inkstone/ch12.txt
@@ -13,10 +13,12 @@ import re
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import qa_check  # noqa: E402
+
 # Avoid matching everyday English words like 'Delta Airlines'; only flag structural prompt/workflow leakage
 LEFTOVER = re.compile(
-    r"\b(?:as an AI|language model|here is the (?:next )?chapter|certainly!|word count\s*:|"
-    r"story bible(?: delta)?|chapter state delta|beat sheet\s*:|part [123]\s*:)\b",
+    r"\b(?:story bible(?: delta)?|chapter state delta|beat sheet\s*:|part [123]\s*:)\b",
     re.I,
 )
 
@@ -67,7 +69,8 @@ def warnings(text):
     w = []
     if re.search(r"[\u4e00-\u9fff]", text):
         w.append("CJK characters left in text")
-    m = LEFTOVER.search(text)
+    m = (re.search(qa_check.LEFTOVER_LINE, text, re.I | re.M)
+         or re.search(qa_check.LEFTOVER_PHRASE, qa_check.mask_quotes(text), re.I) or LEFTOVER.search(text))
     if m:
         w.append(f"possible leftover AI/notes text: '{m.group(0)}'")
     return w

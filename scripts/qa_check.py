@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Webnovel v3.0 QA checker for English chapters.
+"""Webnovel QA checker for English chapters.
 
 Usage:
   python3 scripts/qa_check.py chapter.md
@@ -34,6 +34,8 @@ AI_PASS, AI_EDIT = 25, 35
 DASH_FREE_PER_K = 3.0  # <= 3 dashes per 1,000 words allowed without penalty
 DASH_MIN_COUNT = 3     # never flag fewer than 3 dashes (short texts inflate density)
 
+REPEAT_FAIL = 0.10     # 10%+ of the chapter in word-for-word repetition is a hard fail
+
 AI_WORDS = [
     "delve", "delves", "delved", "tapestry", "testament", "underscore", "underscores",
     "underscored", "showcase", "showcases", "showcased", "pivotal", "vibrant", "foster",
@@ -46,7 +48,14 @@ AI_WORDS = [
     "let that sink in", "jaw worked", "said thickly", "wet laugh", "with two fingers",
 ]
 AI_NAMES = r"\b(?:Elara|Lyra|Maren|Calder|Voss|Holloway|Ironhaven|Ravensmoor|Ravensbridge|Northern Reaches)\b"
-LEFTOVER = r"\b(?:as an AI|language model|I cannot fulfill|here is the (?:next )?chapter|certainly!|word count:)"
+# Assistant text pasted with the chapter. Openers count only at the start of a line; the phrases
+# count only outside quotes and [panels], so a waiter may say "Certainly!" and an AI character may talk.
+LEFTOVER_LINE = (
+    r"^[ \t>*_]*(?:(?:certainly|sure|of course|absolutely)[!,.]\s+(?:here|below|i(?:'|’)?(?:ll|ve)?\b|let me)[^\n]{0,60}|"
+    r"here(?:'s|’s| is) (?:the|your) (?:next |full |revised |translated |rewritten )*(?:chapter|translation|draft)\b|"
+    r"\W{0,2}word count\W{0,3}:)"
+)
+LEFTOVER_PHRASE = r"\b(?:as an AI\b|as a (?:large )?language model|I cannot fulfill|I can(?:'|’)t assist with)"
 CONTRAST = [
     r"\bnot just\b[^.!?]{0,80}\bbut\b",
     r"\bnot merely\b[^.!?]{0,80}\bbut\b",
@@ -58,16 +67,28 @@ CONTRAST = [
 TRAILING_ING = r",\s+(?:highlighting|symbolizing|showcasing|ensuring|reflecting|underscoring|emphasizing|signaling|marking|reminding)\b"
 FILTER = r"\b(?:he|she|they|i|we)\s+(?:felt|realized|noticed|saw|heard|wondered)\b"
 TRAPS = {
-    r"\bintegrals?\b": "积分 -> Points",
+    r"\b\d[\d,]*\s+integrals?\b|\b(?:earn(?:ed)?|gain(?:ed)?|spen[dt]|deduct(?:ed)?|redeem(?:ed)?|exchange(?:d)?)\s+(?:\w+\s+){0,2}integrals?\b(?!\s+(?:part|role|to|piece|component|member))": "积分 -> Points",
     r"\b(?:enter(?:s|ed|ing)?|clear(?:s|ed|ing)?|raid(?:s|ed|ing)?)\s+(?:the\s+|a\s+|this\s+)?copy\b|\bcopy\s+(?:dungeon|boss|clear|instance)\b": "副本 -> Dungeon / Instance",
     r"\bworkdesk\b": "工作台 -> Crafting Bench",
     r"\breturn cash\b": "返现 -> Cashback / Rebate",
     r"\bkrypton gold\b": "氪金 -> Top-up / Pay-to-Win",
     r"\bexplode rate\b": "爆率 -> Drop Rate",
     r"\bgolden finger\b": "金手指 -> Cheat (consider)",
-    r"\bthe host\b(?!\s+(?:of|family|city|country|nation|club|team|said|smiled|nodded))": "宿主 -> use character's name / 'you' (except inside system panel)",
     r"\bbrush new\b": "刷新 -> Refresh / Respawn",
 }
+_HOST_VERB = (r"(?:has|have|is|will|must|may|can|cannot|gains?|gained|receives?|received|earns?|earned|obtains?|obtained|"
+              r"please|does|level|status|attributes?|points)")
+# Inside a [system panel] or beside the system itself, "host" is a literal 宿主
+TRAPS[rf"\[(?:[^\]\n]*[\s:!.,])?host(?:'s|’s)?[,:]?\s+{_HOST_VERB}\b[^\]\n]*\]"] = "宿主 -> use the name or 'you'"
+TRAPS[r"\b(?:congratulations(?: to)?,? (?:the )?host|dear host|bound to (?:the|its|a) (?:new )?host)\b"] = "宿主 -> use the name or 'you'"
+# Ambiguous: 宿主 mistranslation, or simply a party host. Shown for review, never an automatic fail.
+AMBIGUOUS_HOST = r"\bthe host\b(?!\s+(?:of|family|city|country|nation|club|team|said|smiled|nodded))"
+# Ordinary closing beats: the scene is over, so money or a stray "wrong" nearby is not a hook
+CALM_ENDING = (
+    r"\b(?:went (?:home|to (?:bed|sleep))|fell asleep|drifted off|slept (?:well|soundly|like)|called it a (?:day|night)|"
+    r"turned (?:off|out) the lights?|the day was over|all was well|everything was (?:fine|okay|all right)|"
+    r"(?:was|felt) (?:quite |very |finally )?(?:content|satisfied|happy|relieved|at peace))\b"
+)
 FLAT_ENDING = (
     r"\b(?:little did (?:he|she|they) know|only time would tell|for now,? (?:at least|that was enough)|"
     r"tomorrow was another day|a new chapter (?:of|in) (?:his|her|their) life|the journey had (?:just )?begun|"
@@ -118,7 +139,14 @@ CONNECTOR_START = (
     r"(?:^|(?<=[.!?]\s))(?:Then|Immediately|Subsequently|Afterwards|Following that|At the same time|Meanwhile|"
     r"However|Thus|Therefore|Consequently|Moreover|Furthermore|Next|Soon after|Without hesitation),"
 )
-TRICOLON = r"\b[A-Za-z]{3,}, [A-Za-z]{3,},? and [A-Za-z]{3,}\b"
+# Three matched adjectives / abstractions. Lists of things (rice, beans, and pork) are ordinary English,
+# so a match needs a linking verb in front or an abstract / adjectival ending on two of the three words.
+_ABSTRACT = r"[A-Za-z]{2,}(?:ness|tion|sion|ity|ment|ance|ence|ful|less|ous|ive|able|ible|al|ic|ing|ed|ly|age|ty)"
+TRICOLON = (
+    r"\b(?:(?:was|were|is|are|be|been|felt|looked|seemed|sounded|became|grew)\s+(?:so |all |both )?[a-z]{3,}, [a-z]{3,},? and [a-z]{3,}"
+    + rf"|{_ABSTRACT}, {_ABSTRACT},? and [A-Za-z]{{3,}}|{_ABSTRACT}, [A-Za-z]{{3,}},? and {_ABSTRACT}"
+    + rf"|[A-Za-z]{{3,}}, {_ABSTRACT},? and {_ABSTRACT})\b"
+)
 CJK = re.compile(r"[\u4e00-\u9fff\u3000-\u303f\uff00-\uffef]+")
 
 
@@ -171,24 +199,95 @@ def find_all(pattern, text, flags=re.I):
     return [(line_of(text, m.start()), m.group(0)) for m in re.finditer(pattern, text, flags)]
 
 
+def mask_quotes(text):
+    """Blank out quoted speech and [panels], keeping every offset and newline."""
+    return re.sub(r"[\"“][^\"”\n]*[\"”]|\[[^\]\n]*\]", lambda m: " " * len(m.group(0)), text)
+
+
+def sentence_spans(text):
+    """Yield (sentence, offset, is_dialogue); every sentence inside a multi-sentence quote is dialogue."""
+    masked = mask_quotes(text)
+    pos, out = 0, []
+    for s in split_sentences(text):
+        at = text.find(s, pos)
+        if at < 0:
+            at = pos
+        pos = at + len(s)
+        first = re.search(r"[A-Za-z]", s)
+        k = at + (first.start() if first else 0)
+        out.append((s, at, is_dialogue_sentence(s) or (k < len(masked) and masked[k] == " ")))
+    return out
+
+
+def repeated_passages(paras):
+    """Return (share of 8-word runs that already appeared, [(count, paragraph preview)]). Panels are exempt.
+
+    Runs, not whole paragraphs, so a pasted passage with a name or number swapped still counts.
+    """
+    seen, runs, total, dup = {}, set(), 0, 0
+    toks_all = [w.lower() for p in paras for w in words(mask_panels(p))]
+    for i in range(len(toks_all) - 7):
+        g = tuple(toks_all[i:i + 8])
+        total += 1
+        dup += g in runs
+        runs.add(g)
+    for p in paras:
+        toks = [w.lower() for w in words(p)]
+        if len(toks) < 8 or p.startswith("["):
+            continue
+        key = " ".join(toks)
+        if key in seen:
+            seen[key][0] += 1
+        else:
+            seen[key] = [1, p[:60]]
+    hits = [(c, prev) for c, prev in seen.values() if c > 1]
+    return round(dup / total, 2) if total >= 100 else 0.0, sorted(hits, key=lambda x: -x[0])
+
+
+DUP_CHAPTER = 0.30  # share of 8-word runs a chapter may share with an earlier one
+
+
+def duplicate_chapters(named_texts, threshold=DUP_CHAPTER):
+    """Find chapters that reuse an earlier chapter's prose. named_texts: [(name, text)] in reading order."""
+    seen, out = {}, []
+    for name, text in named_texts:
+        toks = [w.lower() for w in words(mask_panels(re.sub(r"^#.*$", "", text, flags=re.M)))]
+        runs = {tuple(toks[i:i + 8]) for i in range(len(toks) - 7)}
+        if len(runs) >= 30:
+            shared = {}
+            for g in runs:
+                for other in seen.get(g, ()):
+                    shared[other] = shared.get(other, 0) + 1
+            if shared:
+                other, n = max(shared.items(), key=lambda kv: kv[1])
+                if n / len(runs) >= threshold:
+                    out.append({"file": name, "same_as": other, "overlap": round(n / len(runs), 2)})
+        for g in runs:
+            seen.setdefault(g, []).append(name)
+    return out
+
+
+def mask_panels(text):
+    return re.sub(r"\[[^\]\n]*\]", " ", text)
+
+
 def is_dialogue_sentence(s: str) -> bool:
     st = s.strip()
     return st.startswith(('"', "“", "'", "‘", "[")) or st.endswith(('"', "”", "]"))
 
 
-# Unified v3.0 Hook Classifier: aligned with reader_appeal ending check & restrained modern serial hooks
+# Hook Classifier: aligned with reader_appeal ending check & restrained modern serial hooks
 HOOK_TYPES = [
     ("system", r"\[[^\]]+\]\s*$"),
     ("question", r"\?[\"”']?\s*$|\bwho are you\b"),
     ("danger", r"\b(?:blood|dead|kill\w*|gun|knife|scream\w*|attack\w*|behind (?:him|her|them)|"
-               r"vanished|impossible|wrong|trap|siren\w*|arrest\w*|evict\w*|deactivat\w*|banned)\b"),
-    ("reveal", r"\b(?:it was (?:him|her)|the truth|secret|recogni[sz]ed|identity|actually|"
+               r"vanished|impossible|(?<!nothing )(?<!nothing was )(?<!nothing's )(?<!anything )wrong|trap|siren\w*|arrest\w*|evict\w*|deactivat\w*|banned)\b"),
+    ("reveal", r"\b(?:it was (?:him|her)|the truth|secret|recogni[sz]ed|identity|"
                r"on the back|handwriting|found our|meant one (?:guy|man|woman|person)|"
-               r"regular|owes me|apology,? in writing|screenshotted|hit send)\b|"
-               r"\$\s?\d[\d,]*(?:\.\d{2})?\b"),
+               r"owes me|apology,? in writing|screenshotted|hit send)\b"),
     ("arrival", r"\b(?:phone (?:rang|buzzed|vibrated)|let it ring|swiped to answer|knock(?:ed|ing)?|"
                 r"door(?:bell)? (?:rang|opened|creaked)|typed:|on my way|footsteps)\b"),
-    ("emotion", r"\b(?:kiss(?:ed)?|tears?|heart|love|betray(?:ed)?|divorce|reject(?:ed)?|accepted)\b"),
+    ("emotion", r"\b(?:kiss(?:ed)?|in tears|heart (?:stopped|dropped|sank|skipped|pounded)|i love you|betray(?:ed)?|divorce|reject(?:ed)?|accepted)\b"),
 ]
 
 
@@ -197,9 +296,17 @@ def hook_type(paras):
     if not paras:
         return "none"
     tail = " ".join(" ".join(paras[-3:]).split()[-65:]).strip()
+    closing = paras[-1].strip()
+    final = (split_sentences(closing) or [""])[-1]
+    if (re.search(CALM_ENDING, final, re.I) and not re.search(r"[?!\]][\"”']?\s*$", final)
+            and not any(re.search(pat, final, re.I) for _, pat in HOOK_TYPES)):
+        return "none"
     for name, pat in HOOK_TYPES:
         if re.search(pat, tail, re.I):
             return name
+    # Money is a hook only when the very last sentence reveals it and nobody is simply paying a bill
+    if re.search(r"\$\s?\d", final) and not re.search(r"\b(?:paid|pays?|spent|cost|bought|tipped|handed)\b", final, re.I):
+        return "reveal"
     # Restrained proper-name / sharp punchline drop on final short paragraph (e.g. "Kyle Brandt.")
     last_p = paras[-1].strip()
     last_words = words(last_p)
@@ -269,17 +376,15 @@ def check(text, exact_terms=None, banned_terms=None, wc_range=None, channel="ML"
     tri = find_all(TRICOLON, text, 0)
     iss["tricolon_overuse"] = tri if len(tri) / per_k > 4 and len(tri) >= 3 else []
     iss["ai_names"] = find_all(AI_NAMES, text, 0)
-    iss["prompt_leftover"] = find_all(LEFTOVER, text)
+    iss["prompt_leftover"] = sorted(
+        [(ln, m.strip()) for ln, m in find_all(LEFTOVER_LINE, text, re.I | re.M)] + find_all(LEFTOVER_PHRASE, mask_quotes(text)))
 
     traps = []
     for p, hint in TRAPS.items():
         for ln, m in find_all(p, text):
-            if p.startswith(r"\bthe host\b"):
-                line_txt = text.splitlines()[ln - 1]
-                if "[" in line_txt and "]" in line_txt:
-                    continue
             traps.append((ln, f"{m} ({hint})"))
     iss["mistranslation_traps"] = traps
+    iss["check_host"] = [(ln, f"{m}: if this is 宿主, use the name or 'you'") for ln, m in find_all(AMBIGUOUS_HOST, text)]
 
     iss["colon_dialogue"] = find_all(r":[ \t]*[\"“]", text, 0)
     iss["punct_outside_quotes"] = find_all(r"[\"”][,.](?!\.)", text, 0)
@@ -313,27 +418,23 @@ def check(text, exact_terms=None, banned_terms=None, wc_range=None, channel="ML"
     r["sentence_len_mean"] = round(statistics.mean(lens), 1) if lens else 0
     r["sentence_len_stdev"] = round(stdev, 2)
 
-    frag_runs, k = [], 0
-    for s in sents:
-        n = len(words(s))
-        if n == 0 or is_dialogue_sentence(s):
-            k = 0
+    frag_runs, metro, k, k2 = [], [], 0, 0
+    for sent, at, spoken in sentence_spans(text):
+        n = len(words(sent))
+        if n == 0 or spoken:
+            k = k2 = 0
             continue
         k = k + 1 if n <= 4 else 0
+        k2 = k2 + 1 if 15 <= n <= 25 else 0
         if k == 4:
-            frag_runs.append((line_of(text, text.find(s[:20])), "4+ narration fragments in a row"))
+            frag_runs.append((line_of(text, at), "4+ narration fragments in a row"))
+        if k2 == 6:
+            metro.append((line_of(text, at), "6+ narration sentences in a row at 15-25 words"))
     iss["fake_punchy_runs"] = frag_runs
-
-    metro, k = [], 0
-    for s_ in sents:
-        n = len(words(s_))
-        if is_dialogue_sentence(s_):
-            k = 0
-            continue
-        k = k + 1 if 15 <= n <= 25 else 0
-        if k == 6:
-            metro.append((line_of(text, text.find(s_[:20])), "6+ narration sentences in a row at 15-25 words"))
     iss["metronome_rhythm"] = metro
+
+    r["repeated_share"], rep = repeated_passages(paras)
+    iss["repeated_passages"] = [(0, f"x{c}: {prev}") for c, prev in rep]
 
     last = paras[-1] if paras else ""
     off = text.rfind(last) if last else 0
@@ -369,7 +470,7 @@ def check(text, exact_terms=None, banned_terms=None, wc_range=None, channel="ML"
 
     ht = "none" if iss["flat_ending"] else hook_type(paras)
     r["hook_type"] = ht
-    r["appeal"] = reader_appeal(paras, wc, r["dialogue_ratio"], walls, iss["flat_ending"], ht, channel, r["sensory_channels"])
+    r["appeal"] = reader_appeal(paras, wc, r["dialogue_ratio"], walls, iss["flat_ending"], ht, channel, r["sensory_channels"], r["repeated_share"])
 
     gl = []
     if exact_terms:
@@ -406,17 +507,19 @@ def check(text, exact_terms=None, banned_terms=None, wc_range=None, channel="ML"
     score += 4 if iss["connector_overuse"] else 0
     score += 4 if iss["tricolon_overuse"] else 0
     score += 5 if iss["low_lexical_diversity"] else 0
+    score += min(40, r["repeated_share"] * 80)
     if lens and stdev < 4.5:
         score += 16 * (4.5 - stdev) / 4.5
     r["ai_score"] = int(round(min(100, score)))
     r["ai_verdict"] = "PASS" if r["ai_score"] <= AI_PASS else ("EDIT" if r["ai_score"] <= AI_EDIT else "REWRITE")
 
-    hard_fail = bool(iss["cjk_fullwidth"] or iss["mistranslation_traps"] or iss["prompt_leftover"])
+    hard_fail = bool(iss["cjk_fullwidth"] or iss["mistranslation_traps"] or iss["prompt_leftover"]
+                     or r["repeated_share"] >= REPEAT_FAIL)
     r["pass"] = r["word_count_status"] == "OK" and r["ai_score"] <= AI_PASS and not hard_fail
     return r
 
 
-def reader_appeal(paras, wc, dialogue_ratio, walls, flat_ending, ht="none", channel="ML", sensory=None):
+def reader_appeal(paras, wc, dialogue_ratio, walls, flat_ending, ht="none", channel="ML", sensory=None, repeated=0.0):
     """Heuristic 0-100 reader-appeal score for mobile serial readers (channel-aware ML/FL)."""
     notes, pts = [], {}
     first = " ".join(paras[:2])[:400] if paras else ""
@@ -427,12 +530,10 @@ def reader_appeal(paras, wc, dialogue_ratio, walls, flat_ending, ht="none", chan
         notes.append("Opening: start on conflict, a line of dialogue or a hard number, not waking up / scenery")
 
     # Unified ending hook check: consistent with hook_type(paras)
-    tail = " ".join(" ".join(paras[-3:]).split()[-65:]) if paras else ""
-    legacy_end = re.search(r"\b(?:then|suddenly|no one|nobody)\b", tail.strip(), re.I)
     if flat_ending:
         pts["ending"] = 0
         notes.append("Ending: flat summary line; cut it and end on an open threat, reveal or question")
-    elif ht != "none" or legacy_end:
+    elif ht != "none":
         pts["ending"] = 25
     else:
         pts["ending"] = 10
@@ -458,6 +559,9 @@ def reader_appeal(paras, wc, dialogue_ratio, walls, flat_ending, ht="none", chan
         notes.append("Sensory grounding: add non-visual details (sound, touch, temperature, smell) to avoid flat AI staging")
 
     total = sum(pts.values())
+    if repeated >= REPEAT_FAIL:
+        total = round(total * (1 - repeated))
+        notes.insert(0, f"Repetition: {repeated:.0%} of the chapter is repeated word for word; score reduced")
     grade = "A" if total >= 85 else "B" if total >= 70 else "C" if total >= 55 else "D"
     return {"score": total, "grade": grade, "parts": pts, "payoff_per_1k": per_k, "notes": notes}
 
@@ -517,7 +621,7 @@ def find_book_config(path):
     return None
 
 
-def volume_report(results):
+def volume_report(results, dups=()):
     """Cross-chapter view: trends, length spread, repeated hook types."""
     names = list(results)
     rows = [results[n] for n in names]
@@ -527,7 +631,7 @@ def volume_report(results):
     for n, r in zip(names, rows):
         print(f"{Path(n).name[:27]:<28}{r['word_count']:>7}{r['ai_score']:>5}{r['appeal']['score']:>8}  {r['hook_type']}")
     wcs = [r["word_count"] for r in rows]
-    notes = []
+    notes = [f"DUPLICATE: {Path(d['file']).name} shares {d['overlap']:.0%} of its text with {Path(d['same_as']).name}" for d in dups]
     if len(wcs) > 2:
         mean = statistics.mean(wcs)
         cv = statistics.pstdev(wcs) / mean if mean else 0
@@ -553,7 +657,7 @@ def volume_report(results):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Webnovel v3.0 QA checker")
+    ap = argparse.ArgumentParser(description="Webnovel QA checker")
     ap.add_argument("path", type=Path, help="chapter file or directory")
     ap.add_argument("--glossary", type=Path, help="glossary.json or markdown glossary (e.g. 设定/术语表.md)")
     ap.add_argument("--channel", choices=["ml", "fl", "ML", "FL"], default=None, help="channel override (ML or FL)")
@@ -586,21 +690,24 @@ def main():
     if cfg and not a.json:
         print(f"Using word range {cfg[0]}-{cfg[1]} (channel {channel}) from {cfg[2]}")
 
-    results = {}
+    results, texts = {}, []
     for f in files:
-        results[str(f)] = check(f.read_text(encoding="utf-8"), exact_terms, banned_terms, wc_range, channel)
+        txt = f.read_text(encoding="utf-8")
+        texts.append((str(f), txt))
+        results[str(f)] = check(txt, exact_terms, banned_terms, wc_range, channel)
+    dups = duplicate_chapters(texts)
 
     total_wc = sum(r["word_count"] for r in results.values())
     if a.json:
-        print(json.dumps({"total_words": total_wc, "channel": channel, "chapters": results}, ensure_ascii=False, indent=2))
+        print(json.dumps({"total_words": total_wc, "channel": channel, "duplicate_chapters": dups, "chapters": results}, ensure_ascii=False, indent=2))
     else:
         for name, r in results.items():
             print_report(name, r)
         if len(files) > 1:
             print("\n" + "=" * 60)
             print(milestone_note(total_wc, len(files)))
-            volume_report(results)
-    if a.strict and not all(r["pass"] for r in results.values()):
+            volume_report(results, dups)
+    if a.strict and (dups or not all(r["pass"] for r in results.values())):
         return 1
     return 0
 

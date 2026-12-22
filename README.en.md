@@ -71,7 +71,7 @@ No dependencies: every script uses only the Python standard library.
 
 | Script | What it checks or does | When |
 | :--- | :--- | :--- |
-| **`webnovel.py`** | **Unified v3.3 CLI & 1–9 Interactive Menu (`menu`, `init`, `doctor`, `check`, `golden3`, `analyze`, `cards`, `titles`, `context`, `dashboard`, `contract`)** | **Primary entry point** |
+| **`webnovel.py`** | **Unified CLI & 1–9 Interactive Menu (`menu`, `init`, `doctor`, `check`, `golden3`, `analyze`, `cards`, `titles`, `context`, `dashboard`, `contract`)** | **Primary entry point** |
 | `manuscript_analyze.py` | **Golden Three Add-to-Library funnel (0–100) + 1..N binge-read drop-off radar & subagent window planner** | **Ch.1–3 & arc reviews** |
 | `init_book.py` | Book scaffold or `--bind` existing English/Chinese project folder | New or existing book |
 | `qa_check.py` | AI tells, channel-aware reader appeal, MATTR, unified hooks, volume report | Every chapter |

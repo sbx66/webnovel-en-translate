@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Book Title & Chapter Title Linter / Scorer for Webnovel (v3.0).
+"""Book Title & Chapter Title Linter / Scorer for Webnovel.
 
 Usage:
   python3 scripts/title_check.py chapters/
@@ -251,7 +251,7 @@ def check_chapter_titles(files):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Webnovel Book & Chapter Title Linter / Scorer (v3.0)")
+    ap = argparse.ArgumentParser(description="Webnovel Book & Chapter Title Linter / Scorer")
     ap.add_argument("chapters", type=Path, nargs="?", default=None, help="chapter file or folder (optional)")
     ap.add_argument("--book-title", default=None, help="book title to score (0-100)")
     ap.add_argument("--channel", choices=["ml", "fl", "ML", "FL"], default="ML")

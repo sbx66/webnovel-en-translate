@@ -81,7 +81,7 @@
 
 ---
 
-# Story Bible v2.0 增补
+# Story Bible 增补
 
 ## 八、作者文风指纹 & 样章位
 

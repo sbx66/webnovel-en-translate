@@ -1,4 +1,4 @@
-"""Regression tests for Webnovel EN v3.0 upgrades.
+"""Regression tests for the unified CLI and story tools.
 
 Covers: title_check, story_graph, webnovel unified CLI (doctor/check/titles/context/dashboard/contract),
 first-person voice_check, directory-mode bible_check, FL channel payoff, MATTR, restrained hooks,
@@ -13,7 +13,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "scripts"))
+sys.path[:0] = [str(ROOT / "scripts"), str(ROOT / "tests")]
 import bible_check  # noqa: E402
 import character_cards  # noqa: E402
 import format_inkstone  # noqa: E402
@@ -22,6 +22,7 @@ import qa_check  # noqa: E402
 import story_graph  # noqa: E402
 import title_check  # noqa: E402
 import voice_check  # noqa: E402
+from story_text import story  # noqa: E402
 
 CLEAN = (ROOT / "tests" / "clean_chapter.md").read_text(encoding="utf-8")
 
@@ -269,9 +270,9 @@ class CharacterCardsTests(unittest.TestCase):
 class GoldenThreeAndAnalyzeTests(unittest.TestCase):
     def test_golden_three_strong_vs_weak_funnel(self):
         body = CLEAN.split("\n", 1)[1]
-        strong_c1 = "# Ch 1\n\n" + "\n\n".join([body] * 6)
-        strong_c2 = '# Ch 2\n\n"$113,800 hit my account," Nate said, staring at the locked tier penalty.\n\n' + "\n\n".join([body] * 5) + "\n\nWho sent the threat?"
-        strong_c3 = '# Ch 3\n\n"Pay the rent fine," Nate told him.\n\n' + "\n\n".join([body] * 5) + "\n\nKyle Brandt deactivated his account."
+        strong_c1 = "# Ch 1\n\n" + body + "\n\n" + story(1, 1100, "[Tip Jar System bound.]")
+        strong_c2 = '# Ch 2\n\n"$113,800 hit my account," Nate said, staring at the locked tier penalty.\n\n' + story(2, 1250, "Who sent the threat?")
+        strong_c3 = '# Ch 3\n\n"Pay the rent fine," Nate told him.\n\n' + story(3, 1250, "Kyle Brandt deactivated his account.")
         triples_strong = [
             (1, "ch1.md", strong_c1, qa_check.check(strong_c1)),
             (2, "ch2.md", strong_c2, qa_check.check(strong_c2)),

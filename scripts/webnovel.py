@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Webnovel EN v3.3 Unified CLI & Interactive Menu:
+"""Webnovel EN Unified CLI & Interactive Menu:
   menu (default), init, doctor, check, golden3, analyze, cards, titles, context, dashboard, contract.
 
 Usage:
@@ -27,6 +27,9 @@ import subprocess
 import sys
 from pathlib import Path
 
+VERSION = "3.4"
+# MGS (minimum guarantee) counts words per DAY; words_per_chapter is the per-chapter quality range
+MGS_DAILY_WORDS = 1500
 SCRIPT_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(SCRIPT_DIR))
 import align_check  # noqa: E402
@@ -60,6 +63,7 @@ def resolve_project(book_dir: Path):
         "title": cfg.get("title", root.name),
         "mode": cfg.get("mode", "translate" if pick("source_zh") and pick("source_zh").exists() else "original"),
         "channel": str(cfg.get("channel", "ML")).upper(),
+        "chapters_per_day": max(1, int(cfg.get("chapters_per_day", 1))),
         "words_per_chapter": tuple(cfg.get("words_per_chapter", [qa_check.WC_MIN, qa_check.WC_MAX])),
         "narrator": cfg.get("narrator", "Narrator (I)"),
         "chapters": pick("chapters"),
@@ -132,6 +136,7 @@ def run_check(proj, published=0, paywall=None):
         exact, banned = qa_check.load_glossary(proj["glossary"])
 
     qa_results = {}
+    dups = qa_check.duplicate_chapters([(f.name, f.read_text(encoding="utf-8")) for f in ch_files])
     for f in ch_files:
         qa_results[f.name] = qa_check.check(
             f.read_text(encoding="utf-8"), exact, banned, proj["words_per_chapter"], proj["channel"]
@@ -165,7 +170,7 @@ def run_check(proj, published=0, paywall=None):
             align_res = {f"{s.name}->{t.name}": align_check.check(s.read_text(encoding="utf-8"), t.read_text(encoding="utf-8"), gl_map)
                          for s, t in matched}
 
-    sched_res = schedule.plan([r["word_count"] for r in qa_results.values()], min(published, len(ch_files)), 1500, 1, paywall) if ch_files else None
+    sched_res = schedule.plan([r["word_count"] for r in qa_results.values()], min(published, len(ch_files)), MGS_DAILY_WORDS, proj["chapters_per_day"], paywall) if ch_files else None
     titles_res = title_check.check_chapter_titles(ch_files) if ch_files else None
     book_title_res = (
         title_check.score_book_title(proj["title"], proj["channel"])
@@ -176,7 +181,8 @@ def run_check(proj, published=0, paywall=None):
     all_pass = (
         doc["healthy"]
         and qa_pass_count == len(qa_results)
-        and (not bible_res or not bible_res["dead_reappearances"])
+        and not dups
+        and (not bible_res or not (bible_res["dead_reappearances"] or bible_res["gender_mismatches"]))
         and (not align_res or all(v["pass"] for v in align_res.values()))
     )
     return {
@@ -191,6 +197,9 @@ def run_check(proj, published=0, paywall=None):
         "qa_passed_chapters": qa_pass_count,
         "doctor": doc,
         "qa": qa_results,
+        "words_per_chapter": list(proj["words_per_chapter"]),
+        "chapters_per_day": proj["chapters_per_day"],
+        "duplicate_chapters": dups,
         "book_title": book_title_res,
         "chapter_titles": titles_res,
         "bible": bible_res,
@@ -223,6 +232,62 @@ def find_chapter_outline(outline_path: Path, chapter_no: int) -> str:
     pat = re.compile(rf"(^###?\s*(?:Ch(?:apter)?\.?\s*0*{chapter_no}|第\s*0*{chapter_no}\s*章)\b.*?)(?=^##|\Z)", re.I | re.M | re.S)
     m = pat.search(text)
     return m.group(1).strip() if m else "(No Beat Sheet section for this chapter in outline.md yet.)"
+
+
+def find_source_chapter(source_dir, chapter_no: int):
+    """Return the Chinese source file for Chapter N, or None."""
+    if not source_dir or not source_dir.is_dir():
+        return None
+    for p in sorted(source_dir.glob("*"), key=qa_check.natural_key):
+        if p.suffix in (".md", ".txt") and not p.name.startswith("_") and align_check.chapter_no(p) == chapter_no:
+            return p
+    return None
+
+
+def print_blockers(r):
+    """Print every finding that decides, or should inform, the overall result."""
+    for name, q in r["qa"].items():
+        if q["pass"]:
+            continue
+        why = []
+        if q["word_count_status"] != "OK":
+            why.append(f"{q['word_count']}w {q['word_count_status']}")
+        if q["ai_score"] > qa_check.AI_PASS:
+            why.append(f"AI {q['ai_score']}")
+        if q["repeated_share"] >= qa_check.REPEAT_FAIL:
+            why.append(f"{q['repeated_share']:.0%} repeated text")
+        why += [f"{k}: {q['issues'][k][0][1]}" for k in ("cjk_fullwidth", "mistranslation_traps", "prompt_leftover") if q["issues"][k]]
+        print(f"  [FAIL] {name}: {'; '.join(why)}")
+    for d in r["duplicate_chapters"]:
+        print(f"  [FAIL] {d['file']}: {d['overlap']:.0%} of the text already appeared in {d['same_as']}")
+    if r["align"] is not None:
+        bad = {k: v for k, v in r["align"].items() if not v["pass"]}
+        print(f"Translation alignment: {len(r['align']) - len(bad)}/{len(r['align'])} chapters OK")
+        for name, v in bad.items():
+            parts = []
+            if v["missing_numbers"]:
+                parts.append("numbers missing: " + ", ".join(v["missing_numbers"][:8]))
+            if v["missing_glossary_terms"]:
+                parts.append("terms missing: " + ", ".join(v["missing_glossary_terms"][:8]))
+            if v["ratio_status"] != "OK":
+                parts.append(f"length {v['ratio']}: {v['ratio_status']}")
+            print(f"  [FAIL] {name}: {'; '.join(parts)}")
+    elif r["mode"] == "translate" and r["chapters_count"]:
+        print("Translation alignment: NOT CHECKED (no Chinese source file matches a chapter number)")
+    b = r["bible"]
+    if b:
+        for g in b["gender_mismatches"]:
+            print(f"  [FAIL] {g['character']} is locked as {g['locked']}, but {g['against']} sentence(s) disagree and only {g['matching']} agree")
+        for d in b["dead_reappearances"][:5]:
+            print(f"  [FAIL] {d['file']}: dead character {d['character']} appears")
+        if b["pronoun_conflicts"]:
+            print(f"Pronoun conflicts to review: {len(b['pronoun_conflicts'])}")
+            for c in b["pronoun_conflicts"][:3]:
+                print(f"  [REVIEW] {c['file']}: {c['character']} is {c['locked']} -> {c['sentence'][:90]}")
+        if b["unrecorded_names"]:
+            print("Names not in the Story Bible: " + ", ".join(w for w, _, _ in b["unrecorded_names"][:8]))
+    for t in (r["story_graph"] or {}).get("overdue_foreshadowing", [])[:5]:
+        print(f"  [REVIEW] overdue foreshadowing {t['id']} (target {t['target_raw']}): {t['setup']}")
 
 
 def select_active_cards(cards_dir: Path, reference_text: str, narrator: str = None):
@@ -270,6 +335,14 @@ def build_context_pack(proj, chapter_no: int) -> str:
             parts.append("Banned terms (DO NOT USE): " + ", ".join(banned[:30]))
         gl_summary = "\n".join(parts) or proj["glossary"].name
 
+    # Translate mode: this chapter's Chinese source plus the locked zh -> en terms it uses
+    src_file = find_source_chapter(proj["source_zh"], chapter_no)
+    src_text = src_file.read_text(encoding="utf-8").strip() if src_file else ""
+    pairs = align_check.glossary_pairs(proj["glossary"])
+    used = {zh: en for zh, en in pairs.items() if zh in src_text}
+    if used:
+        gl_summary += "\nTerms in this chapter (Chinese -> required English):\n" + "\n".join(f"- {zh} -> {en}" for zh, en in used.items())
+
     # Neighbor context: ending of Chapter N-1 (and N-2 hook)
     neighbor = []
     for prev_n in (chapter_no - 2, chapter_no - 1):
@@ -282,7 +355,7 @@ def build_context_pack(proj, chapter_no: int) -> str:
 
     ch_outline = find_chapter_outline(proj["outline"], chapter_no)
     neighbor_str = "\n\n".join(neighbor)
-    active_cards = select_active_cards(proj["cards"], ch_outline + "\n" + neighbor_str, proj["narrator"])
+    active_cards = select_active_cards(proj["cards"], "\n".join([ch_outline, neighbor_str, src_text, *used.values()]), proj["narrator"])
 
     lo, hi = proj["words_per_chapter"]
     lines = [
@@ -323,7 +396,18 @@ def build_context_pack(proj, chapter_no: int) -> str:
     if not open_threads:
         lines.append("- No open foreshadowing threads recorded yet.")
 
-    lines += ["", "## 6. Neighbor Chapter Continuity (Pick up cleanly without recapping)", ""]
+    if proj["mode"] == "translate" or src_text:
+        lines += ["", f"## 6. Chinese Source for Chapter {chapter_no}", ""]
+        if src_text:
+            nums = list(dict.fromkeys(raw for raw, _ in align_check.source_numbers(src_text)))
+            if nums:
+                lines += ["Numbers that must survive translation: " + ", ".join(nums[:40]), ""]
+            lines += [f"Source file: {src_file.name}", "", src_text]
+        else:
+            where = proj["source_zh"] or "source_zh/"
+            lines.append(f"(MISSING: no Chinese source for Chapter {chapter_no} in {where}. Add it before translating.)")
+
+    lines += ["", f"## {7 if (proj['mode'] == 'translate' or src_text) else 6}. Neighbor Chapter Continuity (Pick up cleanly without recapping)", ""]
     lines.append(neighbor_str if neighbor else "(No preceding chapter files found.)")
     return "\n".join(lines) + "\n"
 
@@ -385,7 +469,7 @@ def build_dashboard_html(report) -> str:
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>{html.escape(report['title'])} — Webnovel v3.0 Dashboard</title>
+<title>{html.escape(report['title'])} — Webnovel v{VERSION} Dashboard</title>
 <style>
   body {{ font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background:#020617; color:#e2e8f0; margin:0; padding:28px; }}
   .wrap {{ max-width: 1120px; margin: 0 auto; }}
@@ -406,7 +490,7 @@ def build_dashboard_html(report) -> str:
 <body>
 <div class="wrap">
   <h1>{html.escape(report['title'])} <span style="font-size:13px;color:#38bdf8;font-weight:500">[{report['channel']} · {report['mode']}]</span></h1>
-  <div style="color:#94a3b8;font-size:13px">Webnovel EN v3.0 Quality & Continuity Dashboard</div>
+  <div style="color:#94a3b8;font-size:13px">Webnovel EN v{VERSION} Quality & Continuity Dashboard</div>
   <div class="cards">
     <div class="card"><div class="k">Chapters</div><div class="v">{report['chapters_count']}</div></div>
     <div class="card"><div class="k">Total Words</div><div class="v">{report['total_words']:,}</div></div>
@@ -418,7 +502,7 @@ def build_dashboard_html(report) -> str:
     <div class="panel"><h2>AI-Tell Score Trend (target &le; 25)</h2>{svg_sparkline(ai_vals, 100, '#38bdf8', 25)}</div>
     <div class="panel"><h2>Reader Appeal Trend (target &ge; 70)</h2>{svg_sparkline(ap_vals, 100, '#22c55e', 70)}</div>
   </div>
-  <div class="panel"><h2>Word Count per Chapter (target {proj_range_str(wc_vals)})</h2>{svg_sparkline(wc_vals, max(wc_vals + [2200]), '#a78bfa', 1500)}</div>
+  <div class="panel"><h2>Word Count per Chapter (chapter target {report['words_per_chapter'][0]:,}-{report['words_per_chapter'][1]:,}, {proj_range_str(wc_vals)})</h2>{svg_sparkline(wc_vals, max(wc_vals + [2200]), '#a78bfa', report['words_per_chapter'][0])}</div>
   <div class="panel"><h2>Chapter Quality Matrix</h2>
     <table><thead><tr><th>Chapter</th><th>Words</th><th>AI Score</th><th>Reader Appeal</th><th>End Hook</th><th>Status</th></tr></thead>
     <tbody>{''.join(rows_html)}</tbody></table>
@@ -468,11 +552,15 @@ def build_contract_audit(report) -> str:
         "",
         "## Continuity & Serialization Sustainability",
         f"- **Buffer**: `{sc.get('buffer_chapters', 0)}` chapters (`{sc.get('buffer_days', 0)}` days, target `>= 7` before applying, `>= 30` before Premium Privilege)",
-        f"- **Chapters < 1,500w MGS floor**: `{sc.get('chapters_below_daily_floor', []) or 'None'}`",
+        f"- **MGS daily words** ({report['chapters_per_day']} chapter(s)/day, 1,500 words a day needed after the paywall): "
+        + (f"short on Ch. `{sc['chapters_below_daily_floor']}`" if sc.get("chapters_below_daily_floor") else "`OK`"),
+        f"- **Repeated / duplicate text**: `{[d['file'] for d in report['duplicate_chapters']] or 'None'}`",
         f"- **Foreshadowing Health**: `{sg.get('foreshadowing_open', 0)}` open, `{len(sg.get('overdue_foreshadowing', []))}` overdue, `{len(sg.get('dry_streaks', []))}` pacing dry streaks",
         "",
         "## Submission Gate Checklist",
-        f"- [{'x' if tw >= 12000 else ' '}] Minimum 12,000 words reached (`{'x' if tw >= 20000 else ' '}` 20,000+ sweet spot)",
+        f"- [{'x' if tw >= 12000 else ' '}] Minimum 12,000 words reached",
+        f"- [{'x' if tw >= 20000 else ' '}] Recommended 20,000+ words reached",
+        f"- [{' ' if report['duplicate_chapters'] else 'x'}] No chapter repeats another chapter's text",
         f"- [{'x' if all(r['ai_score'] <= 25 for _, r in first3) and first3 else ' '}] Ch.1-3 AI-Tell score <= 25",
         f"- [{'x' if all(r['appeal']['score'] >= 85 for _, r in first3) and first3 else ' '}] Ch.1-3 Reader Appeal >= 85 (A grade)",
         "- [ ] Cover passes 100px thumbnail check (3:4, 600x800)",
@@ -501,7 +589,7 @@ def run_menu(book_dir: Path, choice: str = None, list_only: bool = False) -> int
     )
     next_ch = 1
     print("============================================================")
-    print("  Webnovel EN v3.3 — Interactive Feature Menu")
+    print(f"  Webnovel EN v{VERSION} — Interactive Feature Menu")
     print("============================================================")
     if has_book:
         proj = resolve_project(book_dir)
@@ -560,7 +648,7 @@ def main():
     if not argv or (argv[0] not in known_cmds):
         argv = ["menu", *argv]
 
-    ap = argparse.ArgumentParser(description="Webnovel EN v3.3 Unified CLI & Interactive Menu")
+    ap = argparse.ArgumentParser(description=f"Webnovel EN v{VERSION} Unified CLI & Interactive Menu")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
     p_menu = sub.add_parser("menu", help="launch interactive numbered feature selector (default)")
@@ -660,7 +748,7 @@ def main():
         if a.json:
             print(json.dumps(r, ensure_ascii=False, indent=2))
         else:
-            print(f"=== Webnovel v3.0 Quality Gate: {r['title']} [{r['channel']} · {r['mode']}] ===")
+            print(f"=== Webnovel v{VERSION} Quality Gate: {r['title']} [{r['channel']} · {r['mode']}] ===")
             print(f"Chapters: {r['chapters_count']} ({r['qa_passed_chapters']} QA PASS) | Words: {r['total_words']:,}")
             print(f"Avg AI-Tell Score: {r['avg_ai_score']}/100 | Avg Reader Appeal: {r['avg_reader_appeal']}/100")
             if not r["doctor"]["healthy"]:
@@ -678,6 +766,7 @@ def main():
                 cc = r["character_cards"]
                 names_preview = ", ".join(c["name"] for c in cc["characters"][:6])
                 print(f"Missing character cards: {cc['discovered_count']} ({names_preview}) -> run 'webnovel.py cards --write'")
+            print_blockers(r)
             if r["schedule"]:
                 sc = r["schedule"]
                 print(f"Buffer: {sc['buffer_days']} days (risk {sc['risk']})")

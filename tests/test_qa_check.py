@@ -11,8 +11,9 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "scripts"))
+sys.path[:0] = [str(ROOT / "scripts"), str(ROOT / "tests")]
 import qa_check  # noqa: E402
+from story_text import story  # noqa: E402
 
 SAMPLE = (ROOT / "tests" / "sample_chapter.md").read_text(encoding="utf-8")
 CLEAN = (ROOT / "tests" / "clean_chapter.md").read_text(encoding="utf-8")
@@ -55,8 +56,7 @@ class CleanChapter(unittest.TestCase):
         self.assertEqual(r["ai_verdict"], "PASS")
 
     def test_passes_when_long_enough(self):
-        body = CLEAN.split("\n", 1)[1]
-        r = qa_check.check("# Ch\n" + "\n\n".join([body] * 7))
+        r = qa_check.check(CLEAN + "\n" + story(1, 1100, '"Who sent you?"'))
         self.assertEqual(r["word_count_status"], "OK")
         self.assertTrue(r["pass"])
 

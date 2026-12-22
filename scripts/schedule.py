@@ -8,7 +8,7 @@ Usage:
 Reads every chapter file in the folder (natural order). The first N (--published) are live;
 the rest are your buffer. Reports:
   - total / published / buffer words, buffer days at your daily target
-  - MGS check: chapters below the daily word floor (default 1,500 words)
+  - MGS check: release days below the daily word floor (default 1,500 words a day, all chapters added up)
   - distance to 4,000 (Vetting), 12,000 (contract button), 20,000-30,000 (best time to apply)
   - distance to the paywall chapter if given
   - risk level: buffer < 3 days = HIGH, < 7 = MEDIUM
@@ -39,7 +39,13 @@ def plan(word_counts, published, daily=1500, per_day=1, paywall=None):
     total_pub, total_buf = sum(pub), sum(buf)
     days = len(buf) / per_day if per_day else 0
     risk = "HIGH" if days < 3 else "MEDIUM" if days < 7 else "LOW"
-    short = [i + 1 for i, w in enumerate(word_counts) if w < daily / per_day]
+    # MGS counts words per day, so add up the chapters released together (1,200 is the per-chapter quality floor)
+    short_days = []
+    for i in range(0, len(word_counts), max(per_day, 1)):
+        day = word_counts[i:i + max(per_day, 1)]
+        if len(day) == max(per_day, 1) and sum(day) < daily:
+            short_days.append([i + 1, i + len(day), sum(day)])
+    short = [n for a, b, _ in short_days for n in range(a, b + 1)]
     nexts = []
     for target, label in MILESTONES:
         if total_pub < target:
@@ -55,7 +61,7 @@ def plan(word_counts, published, daily=1500, per_day=1, paywall=None):
               "written": len(word_counts) >= paywall}
     return {"chapters_total": len(word_counts), "published": len(pub), "buffer_chapters": len(buf),
             "published_words": total_pub, "buffer_words": total_buf, "buffer_days": round(days, 1),
-            "risk": risk, "chapters_below_daily_floor": short, "milestones": nexts, "paywall": pw}
+            "risk": risk, "chapters_below_daily_floor": short, "days_below_daily_floor": short_days, "milestones": nexts, "paywall": pw}
 
 
 def main():
@@ -85,7 +91,9 @@ def main():
     if r["risk"] != "LOW":
         print("  * Build the buffer to 7+ days before the paywall or contract review; a missed day can void MGS")
     if r["chapters_below_daily_floor"]:
-        print(f"  * Below {a.daily} words/day: chapter(s) {', '.join(map(str, r['chapters_below_daily_floor'][:15]))}")
+        days = ", ".join(f"Ch.{x}" if x == y else f"Ch.{x}-{y}" for x, y, _ in r["days_below_daily_floor"][:15])
+        print(f"  * Under {a.daily:,} words/day at {a.per_day} chapter(s)/day: {days}")
+        print("    (only matters for MGS after the paywall; write longer chapters or release more per day)")
     for m in r["milestones"]:
         flag = " (already covered by buffer)" if m["already_in_buffer"] else ""
         print(f"  -> {m['milestone']:,}: {m['label']} | {m['words_to_go']:,} words, ~{m['chapters_to_go']} chapters, "

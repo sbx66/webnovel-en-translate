@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Foreshadowing debt, pacing cooling matrix & character dormancy graph (v3.0).
+"""Foreshadowing debt, pacing cooling matrix & character dormancy graph.
 
 Usage:
   python3 scripts/story_graph.py <book_dir_or_bible> <chapters_dir> [--outline 大纲/] [--channel ml] [--json]
@@ -24,7 +24,15 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import bible_check  # noqa: E402
 import qa_check  # noqa: E402
 
-RESOLVED_RE = re.compile(r"\b(?:resolved|archived|done|closed|paid off)\b|已回收|已完结|已兑现|归档", re.I)
+RESOLVED_RE = re.compile(r"\b(?:resolved|archived|done|closed|paid off)\b|已回收|已完结|已兑现|归档|已收", re.I)
+UNRESOLVED_RE = re.compile(
+    r"\b(?:not|never|un|isn(?:'|’)t|hasn(?:'|’)t been|yet to be|to be|half|partly|partially|almost|nearly)[\s-]*(?:yet |fully |been |entirely )*"
+    r"(?:resolved|archived|done|closed|paid off)\b|\b(?:open|pending|ongoing)\b|未(?:回收|完结|兑现|归档|收)|没(?:有)?(?:回收|收|兑现)|"
+    r"待(?:回收|收|兑现|归档)|部分(?:回收|兑现)", re.I)
+
+
+def is_resolved(status: str) -> bool:
+    return bool(RESOLVED_RE.search(status)) and not UNRESOLVED_RE.search(status)
 
 
 def chapter_num(name: str, fallback: int) -> int:
@@ -80,7 +88,7 @@ def parse_foreshadowing(texts):
             prio_clean = re.sub(r"[*`]", "", prio).strip() or "P2"
             planted_nums = parse_chapter_Nums(planted_raw)
             target_nums = parse_chapter_Nums(target_raw)
-            resolved = in_archive or bool(RESOLVED_RE.search(status_raw))
+            resolved = in_archive or is_resolved(status_raw)
             items.append({
                 "id": fid,
                 "priority": prio_clean,
@@ -184,7 +192,7 @@ def load_texts(path: Path):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Foreshadowing debt & pacing cooling graph (v3.0)")
+    ap = argparse.ArgumentParser(description="Foreshadowing debt & pacing cooling graph")
     ap.add_argument("bible", type=Path, help="story-bible.md or settings folder (设定/)")
     ap.add_argument("chapters", type=Path, help="chapters folder or file")
     ap.add_argument("--outline", type=Path, default=None, help="optional outline file or folder (大纲/)")

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Webnovel Golden Three Funnel Auditor & Multi-Chapter Binge-Read Analyzer (v3.2).
+"""Webnovel Golden Three Funnel Auditor & Multi-Chapter Binge-Read Analyzer.
 
 Usage:
   python3 scripts/manuscript_analyze.py <book_dir> [--range 1-14] [--window 4] [--out report.md] [--json]
@@ -186,7 +186,15 @@ def audit_golden_three(ch_triples, channel="ML"):
     pts["ch3_library_threshold"] = c3_score
 
     total = sum(pts.values())
-    verdict = "GOLDEN (Chart-Ready)" if total >= 85 else ("SOLID (Polish Gaps)" if total >= 70 else "HIGH DROP-OFF RISK")
+    dups = qa_check.duplicate_chapters([(f1, t1), (f2, t2), (f3, t3)])
+    pasted = [f for f, q in ((f1, q1), (f2, q2), (f3, q3)) if q["repeated_share"] >= qa_check.REPEAT_FAIL]
+    for d in dups:
+        notes.insert(0, f"DUPLICATE: {d['file']} shares {d['overlap']:.0%} of its text with {d['same_as']}")
+    for f in pasted:
+        notes.insert(0, f"REPETITION: {f} repeats its own text word for word")
+    if dups or pasted:
+        total = min(total, 40)
+    verdict = "REPEATED TEXT (Rewrite First)" if dups or pasted else "GOLDEN (All Structure Checks Strong)" if total >= 85 else ("SOLID (Polish Gaps)" if total >= 70 else "HIGH DROP-OFF RISK")
     return {
         "available": True,
         "channel": channel,
@@ -267,11 +275,18 @@ def analyze_project(proj, range_spec=None, window_size=4):
     g3_candidates = [x for x in selected if x[0] in (1, 2, 3)]
     g3 = audit_golden_three([(n, f.name, t, q) for n, f, t, q in g3_candidates], proj["channel"])
 
+    dup_of = {d["file"]: d for d in qa_check.duplicate_chapters([(f.name, t) for _, f, t, _ in selected])}
     ch_records = []
     drop_risks = []
     lo_w, hi_w = proj["words_per_chapter"]
     for cnum, f, txt, qr in selected:
         risks = []
+        if f.name in dup_of:
+            risks.append(f"duplicate_of({dup_of[f.name]['same_as']})")
+        if qr["repeated_share"] >= qa_check.REPEAT_FAIL:
+            risks.append(f"repeated_text({qr['repeated_share']:.0%})")
+        if qr["word_count"] < lo_w:
+            risks.append(f"short({qr['word_count']}w)")
         if qr["hook_type"] == "none":
             risks.append("no_end_hook")
         if qr["issues"]["flat_ending"]:
@@ -299,7 +314,7 @@ def analyze_project(proj, range_spec=None, window_size=4):
             "risks": risks,
         }
         ch_records.append(rec)
-        if len(risks) >= 2 or "flat_summary_ending" in risks or qr["appeal"]["score"] < 70:
+        if len(risks) >= 2 or f.name in dup_of or qr["repeated_share"] >= qa_check.REPEAT_FAIL or "flat_summary_ending" in risks or qr["appeal"]["score"] < 70:
             drop_risks.append({"chapter": cnum, "file": f.name, "appeal": qr["appeal"]["score"], "risks": risks})
 
     btxt = bible_check.load_bible_text(proj["bible"]) if (proj["bible"] and proj["bible"].exists()) else ""
@@ -430,7 +445,7 @@ def render_markdown_report(r) -> str:
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Golden Three Funnel Auditor & Multi-Chapter Binge-Read Analyzer (v3.2)")
+    ap = argparse.ArgumentParser(description="Golden Three Funnel Auditor & Multi-Chapter Binge-Read Analyzer")
     ap.add_argument("book_dir", type=Path, help="book project directory or chapters directory")
     ap.add_argument("--range", dest="ch_range", default=None, help="chapter range to analyze, e.g. '1-14'")
     ap.add_argument("--window", type=int, default=4, help="chapters per subagent reading window (default: 4)")

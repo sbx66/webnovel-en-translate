@@ -1,8 +1,13 @@
-# Webnovel 榜单实证《黄金三章连续转化指南》（Golden Three Funnel & Chart Benchmarks）
+# Webnovel《黄金三章连续转化指南》（Golden Three Funnel & Chart Benchmarks）
 
-在 Webnovel（Inkstone）签约率低于 10% 的竞争环境下，**前三章（约 3,600–5,000 英文词）不能当成三章独立正文写，而是一套严丝合缝的「加书架转化漏斗（Add-to-Library Conversion Funnel）」**。
+> **先看清哪些有依据：**
+> - **有来源**：Power Ranking 可按发书时间（30 天内、31–90 天等）和 Power Stone 投票时段筛选（[榜单页](https://www.webnovel.com/ranking/power)）；*Shadow Slave* 的出版方称其为 Webnovel 阅读量第一的连载（[Simon & Schuster](https://www.simonandschuster.com/authors/Guiltythree/263563333)）；*My Vampire System* 主角被霸凌、靠父母遗留的书获得系统（[Simon & Schuster](https://www.simonandschuster.co.uk/books/My-Vampire-System-Book-1/JKSmanga/My-Vampire-System/9781638495215)）。
+> - **经验归纳，未经验证**：流失悬崖的位置、各项阈值、100 分体检表，以及“第几章写什么”的拆解。Webnovel 没有公开推荐算法和编辑的打分方式，真实数据以你 Inkstone 后台的留存和收藏为准。
+> - 引用具体作品前，请自己打开原书前三章核对。
 
-无论是 **Potential Starlet（新人潜力榜）**、**New Novel（新书榜）**、**Power Ranking（战力榜）** 还是 **Golden Ticket（月票畅销榜）**，冷启动推荐算法与责编初审最看重的核心数据，就是 **Ch.1 → Ch.3 连续完读率与第 3 章末加书架率**。
+**前三章（约 3,600–5,000 英文词）不能当成三章独立正文写，而是一套严丝合缝的「加书架转化漏斗（Add-to-Library Conversion Funnel）」**。
+
+无论是 **Potential Starlet（新人潜力榜）**、**New Novel（新书榜）**、**Power Ranking（战力榜）** 还是 **Golden Ticket（月票畅销榜）**，都建议盯住两个数：**Ch.1 → Ch.3 连续完读率与第 3 章末加书架率**（经验判断，平台没有公布权重）。
 
 ---
 
@@ -16,13 +21,13 @@
 
 ---
 
-## 二、Webnovel 四大榜单实证开篇范式拆解（三章连看）
+## 二、四种常见开篇范式（经验归纳，三章连看）
 
 ### 范式 A：Power Ranking 霸榜「缺陷外挂 + 死局门槛流」
-- **榜单代表**：*Shadow Slave*（长期霸榜 Power Ranking / Golden Ticket Top 1）
+- **榜单代表**：*Shadow Slave*（出版方称其为 Webnovel 阅读量第一的连载）
 - **三章连读结构**：
   - **Ch.1（感官锚定底层，零说教）**：用“真肉 vs 合成食物”和警局盘问展现末世阶层，不背世界观说明书；主角犬儒、机警、想活命，瞬间感染噩梦咒语。
-  - **Ch.2（给外挂先给致命枷锁）**：觉醒能力看似无正面战力，且附带致命缺陷（**绝对不能说谎**）——直接引爆评论区读者讨论“怎么靠真话骗人”，评论互动率把算法权重拉满。
+  - **Ch.2（先给弱势，再给枷锁）**：让能力看起来无用，尽早暗示它有代价。注意：*Shadow Slave* 里“不能说谎”的缺陷并不在第 2 章，读者整理的时间线放在第 15–17 章前后；想学这一招，可以比原作更早亮出代价。
   - **Ch.3（跨过无退路门槛）**：不给缓冲期，直接剥夺现代装备扔进风雪奴隶车队死局（Threshold of No Return）。
 - **可复用核心律**：**代价与限制越具体，金手指越不像廉价外挂，评论区参与度越高。**
 
@@ -62,6 +67,7 @@
 4. **首波多巴胺兑现与手机节奏（20 分）**：三章总词数是否在 `3,600–5,400` 词区间？对白占比 ≥ 20%？三章内是否至少完成 1 次实质爽点兑现？
 5. **Ch.3 加书架门槛钩子（20 分）**：第 3 章结尾是否抛出了**未解决的新危机/新规则/新对手**（而非圆满收工）？
 
-- **≥ 85 分（GOLDEN）**：具备冲刺新人榜与高加书架转化率的标准结构。
+- **≥ 85 分（GOLDEN）**：五项结构检查都到位；不代表一定上榜或签约。
 - **70–84 分（SOLID）**：主干合格，按脚本提示补强薄弱交界处即可。
+- **REPEATED TEXT**：章内或三章之间大段重复，最高只给 40 分，先重写。
 - **< 70 分（HIGH DROP RISK）**：存在明显冷启动掉留存隐患，建议先改完前三章再继续往后日更。

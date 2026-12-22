@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Story Bible consistency checker v3.0.
+"""Story Bible consistency checker.
 
 Usage:
   python3 scripts/bible_check.py story-bible.md chapters/ [--json]
   python3 scripts/bible_check.py 设定/ 正文/ [--json]
 
-Upgrades in v3.0:
+Upgrades in:
   - Accepts either a single story-bible.md file OR a settings directory (e.g. 设定/ or bible/)
     containing character card .md files (姓名：... / 性别：男|女 or Name: ... / Gender: ...) and tables
   - Natural chapter ordering (ch1, ch2, ..., ch10)
@@ -155,7 +155,7 @@ def chapter_files(path):
 def check(bible_text, chapters):
     known, dead_names = bible_names_with_meta(bible_text)
     known_parts = {w for n in known for w in n.split()}
-    counts, first_seen, conflicts, dead_seen = {}, {}, [], []
+    counts, first_seen, conflicts, dead_seen, agree = {}, {}, [], [], {}
     seen_known = set()
     for fname, text in chapters:
         body = re.sub(r"^#.*$", "", text, flags=re.M)
@@ -180,21 +180,30 @@ def check(bible_text, chapters):
                 continue
             g = known[mentioned[0]]
             other = "she" if g == "he" else "he"
+            if PRON[g].search(sent) and not PRON[other].search(sent):
+                agree[mentioned[0]] = agree.get(mentioned[0], 0) + 1
             if PRON[other].search(sent) and not PRON[g].search(sent) and '"' not in sent and "“" not in sent:
                 conflicts.append({"file": fname, "character": mentioned[0], "locked": g, "sentence": sent.strip()[:160]})
+    # One stray "her" beside Nate may be somebody else; most sentences disagreeing means the lock or the text is wrong
+    tally = {}
+    for c in conflicts:
+        tally[c["character"]] = tally.get(c["character"], 0) + 1
+    mismatch = [{"character": n, "locked": known[n], "against": k, "matching": agree.get(n, 0)}
+                for n, k in sorted(tally.items()) if k >= 3 and k > agree.get(n, 0)]
     unrecorded = sorted(([w, c, first_seen[w]] for w, c in counts.items() if c >= 3), key=lambda x: -x[1])
     unused = sorted(n for n in known if not (set(n.split()) & seen_known))
     return {
         "recorded_count": len(known),
         "unrecorded_names": unrecorded,
         "pronoun_conflicts": conflicts,
+        "gender_mismatches": mismatch,
         "dead_reappearances": dead_seen,
         "unused_bible_characters": unused,
     }
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Story Bible consistency checker v3.0")
+    ap = argparse.ArgumentParser(description="Story Bible consistency checker")
     ap.add_argument("bible", type=Path, help="story-bible.md file OR settings folder (e.g. 设定/)")
     ap.add_argument("chapters", type=Path, help="chapter file or folder")
     ap.add_argument("--json", action="store_true")
@@ -215,6 +224,8 @@ def main():
     print(f"\n[2] Possible pronoun conflicts with GENDER LOCK: {len(r['pronoun_conflicts'])}")
     for c in r["pronoun_conflicts"][:20]:
         print(f"    {c['file']}: {c['character']} is {c['locked']}  ->  {c['sentence']}")
+    for g in r["gender_mismatches"]:
+        print(f"[!] {g['character']} is locked as {g['locked']}, but {g['against']} sentence(s) disagree and only {g['matching']} agree")
     if r["dead_reappearances"]:
         print(f"\n[!] Dead/deceased characters appearing in text: {len(r['dead_reappearances'])}")
         for d in r["dead_reappearances"][:10]:
