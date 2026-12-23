@@ -13,7 +13,7 @@
 ![version](https://img.shields.io/badge/version-4.0-4F46E5?style=for-the-badge)
 ![python](https://img.shields.io/badge/python-3.9+-3776AB?style=for-the-badge&logo=python&logoColor=white)
 ![deps](https://img.shields.io/badge/依赖-零-22C55E?style=for-the-badge)
-[![Tests](https://img.shields.io/github/actions/workflow/status/sbx20100804/webnovel-en-translate/test.yml?branch=main&style=for-the-badge&label=tests)](https://github.com/sbx20100804/webnovel-en-translate/actions/workflows/test.yml)
+[![Tests](https://img.shields.io/github/actions/workflow/status/sbx66/webnovel-en-translate/test.yml?branch=main&style=for-the-badge&label=tests)](https://github.com/sbx66/webnovel-en-translate/actions/workflows/test.yml)
 ![license](https://img.shields.io/badge/license-MIT-64748B?style=for-the-badge)
 
 <br>
@@ -59,12 +59,12 @@ Gemini CLI、Claude Code 等支持 Skill 的 Agent；ChatGPT / Gemini / DeepSeek
 
 ```bash
 # Gemini CLI
-git clone https://github.com/sbx20100804/webnovel-en-translate.git ~/.gemini/config/skills/webnovel-en-translate
+git clone https://github.com/sbx66/webnovel-en-translate.git ~/.gemini/config/skills/webnovel-en-translate
 ```
 
 ```bash
 # Claude Code
-git clone https://github.com/sbx20100804/webnovel-en-translate.git ~/.claude/skills/webnovel-en-translate
+git clone https://github.com/sbx66/webnovel-en-translate.git ~/.claude/skills/webnovel-en-translate
 ```
 
 **② 开一本书**
