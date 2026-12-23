@@ -280,13 +280,13 @@ class GoldenThreeAndAnalyzeTests(unittest.TestCase):
         ]
         g_strong = manuscript_analyze.audit_golden_three(triples_strong, "ML")
         self.assertGreaterEqual(g_strong["score"], 85)
-        self.assertIn("GOLDEN", g_strong["verdict"])
+        self.assertEqual(g_strong["verdict"], "CHECKLIST STRONG")
 
         flat = "# Ch\n\nHe woke up and looked at the sunny sky. Nothing happened all afternoon.\n\nHe drifted off to sleep."
         triples_weak = [(i, f"ch{i}.md", flat, qa_check.check(flat)) for i in (1, 2, 3)]
         g_weak = manuscript_analyze.audit_golden_three(triples_weak, "ML")
         self.assertLess(g_weak["score"], 50)
-        self.assertEqual(g_weak["verdict"], "HIGH DROP-OFF RISK")
+        self.assertEqual(g_weak["verdict"], "CHECKLIST WEAK")
 
     def test_analyze_range_and_subagent_windows(self):
         with tempfile.TemporaryDirectory() as d:

@@ -24,6 +24,7 @@ from pathlib import Path
 SCRIPT_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(SCRIPT_DIR))
 import bible_check  # noqa: E402
+import qa_check  # noqa: E402
 import voice_check  # noqa: E402
 
 HONORIFIC_RE = re.compile(r"\b(Mr\.|Mrs\.|Ms\.|Dr\.|Officer|Detective|Nurse|Coach|Aunt|Uncle|Grandpa|Grandma)\s+([A-Z][a-z]{2,}(?:\s+[A-Z][a-z]{2,})?)\b")
@@ -139,7 +140,7 @@ def discover_characters(chapters, bible_path=None, cards_dir=None, min_mentions=
                 titled_map[surname.lower()] = full
                 action_hits[full] = action_hits.get(full, 0) + 1
 
-        for para in re.split(r"\n\s*\n", body):
+        for para in qa_check.split_paragraphs(body):
             qs = voice_check.QUOTE.findall(para)
             if qs:
                 who = voice_check.explicit_speaker(para, narrator or "Narrator (I)")

@@ -20,6 +20,9 @@ import re
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import qa_check  # noqa: E402
+
 CN_DIGIT = {"零": 0, "〇": 0, "一": 1, "二": 2, "两": 2, "三": 3, "四": 4, "五": 5, "六": 6, "七": 7, "八": 8, "九": 9}
 CN_UNIT = {"十": 10, "百": 100, "千": 1000}
 CN_BIG = {"万": 10_000, "亿": 100_000_000}
@@ -216,7 +219,7 @@ def check(zh, en, glossary=None):
     ratio = round(ew / zc, 2) if zc else 0.0
     # Block ratio: split both into 4 equal blocks by paragraph order to find a gap
     zp = [p for p in re.split(r"\n\s*\n", zh) if cjk_len(p)]
-    ep = [p for p in re.split(r"\n\s*\n", re.sub(r"^#.*$", "", en, flags=re.M)) if en_words(p)]
+    ep = [p for p in qa_check.split_paragraphs(en) if en_words(p)]
     blocks = []
     if len(zp) >= 4 and len(ep) >= 4 and ratio:
         for i in range(4):

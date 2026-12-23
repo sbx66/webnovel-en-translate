@@ -49,6 +49,22 @@
 
 ---
 
+**想让脚本自动核对**，再加这两张表（`webnovel.py continuity <项目> --template` 可直接打印）：
+
+| Chapter | Account | Change | Balance | Source |
+| :--- | :--- | ---: | ---: | :--- |
+| Ch.1 | Cash | +11.38 | 11.38 | 开局 |
+| Ch.1 | Cash | -11.38 | 0.00 | 小费给 Ivy |
+
+| Secret | Keywords | Who knows (since) |
+| :--- | :--- | :--- |
+| 小费系统 | the panel, 10x | Nate (Ch.1), Ivy (Ch.40) |
+
+- 账本：每个账户单独连续记，脚本核对“上次余额 + 变动 = 本次余额”
+- 知情表：关键词写“一说出口就露馅”的英文词；没到章数就说出来的角色会被列出
+
+---
+
 ## 五、伏笔与未决问题追踪（Foreshadowing & Open Loops）
 
 按优先级分层管理（`P1` 主线核心 / `P2` 阶段支线 / `P3` 彩蛋细节）：

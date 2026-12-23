@@ -53,6 +53,15 @@ STORY_BIBLE = """# Story Bible: {title}
 | Chapter | Story time | Key event | Assets / stats change | Who knows what |
 | :--- | :--- | :--- | :--- | :--- |
 
+## Money Ledger
+| Chapter | Account | Change | Balance | Source |
+| :--- | :--- | ---: | ---: | :--- |
+
+## Knowledge
+Keywords: words that give the secret away when a character says them, separated by commas.
+| Secret | Keywords | Who knows (since) |
+| :--- | :--- | :--- |
+
 ## Foreshadowing (P1 main / P2 arc / P3 detail)
 | ID | Priority | Setup | Planted | Payoff target | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -107,11 +116,14 @@ def detect_existing_paths(root: Path):
     source_zh = next((d for d in ("source_zh", "原文") if (root / d).is_dir()), None)
     cards = next((d for d in ("设定/角色", "characters", "bible/characters") if (root / d).is_dir()),
                  "设定/角色" if bible == "设定" else "characters")
+    tracking = next((d for d in ("追踪", "tracking") if (root / d).is_dir()), None)
     paths = {"chapters": chapters, "bible": bible, "outline": outline, "cards": cards}
     if glossary:
         paths["glossary"] = glossary
     if source_zh:
         paths["source_zh"] = source_zh
+    if tracking:
+        paths["tracking"] = tracking
     return paths
 
 

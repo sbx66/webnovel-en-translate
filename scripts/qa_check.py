@@ -87,7 +87,7 @@ AMBIGUOUS_HOST = r"\bthe host\b(?!\s+(?:of|family|city|country|nation|club|team|
 CALM_ENDING = (
     r"\b(?:went (?:home|to (?:bed|sleep))|fell asleep|drifted off|slept (?:well|soundly|like)|called it a (?:day|night)|"
     r"turned (?:off|out) the lights?|the day was over|all was well|everything was (?:fine|okay|all right)|"
-    r"(?:was|felt) (?:quite |very |finally )?(?:content|satisfied|happy|relieved|at peace))\b"
+    r"(?:was|felt) (?:(?:actually|quite|very|finally|perfectly|really|simply) )*(?:content|satisfied|happy|relieved|at peace))\b"
 )
 FLAT_ENDING = (
     r"\b(?:little did (?:he|she|they) know|only time would tell|for now,? (?:at least|that was enough)|"
@@ -177,8 +177,56 @@ def load_glossary(path: Path):
     return exact_terms, banned_terms
 
 
+def needs_blank_lines(text):
+    """True when a draft puts one paragraph per line with no blank lines between them.
+
+    Hard-wrapped prose also has single newlines, but its lines rarely stop at the end of a sentence.
+    """
+    body = re.sub(r"^#.*$", "", text, flags=re.M)
+    lines = [ln.strip() for ln in body.splitlines() if ln.strip()]
+    chunks = [c for c in re.split(r"\n\s*\n", body) if c.strip()]
+    if len(lines) < 6 or len(chunks) * 4 > len(lines):
+        return False
+    return sum(bool(re.search(r"[.!?…:—\]*\"”'’)]$", ln)) for ln in lines) >= 0.8 * len(lines)
+
+
+def normalize_paragraphs(text):
+    """Put a blank line between paragraphs when the draft has none; otherwise return the text unchanged."""
+    if not needs_blank_lines(text):
+        return text
+    return "\n\n".join(ln.strip() for ln in text.splitlines() if ln.strip()) + "\n"
+
+
 def split_paragraphs(text):
-    return [p.strip() for p in re.split(r"\n\s*\n", text) if p.strip() and not p.strip().startswith("#")]
+    text = re.sub(r"^#.*$", "\n", normalize_paragraphs(text), flags=re.M)
+    return [p.strip() for p in re.split(r"\n\s*\n", text) if p.strip()]
+
+
+def host_allowed(path):
+    """True when the project's glossary maps 宿主 to Host, i.e. the author uses it in panels on purpose."""
+    if not path or not path.exists():
+        return False
+    text = path.read_text(encoding="utf-8")
+    if path.suffix.lower() == ".json":
+        g = json.loads(text)
+        return isinstance(g, dict) and str(g.get("宿主", "")).strip().lower() in ("host", "the host")
+    return bool(re.search(r"^\|\s*[*`]*宿主[^|]*\|\s*[*`]*(?:the )?Host\b", text, re.M | re.I))
+
+
+def parse_word_target(outline):
+    """Read an English word target from a chapter outline: '1,500–1,900 英文词', '约 2,000 英文词', 'Word target: 1500-1900'.
+
+    Chinese character targets such as '8000 字' describe a Chinese draft and are ignored.
+    """
+    m = re.search(r"(?:字数目标|目标字数|word (?:target|count|range))\W{0,6}(?:约|about|~)?\s*(\d[\d,]*)\s*(?:(?:[–—~-]|至|到|to)\s*(\d[\d,]*))?"
+                  r"\s*(英文词|个?英文单词|词|words?\b|w\b)?", outline or "", re.I)
+    if not m or not (m.group(3) or re.match(r"word", m.group(0), re.I)):
+        return None
+    lo = int(m.group(1).replace(",", ""))
+    if m.group(2):
+        hi = int(m.group(2).replace(",", ""))
+        return (min(lo, hi), max(lo, hi))
+    return (round(lo * 0.8), round(lo * 1.2))
 
 
 def split_sentences(text):
@@ -292,7 +340,10 @@ HOOK_TYPES = [
 
 
 def hook_type(paras):
-    """Classify the chapter-end hook across the final 60 words / final 3 short paragraphs."""
+    """Classify the chapter-end hook across the final 60 words / final 3 short paragraphs.
+
+    'none' means the scene visibly closes; 'unclear' means a script cannot tell and someone should read the ending.
+    """
     if not paras:
         return "none"
     tail = " ".join(" ".join(paras[-3:]).split()[-65:]).strip()
@@ -301,6 +352,14 @@ def hook_type(paras):
     if (re.search(CALM_ENDING, final, re.I) and not re.search(r"[?!\]][\"”']?\s*$", final)
             and not any(re.search(pat, final, re.I) for _, pat in HOOK_TYPES)):
         return "none"
+    for name, pat in HOOK_TYPES[:2]:  # a system panel or a question at the very end is the clearest signal
+        if re.search(pat, tail, re.I):
+            return name
+    # A large figure closing one of the last lines: "in a font trying very hard to be exciting: $25,000."
+    for s in [x for p in paras[-3:] for x in split_sentences(p)]:
+        if (re.search(r"\$\s?(?:\d{1,3}(?:,\d{3})+|\d{4,})(?:\.\d\d)?[.!]?[\"”*\]]*$", s)
+                and not re.search(r"\b(?:paid|pays?|spent|cost|bought|owed?)\b", s, re.I)):
+            return "reveal"
     for name, pat in HOOK_TYPES:
         if re.search(pat, tail, re.I):
             return name
@@ -314,7 +373,8 @@ def hook_type(paras):
         return "reveal"
     if last_p.endswith(("!", '!"', "!”")):
         return "danger"
-    return "none"
+    # No keyword matched. Quiet hooks ("Jae: what tips") are real, so leave the call to a reader
+    return "unclear"
 
 
 def compute_mattr(toks, window=100):
@@ -337,14 +397,15 @@ def compute_mattr(toks, window=100):
     return round(sum(ratios) / len(ratios), 3)
 
 
-def check(text, exact_terms=None, banned_terms=None, wc_range=None, channel="ML"):
+def check(text, exact_terms=None, banned_terms=None, wc_range=None, channel="ML", allow_host=False):
     wc_min, wc_max = wc_range or (WC_MIN, WC_MAX)
     channel = (channel or "ML").upper()
     r = {"issues": {}, "channel": channel}
     body = re.sub(r"^#.*$", "", text, flags=re.M)
     wc = len(words(body))
     r["word_count"] = wc
-    r["word_count_status"] = "OK" if wc_min <= wc <= wc_max else ("SHORT" if wc < wc_min else "LONG (consider splitting)")
+    r["word_count_status"] = "OK" if wc_min <= wc <= wc_max else ("SHORT" if wc < wc_min else "LONG")
+    r["word_target"] = [wc_min, wc_max]
 
     iss = r["issues"]
     iss["cjk_fullwidth"] = [(line_of(text, m.start()), m.group(0)) for m in CJK.finditer(text)][:20]
@@ -381,15 +442,19 @@ def check(text, exact_terms=None, banned_terms=None, wc_range=None, channel="ML"
 
     traps = []
     for p, hint in TRAPS.items():
+        if allow_host and "宿主" in hint:
+            continue
         for ln, m in find_all(p, text):
             traps.append((ln, f"{m} ({hint})"))
     iss["mistranslation_traps"] = traps
-    iss["check_host"] = [(ln, f"{m}: if this is 宿主, use the name or 'you'") for ln, m in find_all(AMBIGUOUS_HOST, text)]
+    iss["check_host"] = [(ln, f"{m}: if this is 宿主, use the name or 'you'") for ln, m in find_all(AMBIGUOUS_HOST, text)] if not allow_host else []
 
     iss["colon_dialogue"] = find_all(r":[ \t]*[\"“]", text, 0)
     iss["punct_outside_quotes"] = find_all(r"[\"”][,.](?!\.)", text, 0)
 
     paras = split_paragraphs(text)
+    iss["missing_blank_lines"] = ([(0, "paragraphs are separated by single line breaks; add a blank line between them for mobile")]
+                                  if needs_blank_lines(text) else [])
     walls, untagged_runs, pronoun_mix = [], [], []
     run = 0
     tag_re = re.compile(r"\b(said|asked|replied|whispered|muttered|shouted|called|answered|added)\b", re.I)
@@ -515,7 +580,18 @@ def check(text, exact_terms=None, banned_terms=None, wc_range=None, channel="ML"
 
     hard_fail = bool(iss["cjk_fullwidth"] or iss["mistranslation_traps"] or iss["prompt_leftover"]
                      or r["repeated_share"] >= REPEAT_FAIL)
-    r["pass"] = r["word_count_status"] == "OK" and r["ai_score"] <= AI_PASS and not hard_fail
+    # Pass / fail covers facts a script can be sure of. The two scores are pointers for a reader: on a real
+    # serial they could not tell early drafts from the final text, so they never decide the result.
+    r["pass"] = r["word_count_status"] != "SHORT" and not hard_fail
+    r["review"] = []
+    if r["word_count_status"] == "LONG":
+        r["review"].append(f"{wc}w is over the {wc_min:,}-{wc_max:,} target")
+    if r["ai_score"] > AI_PASS:
+        r["review"].append(f"AI-tell signals {r['ai_score']}/100")
+    if ht == "none":
+        r["review"].append("the ending closes the scene; check for a hook")
+    elif ht == "unclear":
+        r["review"].append("read the ending: a script cannot tell whether it hooks")
     return r
 
 
@@ -533,6 +609,9 @@ def reader_appeal(paras, wc, dialogue_ratio, walls, flat_ending, ht="none", chan
     if flat_ending:
         pts["ending"] = 0
         notes.append("Ending: flat summary line; cut it and end on an open threat, reveal or question")
+    elif ht == "unclear":
+        pts["ending"] = 18
+        notes.append("Ending: no obvious hook word; read it and decide (quiet hooks are fine)")
     elif ht != "none":
         pts["ending"] = 25
     else:
@@ -583,7 +662,9 @@ def print_report(name, r):
             print(f"- {key}: {len(hits)}")
             for ln, what in hits[:8]:
                 print(f"    L{ln}: {what}" if ln else f"    {what}")
-    print("RESULT:", "PASS" if r["pass"] else "NEEDS WORK")
+    for note in r["review"]:
+        print(f"  [REVIEW] {note}")
+    print("RESULT:", "PASS (no hard errors; scores are hints only)" if r["pass"] else "NEEDS WORK")
 
 
 def milestone_note(total_words: int, n_chapters: int) -> str:
@@ -639,7 +720,7 @@ def volume_report(results, dups=()):
             notes.append(f"Chapter length swings a lot (CV {cv:.0%}); keep chapters near the same length")
     for i in range(len(rows) - 2):
         t = rows[i]["hook_type"]
-        if t != "none" and t == rows[i + 1]["hook_type"] == rows[i + 2]["hook_type"]:
+        if t not in ("none", "unclear") and t == rows[i + 1]["hook_type"] == rows[i + 2]["hook_type"]:
             notes.append(f"Same hook type '{t}' 3 chapters in a row from {Path(names[i]).name}; rotate hook types")
             break
     for key, label, worse in (("ai_score", "AI score", 1), ("appeal", "Reader appeal", -1)):
@@ -651,7 +732,10 @@ def volume_report(results, dups=()):
                 notes.append(f"{label} trending worse: {a:.0f} -> {b:.0f} (first vs second half)")
     no_hook = [Path(n).name for n, r in zip(names, rows) if r["hook_type"] == "none"]
     if no_hook:
-        notes.append(f"No clear chapter-end hook ({len(no_hook)}): {', '.join(no_hook[:8])}")
+        notes.append(f"Ending closes the scene ({len(no_hook)}): {', '.join(no_hook[:8])}")
+    unclear = [Path(n).name for n, r in zip(names, rows) if r["hook_type"] == "unclear"]
+    if unclear:
+        notes.append(f"Read these endings yourself, no obvious hook word ({len(unclear)}): {', '.join(unclear[:8])}")
     for n in notes or ["No cross-chapter problems found"]:
         print(f"  * {n}")
 
@@ -677,6 +761,9 @@ def main():
     else:
         files = [a.path]
 
+    if not a.glossary:  # pick up the book's own glossary when it sits in the usual place
+        root = (a.path if a.path.is_dir() else a.path.parent).resolve().parent
+        a.glossary = next((g for g in (root / "glossary.json", root / "设定" / "术语表.md", root / "GLOSSARY.md") if g.exists()), None)
     exact_terms, banned_terms = ([], [])
     if a.glossary:
         if not a.glossary.exists():
@@ -694,7 +781,7 @@ def main():
     for f in files:
         txt = f.read_text(encoding="utf-8")
         texts.append((str(f), txt))
-        results[str(f)] = check(txt, exact_terms, banned_terms, wc_range, channel)
+        results[str(f)] = check(txt, exact_terms, banned_terms, wc_range, channel, host_allowed(a.glossary))
     dups = duplicate_chapters(texts)
 
     total_wc = sum(r["word_count"] for r in results.values())

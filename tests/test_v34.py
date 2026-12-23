@@ -80,7 +80,7 @@ class Hooks(unittest.TestCase):
     def test_calm_endings_are_not_hooks(self):
         self.assertEqual(self.hook("He paid the $5 bill and went home.", "He turned off the light and slept well."), "none")
         self.assertEqual(self.hook("There was nothing wrong with the day. He was actually quite content."), "none")
-        self.assertEqual(self.hook("He loved the soup with all his heart."), "none")
+        self.assertEqual(self.hook("He loved the soup with all his heart."), "unclear")
 
     def test_real_hooks_survive(self):
         self.assertEqual(self.hook("He went home.", "The door was open. Blood on the floor."), "danger")
@@ -156,7 +156,7 @@ class TranslateProject(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             root = self.make(d)
             out = cli("context", root, "--chapter", 2).stdout
-            for want in ("内特拿到二十五积分。", "积分 -> Points", "二十五", "## 7. Neighbor"):
+            for want in ("内特拿到二十五积分。", "积分 -> Points", "二十五", "## 7. Chinese Source", "## 8. Neighbor"):
                 self.assertIn(want, out)
             self.assertNotIn("灵气 ->", out)
             self.assertIn("MISSING: no Chinese source", cli("context", root, "--chapter", 9).stdout)

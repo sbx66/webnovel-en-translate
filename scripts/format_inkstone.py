@@ -31,6 +31,7 @@ def fmt(text, keep_italic=False):
     text = text.replace("\r\n", "\n").replace("\r", "\n")
     text = re.sub(r"<!--.*?-->", "", text, flags=re.S)
     text = re.sub(r"[\u200b\u200c\u200d\ufeff]", "", text).replace("\u00a0", " ")
+    text = qa_check.normalize_paragraphs(text)
     title = None
     m = re.search(r"^#{1,6}\s*(.+)$", text, re.M)
     if m:

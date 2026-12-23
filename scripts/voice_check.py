@@ -23,6 +23,9 @@ import sys
 from collections import Counter
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import qa_check  # noqa: E402
+
 TAG = r"(?:said|asked|replied|whispered|muttered|shouted|snapped|called|answered|added|told|yelled|growled|sneered|laughed|sighed|rasped|murmured)"
 QUOTE = re.compile(r"[\"“]([^\"”]+)[\"”]")
 TITLED_NAME = r"((?:Mr\.|Mrs\.|Ms\.|Dr\.)\s+[A-Z][a-z]+|[A-Z][a-z]+(?: [A-Z][a-z]+)?)"
@@ -99,7 +102,7 @@ def collect(texts, narrator_label="Narrator (I)"):
     # Pass 1: discover real characters who actually have explicit dialogue tags
     known = set()
     for text in texts:
-        for para in re.split(r"\n\s*\n", text):
+        for para in qa_check.split_paragraphs(text):
             if QUOTE.search(para):
                 who = explicit_speaker(para, narrator_label)
                 if who and who != narrator_label:
@@ -108,7 +111,7 @@ def collect(texts, narrator_label="Narrator (I)"):
     lines = {}
     use_filter = known if known else None
     for text in texts:
-        for para in re.split(r"\n\s*\n", text):
+        for para in qa_check.split_paragraphs(text):
             quotes = QUOTE.findall(para)
             if not quotes:
                 continue

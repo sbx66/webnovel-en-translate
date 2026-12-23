@@ -27,7 +27,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-VERSION = "3.4"
+VERSION = "3.5"
 # MGS (minimum guarantee) counts words per DAY; words_per_chapter is the per-chapter quality range
 MGS_DAILY_WORDS = 1500
 SCRIPT_DIR = Path(__file__).resolve().parent
@@ -35,6 +35,7 @@ sys.path.insert(0, str(SCRIPT_DIR))
 import align_check  # noqa: E402
 import bible_check  # noqa: E402
 import character_cards  # noqa: E402
+import continuity  # noqa: E402
 import init_book  # noqa: E402
 import qa_check  # noqa: E402
 import schedule  # noqa: E402
@@ -57,22 +58,57 @@ def resolve_project(book_dir: Path):
         rel = paths_cfg.get(key) or detected.get(key)
         return (root / rel) if rel else None
 
+    narrator = cfg.get("narrator") or "Narrator (I)"
+    if narrator == "Narrator (I)":
+        narrator = detect_narrator(pick("cards")) or narrator
+
     return {
         "root": root,
         "config_path": cfg_path if cfg_path.exists() else None,
         "title": cfg.get("title", root.name),
         "mode": cfg.get("mode", "translate" if pick("source_zh") and pick("source_zh").exists() else "original"),
         "channel": str(cfg.get("channel", "ML")).upper(),
+        "published": cfg.get("published"),
         "chapters_per_day": max(1, int(cfg.get("chapters_per_day", 1))),
         "words_per_chapter": tuple(cfg.get("words_per_chapter", [qa_check.WC_MIN, qa_check.WC_MAX])),
-        "narrator": cfg.get("narrator", "Narrator (I)"),
+        "narrator": narrator,
         "chapters": pick("chapters"),
         "bible": pick("bible"),
         "cards": pick("cards"),
         "glossary": pick("glossary"),
         "outline": pick("outline"),
         "source_zh": pick("source_zh"),
+        "tracking": pick("tracking"),
     }
+
+
+def detect_narrator(cards_dir):
+    """First name of the card marked as first-person narrator (第一人称 / 叙述者 / first-person / narrator)."""
+    if not cards_dir or not cards_dir.is_dir():
+        return None
+    for f in sorted(cards_dir.glob("*.md"), key=qa_check.natural_key):
+        if f.name.startswith("_") or not re.match(r"[A-Z]", f.stem):
+            continue
+        for line in f.read_text(encoding="utf-8").splitlines():
+            if re.match(r"^\W*(?:角色定位|定位|角色功能|身份|role|pov)\W*[:：]", line, re.I) and re.search(
+                    r"第一人称|叙述者|first[- ]person|\bnarrator\b", line, re.I):
+                return re.sub(r"^(?:Mr|Mrs|Ms|Dr)\.\s+", "", f.stem).split()[0]
+    return None
+
+
+def chapter_range(proj, chapter_no):
+    """English word range for one chapter: its own outline first, then the book default."""
+    if proj.get("outline") and proj["outline"].exists():
+        found = qa_check.parse_word_target(find_chapter_outline(proj["outline"], chapter_no))
+        if found:
+            return found
+    return proj["words_per_chapter"]
+
+
+def thread_texts(proj):
+    """Outline files plus the tracking folder's own foreshadowing table."""
+    notes = [f.read_text(encoding="utf-8") for f in continuity.note_files(proj) if re.search(r"伏笔|foreshadow", f.name, re.I)]
+    return [*story_graph.load_texts(proj["outline"]), *notes]
 
 
 def run_doctor(proj):
@@ -125,8 +161,9 @@ def run_doctor(proj):
             "mode": proj["mode"], "info": info, "issues": issues}
 
 
-def run_check(proj, published=0, paywall=None):
+def run_check(proj, published=None, paywall=None):
     """Unified full-project quality gate."""
+    published = proj["published"] if published is None else published
     doc = run_doctor(proj)
     ch_dir = proj["chapters"]
     ch_files = bible_check.chapter_files(ch_dir) if (ch_dir and ch_dir.exists()) else []
@@ -137,10 +174,13 @@ def run_check(proj, published=0, paywall=None):
 
     qa_results = {}
     dups = qa_check.duplicate_chapters([(f.name, f.read_text(encoding="utf-8")) for f in ch_files])
-    for f in ch_files:
-        qa_results[f.name] = qa_check.check(
-            f.read_text(encoding="utf-8"), exact, banned, proj["words_per_chapter"], proj["channel"]
-        )
+    allow_host = qa_check.host_allowed(proj["glossary"])
+    numbered = []
+    for i, f in enumerate(ch_files, 1):
+        n, text = align_check.chapter_no(f) or i, f.read_text(encoding="utf-8")
+        numbered.append((n, text))
+        qa_results[f.name] = qa_check.check(text, exact, banned, chapter_range(proj, n), proj["channel"], allow_host)
+    cont_res = continuity.check(proj, numbered) if ch_files else None
 
     total_words = sum(r["word_count"] for r in qa_results.values())
     avg_ai = round(sum(r["ai_score"] for r in qa_results.values()) / max(len(qa_results), 1), 1)
@@ -153,7 +193,7 @@ def run_check(proj, published=0, paywall=None):
         btxt = bible_check.load_bible_text(proj["bible"])
         ch_pairs = [(f.name, f.read_text(encoding="utf-8")) for f in ch_files]
         bible_res = bible_check.check(btxt, ch_pairs)
-        otxts = story_graph.load_texts(proj["outline"])
+        otxts = thread_texts(proj)
         graph_res = story_graph.analyze(btxt, ch_pairs, otxts, proj["channel"])
 
     voice_res = voice_check.check([f.read_text(encoding="utf-8") for f in ch_files], 5, proj["narrator"]) if ch_files else None
@@ -170,7 +210,7 @@ def run_check(proj, published=0, paywall=None):
             align_res = {f"{s.name}->{t.name}": align_check.check(s.read_text(encoding="utf-8"), t.read_text(encoding="utf-8"), gl_map)
                          for s, t in matched}
 
-    sched_res = schedule.plan([r["word_count"] for r in qa_results.values()], min(published, len(ch_files)), MGS_DAILY_WORDS, proj["chapters_per_day"], paywall) if ch_files else None
+    sched_res = schedule.plan([r["word_count"] for r in qa_results.values()], min(published or 0, len(ch_files)), MGS_DAILY_WORDS, proj["chapters_per_day"], paywall) if ch_files else None
     titles_res = title_check.check_chapter_titles(ch_files) if ch_files else None
     book_title_res = (
         title_check.score_book_title(proj["title"], proj["channel"])
@@ -182,6 +222,7 @@ def run_check(proj, published=0, paywall=None):
         doc["healthy"]
         and qa_pass_count == len(qa_results)
         and not dups
+        and not (cont_res and cont_res["ledger_errors"])
         and (not bible_res or not (bible_res["dead_reappearances"] or bible_res["gender_mismatches"]))
         and (not align_res or all(v["pass"] for v in align_res.values()))
     )
@@ -200,6 +241,7 @@ def run_check(proj, published=0, paywall=None):
         "words_per_chapter": list(proj["words_per_chapter"]),
         "chapters_per_day": proj["chapters_per_day"],
         "duplicate_chapters": dups,
+        "continuity": cont_res,
         "book_title": book_title_res,
         "chapter_titles": titles_res,
         "bible": bible_res,
@@ -208,6 +250,7 @@ def run_check(proj, published=0, paywall=None):
         "character_cards": cards_res,
         "align": align_res,
         "schedule": sched_res,
+        "published_known": published is not None,
     }
 
 
@@ -244,20 +287,32 @@ def find_source_chapter(source_dir, chapter_no: int):
     return None
 
 
+def short_name(fname):
+    n = align_check.chapter_no(Path(fname))
+    return f"Ch.{n}" if n else fname
+
+
 def print_blockers(r):
     """Print every finding that decides, or should inform, the overall result."""
     for name, q in r["qa"].items():
         if q["pass"]:
             continue
         why = []
-        if q["word_count_status"] != "OK":
-            why.append(f"{q['word_count']}w {q['word_count_status']}")
-        if q["ai_score"] > qa_check.AI_PASS:
-            why.append(f"AI {q['ai_score']}")
+        if q["word_count_status"] == "SHORT":
+            why.append(f"{q['word_count']}w is under the {q['word_target'][0]:,} minimum")
         if q["repeated_share"] >= qa_check.REPEAT_FAIL:
             why.append(f"{q['repeated_share']:.0%} repeated text")
         why += [f"{k}: {q['issues'][k][0][1]}" for k in ("cjk_fullwidth", "mistranslation_traps", "prompt_leftover") if q["issues"][k]]
         print(f"  [FAIL] {name}: {'; '.join(why)}")
+    items = list(r["qa"].items())
+    for label, test in (("over the word target", lambda q: q["word_count_status"] == "LONG"),
+                        (f"AI-tell signals above {qa_check.AI_PASS}", lambda q: q["ai_score"] > qa_check.AI_PASS),
+                        ("ending closes the scene", lambda q: q["hook_type"] == "none"),
+                        ("read the ending, a script cannot tell if it hooks", lambda q: q["hook_type"] == "unclear"),
+                        ("no blank lines between paragraphs", lambda q: q["issues"]["missing_blank_lines"])):
+        hit = [n for n, q in items if test(q)]
+        if hit:
+            print(f"  [REVIEW] {label}: " + ", ".join(short_name(n) for n in hit[:20]))
     for d in r["duplicate_chapters"]:
         print(f"  [FAIL] {d['file']}: {d['overlap']:.0%} of the text already appeared in {d['same_as']}")
     if r["align"] is not None:
@@ -274,6 +329,8 @@ def print_blockers(r):
             print(f"  [FAIL] {name}: {'; '.join(parts)}")
     elif r["mode"] == "translate" and r["chapters_count"]:
         print("Translation alignment: NOT CHECKED (no Chinese source file matches a chapter number)")
+    if r["continuity"]:
+        print("\n".join(continuity.report_lines(r["continuity"])))
     b = r["bible"]
     if b:
         for g in b["gender_mismatches"]:
@@ -315,7 +372,7 @@ def build_context_pack(proj, chapter_no: int) -> str:
         by_num[story_graph.chapter_num(f.name, idx)] = f
 
     btxt = bible_check.load_bible_text(proj["bible"]) if (proj["bible"] and proj["bible"].exists()) else ""
-    otxts = story_graph.load_texts(proj["outline"])
+    otxts = thread_texts(proj)
     threads = story_graph.parse_foreshadowing([btxt, *otxts])
     open_threads = [t for t in threads if not t["resolved"]]
     due = [t for t in open_threads if t["target_min"] is not None and t["target_min"] <= chapter_no + 2]
@@ -357,13 +414,15 @@ def build_context_pack(proj, chapter_no: int) -> str:
     neighbor_str = "\n\n".join(neighbor)
     active_cards = select_active_cards(proj["cards"], "\n".join([ch_outline, neighbor_str, src_text, *used.values()]), proj["narrator"])
 
-    lo, hi = proj["words_per_chapter"]
+    lo, hi = chapter_range(proj, chapter_no)
+    notes = continuity.notes_for_chapter(proj, chapter_no, ch_outline)
     lines = [
         f"# Writing Task-Book: {proj['title']} — Chapter {chapter_no}",
         "",
         "## 1. Hard Targets",
         f"- Mode: `{proj['mode']}` | Channel: `{proj['channel']}` | Word Range: `{lo}–{hi}` English words",
-        "- Quality Bar: AI-tell score `<= 25/100` | Reader Appeal `>= 70/100` (`>= 85` for Ch.1-3 & Paywall)",
+        f"- Point of view: `{proj['narrator']}`",
+        "- Before you finish: check every amount and every 'who knows what' below against your draft.",
         "- Ending Rule: Land a clear hook (question / danger / reveal / arrival / system) in the final 50-150 words; avoid repeating the previous chapter's hook type.",
         "",
         "## 2. Style & Glossary Lock",
@@ -396,8 +455,13 @@ def build_context_pack(proj, chapter_no: int) -> str:
     if not open_threads:
         lines.append("- No open foreshadowing threads recorded yet.")
 
+    lines += ["", f"## 6. Continuity Notes (state before Chapter {chapter_no})", ""]
+    lines.append(notes or "(No notes found. Keep them in 追踪/ or tracking/, or in the story bible's ledger and delta sections.)")
+
+    sec = 7
     if proj["mode"] == "translate" or src_text:
-        lines += ["", f"## 6. Chinese Source for Chapter {chapter_no}", ""]
+        lines += ["", f"## {sec}. Chinese Source for Chapter {chapter_no}", ""]
+        sec += 1
         if src_text:
             nums = list(dict.fromkeys(raw for raw, _ in align_check.source_numbers(src_text)))
             if nums:
@@ -407,7 +471,7 @@ def build_context_pack(proj, chapter_no: int) -> str:
             where = proj["source_zh"] or "source_zh/"
             lines.append(f"(MISSING: no Chinese source for Chapter {chapter_no} in {where}. Add it before translating.)")
 
-    lines += ["", f"## {7 if (proj['mode'] == 'translate' or src_text) else 6}. Neighbor Chapter Continuity (Pick up cleanly without recapping)", ""]
+    lines += ["", f"## {sec}. Neighbor Chapter Continuity (Pick up cleanly without recapping)", ""]
     lines.append(neighbor_str if neighbor else "(No preceding chapter files found.)")
     return "\n".join(lines) + "\n"
 
@@ -536,8 +600,8 @@ def build_contract_audit(report) -> str:
         "",
         f"- **Channel / Mode**: `{report['channel']}` / `{report['mode']}`",
         f"- **Written Volume**: `{report['chapters_count']}` chapters, `{tw:,}` words -> **{window}**",
-        f"- **Prose Naturalness**: Avg AI-Tell Score `{report['avg_ai_score']}/100` (contract bar `<= 25`)",
-        f"- **Reader Appeal**: Avg `{report['avg_reader_appeal']}/100` (daily bar `>= 70`, Golden Three bar `>= 85`)",
+        f"- **Prose Naturalness**: Avg AI-Tell Score `{report['avg_ai_score']}/100` (a hint: over 25, look at the flagged lines)",
+        f"- **Reader Appeal**: Avg `{report['avg_reader_appeal']}/100` (a hint, not reader data)",
         "",
         "## Golden Three Chapters (25% of Editorial Weight)",
     ]
@@ -551,7 +615,7 @@ def build_contract_audit(report) -> str:
     lines += [
         "",
         "## Continuity & Serialization Sustainability",
-        f"- **Buffer**: `{sc.get('buffer_chapters', 0)}` chapters (`{sc.get('buffer_days', 0)}` days, target `>= 7` before applying, `>= 30` before Premium Privilege)",
+        f"- **Buffer**: `{sc.get('buffer_chapters', 0)}` chapters (`{sc.get('buffer_days', 0)}` days{'' if report['published_known'] else ', assuming nothing is live yet'}, target `>= 7` before applying, `>= 30` before Premium Privilege)",
         f"- **MGS daily words** ({report['chapters_per_day']} chapter(s)/day, 1,500 words a day needed after the paywall): "
         + (f"short on Ch. `{sc['chapters_below_daily_floor']}`" if sc.get("chapters_below_daily_floor") else "`OK`"),
         f"- **Repeated / duplicate text**: `{[d['file'] for d in report['duplicate_chapters']] or 'None'}`",
@@ -561,8 +625,8 @@ def build_contract_audit(report) -> str:
         f"- [{'x' if tw >= 12000 else ' '}] Minimum 12,000 words reached",
         f"- [{'x' if tw >= 20000 else ' '}] Recommended 20,000+ words reached",
         f"- [{' ' if report['duplicate_chapters'] else 'x'}] No chapter repeats another chapter's text",
-        f"- [{'x' if all(r['ai_score'] <= 25 for _, r in first3) and first3 else ' '}] Ch.1-3 AI-Tell score <= 25",
-        f"- [{'x' if all(r['appeal']['score'] >= 85 for _, r in first3) and first3 else ' '}] Ch.1-3 Reader Appeal >= 85 (A grade)",
+        f"- [{'x' if first3 and all(r['pass'] for _, r in first3) else ' '}] Ch.1-3 have no hard errors",
+        "- [ ] Ch.1-3 read start to finish by someone who did not write them (blind-compare rewrites with `webnovel.py compare`)",
         "- [ ] Cover passes 100px thumbnail check (3:4, 600x800)",
         "- [ ] Synopsis 1,000-1,500 chars, hook in first 3 lines, distinct from Story Outline",
         "- [ ] Application form uses real character names (no MC/FL), <= 4 characters, 3rd-person present Outline",
@@ -573,7 +637,7 @@ def build_contract_audit(report) -> str:
 MENU_ITEMS = [
     ("1", "New / Bind Book Project", "Create a new Webnovel scaffold or bind an existing folder"),
     ("2", "Next-Chapter Context Task-Book", "Pack outline + active character cards + due hooks + neighbor ending"),
-    ("3", "Golden Three Funnel Audit (Ch.1-3)", "0-100 Add-to-Library conversion check against Webnovel charts"),
+    ("3", "Golden Three Funnel Audit (Ch.1-3)", "Opening-structure checklist for Ch.1-3"),
     ("4", "1..N Binge-Read & Subagent Analyzer", "Retention heartbeat, drop-off radar & Map-Reduce window plan"),
     ("5", "Full Quality & De-AI Gate", "Run QA + Story Bible + Foreshadowing + Voice + Buffer check"),
     ("6", "Book & Chapter Title Audit", "0-100 title score, 42-char mobile preview, anti-spoiler/AI cliché"),
@@ -643,7 +707,7 @@ def run_menu(book_dir: Path, choice: str = None, list_only: bool = False) -> int
 
 
 def main():
-    known_cmds = {"menu", "init", "doctor", "check", "context", "dashboard", "contract", "titles", "cards", "golden3", "analyze", "-h", "--help"}
+    known_cmds = {"menu", "init", "doctor", "check", "context", "dashboard", "contract", "titles", "cards", "golden3", "analyze", "continuity", "compare", "-h", "--help"}
     argv = sys.argv[1:]
     if not argv or (argv[0] not in known_cmds):
         argv = ["menu", *argv]
@@ -670,7 +734,7 @@ def main():
 
     p_chk = sub.add_parser("check", help="run full quality gate (QA + Bible + StoryGraph + Voice + Schedule)")
     p_chk.add_argument("book_dir", type=Path)
-    p_chk.add_argument("--published", type=int, default=0)
+    p_chk.add_argument("--published", type=int, default=None, help="chapters already live (or set \"published\" in book_config.json)")
     p_chk.add_argument("--paywall", type=int, default=None)
     p_chk.add_argument("--strict", action="store_true")
     p_chk.add_argument("--json", action="store_true")
@@ -712,6 +776,18 @@ def main():
     p_ana.add_argument("--out", type=Path, default=None)
     p_ana.add_argument("--json", action="store_true")
 
+    p_cont = sub.add_parser("continuity", help="check notes, money ledger & who knows what; --chapter N prints an evidence sheet")
+    p_cont.add_argument("book_dir", type=Path)
+    p_cont.add_argument("--chapter", type=int, default=None)
+    p_cont.add_argument("--template", action="store_true")
+    p_cont.add_argument("--strict", action="store_true")
+    p_cont.add_argument("--json", action="store_true")
+
+    p_cmp = sub.add_parser("compare", help="blind comparison of two drafts of one chapter")
+    p_cmp.add_argument("old", type=Path)
+    p_cmp.add_argument("new", type=Path)
+    p_cmp.add_argument("--out", type=Path, required=True)
+
     a = ap.parse_args(argv)
 
     if a.cmd == "menu":
@@ -726,6 +802,9 @@ def main():
         if a.narrator:
             cmd += ["--narrator", a.narrator]
         return subprocess.call(cmd)
+
+    if a.cmd == "compare":
+        return subprocess.call([sys.executable, str(SCRIPT_DIR / "blind_compare.py"), "make", str(a.old), str(a.new), "--out", str(a.out)])
 
     if not a.book_dir.exists():
         print(f"Not found: {a.book_dir}", file=sys.stderr)
@@ -750,7 +829,7 @@ def main():
         else:
             print(f"=== Webnovel v{VERSION} Quality Gate: {r['title']} [{r['channel']} · {r['mode']}] ===")
             print(f"Chapters: {r['chapters_count']} ({r['qa_passed_chapters']} QA PASS) | Words: {r['total_words']:,}")
-            print(f"Avg AI-Tell Score: {r['avg_ai_score']}/100 | Avg Reader Appeal: {r['avg_reader_appeal']}/100")
+            print(f"Signals (hints, not a verdict): AI-tell {r['avg_ai_score']}/100 | Reader appeal {r['avg_reader_appeal']}/100")
             if not r["doctor"]["healthy"]:
                 print("Doctor issues: " + "; ".join(r["doctor"]["issues"]))
             if r["story_graph"]:
@@ -769,8 +848,11 @@ def main():
             print_blockers(r)
             if r["schedule"]:
                 sc = r["schedule"]
-                print(f"Buffer: {sc['buffer_days']} days (risk {sc['risk']})")
-            print("OVERALL:", "PASS" if r["pass"] else "NEEDS ATTENTION")
+                if r["published_known"]:
+                    print(f"Buffer: {sc['buffer_days']} days (risk {sc['risk']})")
+                else:
+                    print("Buffer: not calculated; pass --published N (0 if nothing is live yet)")
+            print("OVERALL:", "PASS (no hard errors; go through the [REVIEW] lines)" if r["pass"] else "NEEDS ATTENTION")
         return 0 if (r["pass"] or not a.strict) else 1
 
     if a.cmd == "context":
@@ -817,6 +899,13 @@ def main():
             cmd += ["--channel", a.channel]
         if a.json:
             cmd.append("--json")
+        return subprocess.call(cmd)
+
+    if a.cmd == "continuity":
+        cmd = [sys.executable, str(SCRIPT_DIR / "continuity.py"), str(a.book_dir)]
+        if a.chapter:
+            cmd += ["--chapter", str(a.chapter)]
+        cmd += [f for f, on in (("--template", a.template), ("--strict", a.strict), ("--json", a.json)) if on]
         return subprocess.call(cmd)
 
     if a.cmd == "analyze":

@@ -33,9 +33,9 @@ From the first outline to the contract application, with built-in QA and review 
 | :--- | :--- |
 | ✍️ **Two modes** | `Translate`: trim filler and localize, then translate for meaning in two passes. `Original`: write a beat sheet, then draft 1,200–1,800 words natively in English |
 | 🎯 **Two channels** | `ML` (Male Lead: system, progression, urban power fantasy) and `FL` (Female Lead: romance, CEO, rebirth), each with its own tropes, pacing and red lines |
-| 🔍 **QA suite** | 0–100 AI-tell score (with MATTR & sensory grounding), channel-aware 0–100 reader-appeal score, book & chapter title linter, translation alignment, story-bible & voice check |
-| 📚 **Continuity & Graph** | Auto-extracted draft character cards (`webnovel.py cards`), on-demand per-chapter card injection in `context`, foreshadowing debt & pacing-cooling tracker (`story_graph.py`) |
-| 📝 **Review & Binge Audit** | Webnovel chart-benchmarked **Golden Three Funnel** (`golden3`), **1..N Binge-Read Subagent Map-Reduce Analyzer & Next-Arc Engine** (`analyze`), 100-pt contract audit, visual `dashboard.html` |
+| 🔍 **QA suite** | 0–100 AI-tell score (with MATTR & sensory grounding), channel-aware 0–100 reader-appeal score, book & chapter title linter, translation alignment, story-bible & voice check, blind A/B comparison of drafts (`compare`) |
+| 📚 **Continuity & Graph** | Auto-extracted draft character cards (`webnovel.py cards`), on-demand per-chapter card injection in `context`, foreshadowing debt & pacing-cooling tracker (`story_graph.py`), continuity notes fed into the next chapter, money-ledger and who-knows-what checks (`continuity`) |
+| 📝 **Review & Binge Audit** | **Golden Three opening checklist** (`golden3`), **1..N Binge-Read Subagent Map-Reduce Analyzer & Next-Arc Engine** (`analyze`), 100-pt contract audit, visual `dashboard.html` |
 | 📈 **Publishing** | Paste-ready text for Inkstone, buffer and daily-update tracking, synopsis, titles, contract form, cover prompts, reader-comment analysis |
 
 ## Quick start
@@ -71,7 +71,7 @@ No dependencies: every script uses only the Python standard library.
 
 | Script | What it checks or does | When |
 | :--- | :--- | :--- |
-| **`webnovel.py`** | **Unified CLI & 1–9 Interactive Menu (`menu`, `init`, `doctor`, `check`, `golden3`, `analyze`, `cards`, `titles`, `context`, `dashboard`, `contract`)** | **Primary entry point** |
+| **`webnovel.py`** | **Unified CLI & 1–9 Interactive Menu (`menu`, `init`, `doctor`, `check`, `golden3`, `analyze`, `cards`, `titles`, `context`, `dashboard`, `contract`, `continuity`, `compare`)** | **Primary entry point** |
 | `manuscript_analyze.py` | **Golden Three Add-to-Library funnel (0–100) + 1..N binge-read drop-off radar & subagent window planner** | **Ch.1–3 & arc reviews** |
 | `init_book.py` | Book scaffold or `--bind` existing English/Chinese project folder | New or existing book |
 | `qa_check.py` | AI tells, channel-aware reader appeal, MATTR, unified hooks, volume report | Every chapter |
@@ -80,6 +80,8 @@ No dependencies: every script uses only the Python standard library.
 | `story_graph.py` | Overdue/due-soon foreshadowing debt, 3-chapter dry-streak cooling, dormant characters | Every chapter / arc |
 | `align_check.py` | Numbers, glossary terms and omissions between Chinese source and English draft | Every translated chapter |
 | `bible_check.py` | Unrecorded names, gender-lock conflicts, dead-character reappearances (file or folder) | Every chapter |
+| `continuity.py` | Ledger arithmetic, secrets spoken too early, notes that no longer match the text, one-chapter evidence sheet | Every chapter |
+| `blind_compare.py` | Two anonymous reader sheets in opposite order, then a cautious verdict | After a big rewrite |
 | `voice_check.py` | Character dialogue distinctiveness (supports 1st-person `--narrator` & titles) | Every 10 chapters |
 | `format_inkstone.py` | Strips Markdown (with optional `--keep-italic`) for pasting into Inkstone | Before publishing |
 | `schedule.py` | Buffer days, daily word floor, contract milestones, paywall countdown | Daily |
@@ -89,7 +91,9 @@ Run the tests with `python3 -m unittest discover tests`.
 
 ## Scores
 
-**AI-tell score** (lower is better): ≤ 25 pass · 26–35 edit · > 35 rewrite.
+**Scores are hints. They never decide pass or fail.** On a real 19-chapter serial, 16 earlier drafts scored no differently from the final text. Only hard errors fail a chapter (leftover Chinese or assistant text, literal mistranslations, repeated passages, too short, ledger or alignment errors).
+
+**AI-tell score** (lower is better): ≤ 25 few signals · 26–35 look at the flagged lines · > 35 reread the chapter.
 It works in four layers (words, sentence skeleton, rhythm, POV) and looks for patterns such as *"It's not X, it's Y"*, *"One builds a business. The other builds a graveyard."*, *"That's the real unlock."*, emotion labels like *"a mix of anger and grief"*, metronome rhythm (every sentence 15–25 words), stock words (*delve, tapestry, quietly*), overused AI names (*Elara, Lyra, Voss*) and leftover assistant text.
 
 **Reader-appeal score** (higher is better):
@@ -102,7 +106,7 @@ It works in four layers (words, sentence skeleton, rhythm, POV) and looks for pa
 | Dialogue balance | 15 | 25–60% of words in dialogue |
 | Mobile readability | 20 | Short paragraphs, no walls of text |
 
-A ≥ 85 (first three chapters and the paywall chapter) · B ≥ 70 (daily chapters) · C ≥ 55 · D < 55.
+A ≥ 85 · B ≥ 70 · C ≥ 55 · D < 55.
 
 > [!NOTE]
 > Both scores are heuristics for finding problems fast. The six-viewpoint review has the final say.

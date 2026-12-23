@@ -1,16 +1,16 @@
 ---
 name: webnovel-en-translate
 description: >-
-  Webnovel 英文网文出海与原创全流程技能 v3.4（仅限英文/出海网文，不用于纯中文去AI味）：
+  Webnovel 英文网文出海与原创全流程技能 v3.5（仅限英文/出海网文，不用于纯中文去AI味）：
   激活后支持交互式功能菜单点选（1-9 号全流程功能）或一句话直达；涵盖中文网文出海英译（Translate）+
-  英文原创直写（Original）、男频 ML / 女频 FL 双频道、Webnovel 榜单黄金三章转化体检、
+  英文原创直写（Original）、男频 ML / 女频 FL 双频道、黄金三章开篇结构检查、
   1~N 章子智能体分窗连读诊断与后续吸睛剧情推演、英文去 AI 味（detect/edit/rewrite）、
   书名与章节标题打分、角色卡自动提取、Story Bible 防吃书与伏笔追踪、可视化看板及 100 分 Inkstone 签约评估。
   用户说"webnovel-en-translate""打开英文网文工具箱""翻译成英文""用英文写下一章""开一本 Webnovel 新书"
   "审一下黄金三章""分析前14章/接下来怎么写""英文去AI味""审一下 Webnovel 能不能签约""起英文书名"时使用。
 ---
 
-# Webnovel EN v3.4：交互式功能菜单 × 译/写双模式 × 男女双频道
+# Webnovel EN v3.5：交互式功能菜单 × 译/写双模式 × 男女双频道
 
 ## 零、激活入口路由：菜单点选 vs 一句话直达（必看）
 
@@ -22,14 +22,14 @@ description: >-
   2. 直接向用户展示下方 **1–9 号功能选择菜单**（若宿主环境提供 `ask_question` 选择控件可同步唤起，同时支持用户直接回复**数字 `1`–`9`** 或大白话）：
 
 ```text
-📖 Webnovel 英文网文工作台 v3.4 —— 请回复数字 [1-9] 选择你要做的事：
+📖 Webnovel 英文网文工作台 v3.5 —— 请回复数字 [1-9] 选择你要做的事：
 
 【立项与日常创作】
   [1] 🆕 开新书 / 拆爆款立项      （定男/女频 → 拆同榜爆款 → 定高分书名/简介/大纲 → 一键建目录）
   [2] ✍️ 写下一章 / 翻译中文稿    （自动打包上下文任务书 → Beat Sheet → 正文 → 完稿审核闭环）
 
 【追读诊断与剧情推演】
-  [3] ⭐ 黄金三章榜单转化体检     （对标 Webnovel 四大榜单，0-100 评估前三章加书架转化漏斗）
+  [3] ⭐ 黄金三章开篇检查         （前三章抓力、钩子接力、收藏点清单；经验规则，不是平台数据）
   [4] 📚 1~N 章整本连读 & 后续推演（追读心电图 + 并行子智能体精读 + 接下来 3-5 章怎么写最吸睛）
 
 【精修与设定防吃书】
@@ -76,7 +76,7 @@ description: >-
 | [glossary.md](./references/glossary.md) | 系统/LitRPG/都市/修仙术语 |
 | [localization.md](./references/localization.md) | Translate 模式去水、游戏化转译、雷区脱敏、美式排版 |
 | [opening-templates.md](./references/opening-templates.md) | 写/改第 1–6 章、检查章末钩子 |
-| [golden-three-benchmarks.md](./references/golden-three-benchmarks.md) | 菜单 `[3]`：**对标 Webnovel 四大榜单打磨黄金三章连续转化漏斗** |
+| [golden-three-benchmarks.md](./references/golden-three-benchmarks.md) | 菜单 `[3]`：**四种常见开篇范式与黄金三章清单（标明来源与经验）** |
 | [outline-guide.md](./references/outline-guide.md) | 列全书大纲、分卷纲、单章细纲（Beat Sheet） |
 | [title-naming-guide.md](./references/title-naming-guide.md) | 菜单 `[6]`：起英文书名、每章章节标题命名、防剧透与去 AI 标题腔 |
 | [deconstruct.md](./references/deconstruct.md) | 菜单 `[1]`：开书前拆爆款、竞品对标 |
@@ -88,21 +88,23 @@ description: >-
 
 ### 脚本工具箱（在 Skill 目录下运行，零第三方依赖）
 
-**v3.4 统一总控入口（不带子命令直接运行 `python3 scripts/webnovel.py [项目目录]` 即可打开终端交互菜单）：**
+**v3.5 统一总控入口（不带子命令直接运行 `python3 scripts/webnovel.py [项目目录]` 即可打开终端交互菜单）：**
 - `python3 scripts/webnovel.py [menu] [项目目录] [--list]`：**终端交互式功能选择菜单**（输入 `1`–`9` 直接执行对应工具）
 - `python3 scripts/webnovel.py init "Book Title" --channel ml|fl [--mode original|translate] [--dir 路径 | --bind 已有项目路径]`：一键开书或无损绑定已有项目
 - `python3 scripts/webnovel.py golden3 <项目目录> [--channel ml|fl]`：黄金三章连续转化漏斗审计（0–100 分）
 - `python3 scripts/webnovel.py analyze <项目目录> [--range 1-14] [--window 4]`：1~N 章全量追读心电图 & 子智能体分窗规划器
-- `python3 scripts/webnovel.py context <项目目录> --chapter N`：写/译前自动打包第 N 章上下文任务书（含按章抽取的出场角色卡 + 细纲 + 到期伏笔 + 邻章结尾）
+- `python3 scripts/webnovel.py context <项目目录> --chapter N`：写/译前自动打包第 N 章上下文任务书（含主角与出场角色卡 + 细纲及其英文字数目标 + 到期伏笔 + **连续性手记里的最新状态** + 邻章结尾）
 - `python3 scripts/webnovel.py cards <项目目录> [--min-mentions 3] [--write]`：自动提取漏记活人角色并生成带原话样本的草稿卡
 - `python3 scripts/webnovel.py check <项目目录> [--published N] [--paywall 35] [--strict]`：完稿一键全检
+- `python3 scripts/webnovel.py continuity <项目目录> [--chapter N] [--template]`：核对 `追踪/` 或 `tracking/` 手记：账本算术、谁提前说漏秘密、手记引用的台词是否还在正文；`--chapter N` 出单章证据页
+- `python3 scripts/webnovel.py compare 旧稿.md 新稿.md --out 新文件夹`：新旧稿盲比（两张顺序相反的阅读单）；投票后跑 `python3 scripts/blind_compare.py reveal 文件夹 --votes 1=A 2=B`
 - `python3 scripts/webnovel.py titles <项目目录> [--book-title "Title"]`：英文书名 0–100 打分（42 字符手机截断预览）+ 章节标题检查
 - `python3 scripts/webnovel.py contract <项目目录>`：生成 100 分 Inkstone 签约前置体检单
 - `python3 scripts/webnovel.py dashboard <项目目录>`：生成零依赖本地可视化 `dashboard.html`
 - `python3 scripts/webnovel.py doctor <项目目录>`：目录结构与章节断号/重号健康检查
 
 **单项精细脚本：**
-- `qa_check.py` / `manuscript_analyze.py` / `title_check.py` / `character_cards.py` / `story_graph.py` / `bible_check.py` / `align_check.py` / `voice_check.py` / `format_inkstone.py` / `schedule.py` / `build_exports.py`
+- `qa_check.py` / `manuscript_analyze.py` / `title_check.py` / `character_cards.py` / `story_graph.py` / `bible_check.py` / `align_check.py` / `voice_check.py` / `continuity.py` / `blind_compare.py` / `format_inkstone.py` / `schedule.py` / `build_exports.py`
 
 ## 三、Translate 模式（菜单 `[2]` · 中文网文出海）
 
@@ -126,14 +128,18 @@ description: >-
 **Part 1：纯净英文正文**
 含符合 Title Case 且不剧透的英文标题 + 手机竖屏排版正文，可直接粘贴进 Inkstone。不夹带任何注释。
 
-**Part 2：章节总结 & Story Bible Delta**
+**Part 2：章节总结 & Story Bible Delta**（项目有 `追踪/` 或 `tracking/` 时写进那里的手记，标题带“第N章”或“Ch.N”，下一章的任务书会自动读取；改稿后同步手记里引用的台词和金额）
 - 一句话本章主线梗概
 - 状态增量：时间、地点、资产/数值/伤势、新角色（含 GENDER 代词锁）、新增/回收伏笔（P1–P3）
 - 3–5 处关键改动与术语取舍表（原文 → 译文/写法 → 理由）
 - 每满 10 章或每卷结束：提示并执行**记忆压缩**（10 条 Delta 合成 1 段 Arc Summary，已回收伏笔归档），模板见 [story-bible.md](./references/story-bible.md)
 
 **Part 3：自动审核**
-- 硬指标：词数（对照 1,200–1,800）、AI 味评分 0–100（≤ 25）、**频道感知读者吸引力评分 0–100（日常 ≥ 70 / B 级；黄金三章与付费卡点章 ≥ 85 / A 级）**、章节标题合规度、章末钩子类型与落点（跑 `webnovel.py check` 或 `qa_check.py` + `title_check.py`）
+- 硬错误（必须修）：汉字残留、直译雷区、AI 提示词残留、大段重复、低于字数下限、对账不符、账本算错。跑 `webnovel.py check` 看 `[FAIL]`。字数以本章细纲写的英文词数为准，没写才用全书默认；超出上限只提醒
+- 分数只当线索：AI 味和吸引力分数**不决定能不能发**（实测分不出同一章的旧稿和定稿）。分数偏高偏低时去看脚本标出的具体句子，**不要为了分数改稿**
+- 章末钩子由你判断：标 `unclear` 的结尾必须读最后 3 段，回答“读者会不会点下一章，为什么”，再决定改不改
+- 连续性：跑 `webnovel.py continuity <项目目录> --chapter N`，逐条对照金额、谁知道什么、手记与正文；只报能从两边各引一句原文的矛盾
+- 大改过的章节（或 Refined 档）：跑 `webnovel.py compare` 做盲比。两张阅读单分给两个互不知情的新会话或子智能体，投票前不看 `key.json`；换了顺序仍选同一稿才算数，不然就算没差别
 - `webnovel.py check` 输出里 `[FAIL]` 必须先修，`[REVIEW]` 逐条人工确认（代词冲突里会混入 “Nate gave her the cup” 这类正常句子）
 - 一致性与角色建卡：跑 `bible_check.py`、`story_graph.py` 与 `webnovel.py cards`（发现新常驻配角时加 `--write` 自动在角色文件夹建草稿卡），核查代词冲突、逾期伏笔与连续平淡章；每 10 章跑 `voice_check.py` 与 `webnovel.py dashboard`
 - 发布：`format_inkstone.py` 转纯文本，`schedule.py` 确认存稿 ≥ 7 天
@@ -143,7 +149,7 @@ description: >-
 
 ## 六、专项功能入口（菜单 `[3]`–`[9]`）
 
-- **`[3]` 黄金三章专项打磨 / 体检**：读取 [golden-three-benchmarks.md](./references/golden-three-benchmarks.md)，对照四种常见开篇范式（经验归纳，非平台数据），跑 `webnovel.py golden3 <项目目录>` 核查三次流失悬崖与 Ch.3 加书架门槛钩子。
+- **`[3]` 黄金三章专项打磨 / 体检**：读取 [golden-three-benchmarks.md](./references/golden-three-benchmarks.md)，对照四种常见开篇范式（经验归纳，非平台数据），跑 `webnovel.py golden3 <项目目录>` 出清单，再亲自读三章给出判断；满分只代表清单齐，不代表好看。
 - **`[4]` 1~N 章阶段全量连读诊断 & 接下来怎么写（子智能体 Map-Reduce 必走流程）**：读取 [manuscript-analysis.md](./references/manuscript-analysis.md)：
   1. 先跑 `python3 scripts/webnovel.py analyze <项目目录> [--range 1-N]` 获取追读心电图、弃书高危章与自动切好的 `Window 1..K`；
   2. 按窗口**并行调用只读 `research` 子智能体**逐章精读完整原文（严禁主智能体跳读糊弄，也严禁修改原稿）。**子智能体默认指定轻量快速模型**（如 `Model: "flash"`，30+ 章批量精读可用 `flash_lite`；其他平台对应 `haiku` / `mini` 等轻量档，不继承昂贵主模型，除非用户明确指定），只负责按固定模板提取每窗高光点、劝退尿点、读者饥渴点与人物鲜活度；

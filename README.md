@@ -120,6 +120,7 @@ python3 scripts/webnovel.py dashboard ~/Desktop/my-system-novel
 <td width="50%" valign="top">
 
 #### 🔍 质检
+- **新旧稿盲比**（`webnovel.py compare`）：同一章两稿匿名、换序各读一次，换了顺序仍被选中才算更好
 - **AI 味评分** + **频道感知读者吸引力评分**（各 0–100）+ **MATTR 词汇丰富度**
 - **书名 & 章节标题审计**：0–100 书名打分（含 42 字符手机截断预览）+ 章节标题防剧透 / 去 AI 套话 / Title Case
 - **整卷体检 & 可视化看板**：分数趋势、字数波动、钩子轮换、独立 `dashboard.html`
@@ -133,6 +134,7 @@ python3 scripts/webnovel.py dashboard ~/Desktop/my-system-novel
 #### 📚 防吃书
 - **自动建角色卡 & 按章抽卡**（`webnovel.py cards`）：凭对话/称谓/动作实锤发现未建卡配角，自动合并别名、推断性别、摘录原话生成草稿卡；写新章时按细纲自动抽取当章角色卡注入上下文
 - **Story Bible & 伏笔图谱**（`story_graph.py`）：追踪逾期/临期伏笔、连续 3 章平淡预警、角色掉线與诈尸
+- **连续性核对**（`webnovel.py continuity`）：写下一章前自动带上你手记里的最新状态；核对账本算术、谁提前说漏秘密、手记引用的台词还在不在正文
 - **完稿闭环**：正文 → 章节总结 → 6 视角审核 → GO / 改 / 重写
 
 </td>
@@ -160,7 +162,7 @@ flowchart LR
     B --> C{翻译模式?}
     C -- 是 --> D[🔢 align_check<br>数字术语对账]
     C -- 否 --> E
-    D --> E[🔍 webnovel check<br>AI≤25 / 吸引力≥70<br>标题 / 设定 / 伏笔债]
+    D --> E[🔍 webnovel check<br>硬错误 / 设定 / 伏笔<br>手记 / 结尾人工判断]
     E --> F[📝 回写 Delta]
     F --> G[📄 format_inkstone]
     G --> H[🚀 发布 & dashboard]
@@ -170,7 +172,7 @@ flowchart LR
 | :--- | :--- |
 | 🗓️ 每天发布前 | 跑 `schedule.py`，存稿保持 **7 天以上** |
 | 🔟 每 10 章 | 整卷 `qa_check.py chapters/` + `voice_check.py`；让 AI 做一次记忆压缩 |
-| ⭐ 前 3 章 / 付费卡点章 | 用 `Refined` 档，吸引力要到 **85 分（A 级）** |
+| ⭐ 前 3 章 / 付费卡点章 | 用 `Refined` 档，改完用 `webnovel.py compare` 做新旧稿盲比 |
 
 ---
 
@@ -209,6 +211,8 @@ flowchart LR
 | `story_graph.py` | 伏笔逾期/临期追踪、连续平淡章冷却、常驻角色掉线 | 每章 / 每卷 |
 | `align_check.py` | 中英对账 | 翻译模式每章 |
 | `bible_check.py` | Story Bible 一致性（支持单文件或 `设定/` 目录 + 诈尸检测） | 每章回写 Delta 前 |
+| `continuity.py` | 手记、账本、谁知道什么的核对，单章证据页 | 每章写完 |
+| `blind_compare.py` | 新旧稿盲比 | 大改之后 |
 | `voice_check.py` | 角色声线对比（支持第一人称 `--narrator` 与称谓） | 每 10 章 |
 | `format_inkstone.py` | 转 Inkstone 纯文本（支持 `--keep-italic`） | 发布前 |
 | `schedule.py` | 日更、存稿、签约节点 | 每天 |
@@ -287,14 +291,14 @@ Sentences: 19  mean 10.3  stdev 5.23 (<4.5 = too uniform)
 Dialogue ratio: 18%  |  -ly adverbs/1k: 0.0
 Reader appeal: 93/100 [A]  opening 20  ending 25  payoff 20  dialogue 8  mobile 20
     * Dialogue: 18% of words; 25-60% keeps mobile readers scrolling
-RESULT: NEEDS WORK
+RESULT: NEEDS WORK          # 只因为样章太短；分数不影响结果
 ```
 
 全部检查项：
 
 | 类别 | 检查项 |
 | :--- | :--- |
-| 🔴 硬性错误（直接不合格） | 汉字 / 全角残留、直译雷区（integral、copy dungeon 等）、AI 提示词残留（"Certainly! Here is the next chapter"） |
+| 🔴 硬性错误（直接不合格） | 汉字 / 全角残留、直译雷区（integral、copy dungeon 等）、AI 提示词残留（"Certainly! Here is the next chapter"）、大段重复、低于字数下限 |
 | 🤖 AI 句式 | not just…but、wasn't…it was、not because…but because、Not X. Not Y. Just Z.、自问自答（The worst part? He knew.）、镜像对称句、强行三连、自夸洞察（That's the real unlock）、句尾 -ing 从句 |
 | 👁️ 视角与信息密度 | 情绪贴标签（a mix of anger and…、a flicker of doubt）、Then / Meanwhile 等连接词开头过密 |
 | 🤖 AI 用词 | delve、tapestry、quietly、jaw worked 等高频词；Elara、Lyra、Voss 等 AI 爱用的名字 |
@@ -330,6 +334,33 @@ python3 scripts/bible_check.py story-bible.md chapters/
 - 正文里出现 3 次以上、但 Story Bible 没记的名字
 - 和 GENDER LOCK 锁定性别不一致的代词（初筛，需要人工确认）
 - Story Bible 里有、但这几章没出场的角色
+
+</details>
+
+<details>
+<summary><b>🧾 continuity.py</b>：手记、账本、谁知道什么</summary>
+
+```bash
+python3 scripts/webnovel.py continuity 书的文件夹               # 全书核对
+python3 scripts/webnovel.py continuity 书的文件夹 --chapter 18  # 单章证据页：正文里的金额 + 相关手记
+python3 scripts/webnovel.py continuity 书的文件夹 --template    # 打印账本表和知情表，贴进手记就能自动核对
+```
+
+- 读 `追踪/` 或 `tracking/` 里的 `.md`，标题写“第18章”或“Ch.18”即可；只读，不改你的书
+- 账本算错判不合格；说漏秘密、手记引用的台词不在正文、哪章没写手记、状态卡过期，都列出来让你确认
+
+</details>
+
+<details>
+<summary><b>⚖️ blind_compare.py</b>：新旧稿盲比</summary>
+
+```bash
+python3 scripts/webnovel.py compare 旧稿.md 新稿.md --out compare_ch5
+# 把 read_1.md 和 read_2.md 分给两位读者或两个新开的 AI 会话，都答完再揭晓
+python3 scripts/blind_compare.py reveal compare_ch5 --votes 1=A 2=B
+```
+
+两张单子内容相同、顺序相反。只有换了顺序仍选同一稿才算赢；票数少于 6 票只当参考。
 
 </details>
 
@@ -406,9 +437,9 @@ python3 -m unittest discover tests
 
 | 分数 | 判定 | 怎么办 |
 | :--- | :--- | :--- |
-| ≤ 25 | 🟢 PASS | 可以发 |
-| 26–35 | 🟡 EDIT | 局部精修 |
-| > 35 | 🔴 REWRITE | 整章重构，事实不变 |
+| ≤ 25 | 🟢 PASS | 没有明显信号（不等于好看） |
+| 26–35 | 🟡 EDIT | 看标出的句子，确实别扭再改 |
+| > 35 | 🔴 REWRITE | 信号很多，通读一遍再决定 |
 
 </td>
 <td width="60%" valign="top">
@@ -423,11 +454,14 @@ python3 -m unittest discover tests
 | 对白占比 | 15 | 对白占 25%–60% |
 | 手机可读性 | 20 | 段落短，没有文字墙 |
 
-**A** ≥ 85（前 3 章 / 付费卡点章）· **B** ≥ 70（日常合格线）· **C** ≥ 55 · **D** < 55
+**A** ≥ 85 · **B** ≥ 70 · **C** ≥ 55 · **D** < 55
 
 </td>
 </tr>
 </table>
+
+> [!IMPORTANT]
+> **分数只是线索，不决定能不能发。** 拿一本 19 章的真实连载试过：16 份旧稿和对应定稿比，AI 味分数一半升一半降，分不出改稿前后。脚本只对硬错误判不合格；好不好看，靠自己读、盲比和 Inkstone 后台的真实数据。
 
 > [!NOTE]
 > 两个分数都由脚本按规则估算，用来快速发现问题。最终判断以 6 视角审核为准。
@@ -456,6 +490,8 @@ webnovel-en-translate/
 │   ├── story_graph.py          # 伏笔逾期追踪 + 爽点冷却矩阵 + 角色掉线检测
 │   ├── bible_check.py          # Story Bible 一致性（支持单文件与 设定/ 目录）
 │   ├── align_check.py          # 中英对账（数字 / 术语 / 漏译）
+│   ├── continuity.py           # 手记 / 账本 / 谁知道什么
+│   ├── blind_compare.py        # 新旧稿盲比
 │   ├── voice_check.py          # 角色声线对比（支持第一人称 --narrator）
 │   ├── format_inkstone.py      # 转 Inkstone 纯文本（支持 --keep-italic）
 │   ├── schedule.py             # 日更、存稿与签约节点
@@ -466,7 +502,8 @@ webnovel-en-translate/
 │   ├── test_qa_check.py        # 质检脚本测试
 │   ├── test_tools.py           # 工具箱测试
 │   ├── test_v3.py              # 总控 CLI、伏笔、标题等回归测试
-│   └── test_v34.py             # v3.4 误报 / 漏报回归测试
+│   ├── test_v34.py             # v3.4 误报 / 漏报回归测试
+│   └── test_v35.py             # v3.5 真实连载里发现的问题
 └── references/                 # AI 按需读取，不会一次全读
     ├── channels.md             # 男频 / 女频规则包
     ├── de-ai-rules.md          # 去 AI 味规则（含 2026 新特征）、评分标尺
@@ -527,6 +564,7 @@ webnovel-en-translate/
 
 | 版本 | 内容 |
 | :--- | :--- |
+| **v3.5** <sub>2026-12</sub> | **按真实连载校准**：任务书自动带上连续性手记、主角卡和细纲字数；新增 `continuity`（账本、知情、手记与正文核对）和 `compare`（新旧稿盲比）；分数降为线索，不再决定合格；修正段落间没空行时误判和导出粘连、安静的章末钩子被判“无钩子”、超字数判不合格、术语表允许的 Host 被拦、7 列伏笔表读错列 |
 | **v3.4** <sub>2026-12</sub> | **误报 / 漏报大修**：`check` 会列出每条不合格原因，包括翻译对账、代词锁反了、章节重复；新增章内和跨章重复检测，重复文字不再拿高分；翻译任务书自带本章中文原文和中英术语；对账认得 twenty-five、五千、百分之三十、三千五等写法；修正 “Certainly!”“the host”“integral to” 误判、章末钩子过宽、伏笔 “not resolved” 被当成已回收；分清单章 1,200 词下限和 MGS 每日 1,500 词；黄金三章文档标明哪些有来源、哪些是经验 |
 | **v3.3** <sub>2026-12</sub> | **交互式功能选择菜单 + 子智能体轻量模型路由**：激活 Skill 未指定任务时自动检测当前书目进度并展示 1–9 号分组功能菜单（回复数字即可点选，一句话明确任务则直达不啰嗦）；`python3 scripts/webnovel.py [目录]` 默认启动终端 1–9 号交互式选择菜单（支持 `--list` 与 `--choice N`）；Map-Reduce 分窗精读子智能体默认路由至轻量低成本模型（`flash` / `flash_lite`），强模型留给主智能体做全局诊断与后续剧情推演 |
 | **v3.2** <sub>2026-12</sub> | **榜单实证黄金三章 & 阶段全量连读推演引擎**：新增 `golden-three-benchmarks.md`（拆解 Webnovel Power Ranking / Golden Ticket / 新人潜力榜 / 女频畅销榜四大开篇范式与三次流失悬崖）；新增 `manuscript_analyze.py` 与 `manuscript-analysis.md`（`webnovel.py golden3` 0–100 加书架连续漏斗审计 + `webnovel.py analyze --range 1-N` 全量追读心电图、弃书高危章定位、Map-Reduce 子智能体分窗连读调度与后续 3–5 章高留存剧情推演规程） |

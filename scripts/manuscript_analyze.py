@@ -123,6 +123,9 @@ def audit_golden_three(ch_triples, channel="ML"):
     # 3. Cross-Chapter Hook Handoffs Ch.1->2 & Ch.2->3 (20 pts)
     hooks = [q1["hook_type"], q2["hook_type"], q3["hook_type"]]
     h_score = 0
+    unread = [f for f, q in ((f1, q1), (f2, q2), (f3, q3)) if q["hook_type"] == "unclear"]
+    if unread:
+        notes.append(f"Read these endings yourself, a script cannot tell if they hook: {', '.join(unread)}")
     if q1["hook_type"] != "none":
         h_score += 5
     else:
@@ -141,9 +144,9 @@ def audit_golden_three(ch_triples, channel="ML"):
         else:
             notes.append(f"{dst_f} opening feels disconnected from previous chapter's cliffhanger")
 
-    if len(set(h for h in hooks if h != "none")) >= 2:
+    if len(set(h for h in hooks if h not in ("none", "unclear"))) >= 2:
         h_score += 4
-    elif hooks[0] == hooks[1] == hooks[2]:
+    elif hooks[0] == hooks[1] == hooks[2] and hooks[0] not in ("none", "unclear"):
         notes.append(f"All 3 opening chapters end on the same hook type ('{hooks[0]}'); vary cliffhanger types")
     pts["handoff_continuity"] = min(20, h_score)
 
@@ -160,7 +163,7 @@ def audit_golden_three(ch_triples, channel="ML"):
     if avg_ai <= 25:
         p_score += 5
     else:
-        notes.append(f"Ch.1-3 average AI-tell score is {avg_ai:.0f}/100 (must be <= 25 for Vetting/Contract)")
+        notes.append(f"Ch.1-3 average AI-tell score is {avg_ai:.0f}/100 (over 25: look at the flagged lines)")
     if avg_dlg >= 0.18:
         p_score += 4
     else:
@@ -194,7 +197,7 @@ def audit_golden_three(ch_triples, channel="ML"):
         notes.insert(0, f"REPETITION: {f} repeats its own text word for word")
     if dups or pasted:
         total = min(total, 40)
-    verdict = "REPEATED TEXT (Rewrite First)" if dups or pasted else "GOLDEN (All Structure Checks Strong)" if total >= 85 else ("SOLID (Polish Gaps)" if total >= 70 else "HIGH DROP-OFF RISK")
+    verdict = "REPEATED TEXT (Rewrite First)" if dups or pasted else "CHECKLIST STRONG" if total >= 85 else ("CHECKLIST GAPS" if total >= 70 else "CHECKLIST WEAK")
     return {
         "available": True,
         "channel": channel,
@@ -255,6 +258,7 @@ def partition_windows(ch_records, window_size=4):
 
 def analyze_project(proj, range_spec=None, window_size=4):
     """Run full binge-read telemetry + subagent windowing + next-chapters prescription data."""
+    import webnovel  # noqa: E402  (webnovel does not import this module, so there is no cycle)
     ch_dir = proj["chapters"]
     all_files = bible_check.chapter_files(ch_dir) if (ch_dir and ch_dir.exists()) else []
     bounds = parse_range(range_spec) if range_spec else None
@@ -269,7 +273,7 @@ def analyze_project(proj, range_spec=None, window_size=4):
         if bounds and not (bounds[0] <= cnum <= bounds[1]):
             continue
         txt = f.read_text(encoding="utf-8")
-        qr = qa_check.check(txt, exact, banned, proj["words_per_chapter"], proj["channel"])
+        qr = qa_check.check(txt, exact, banned, webnovel.chapter_range(proj, cnum), proj["channel"], qa_check.host_allowed(proj["glossary"]))
         selected.append((cnum, f, txt, qr))
 
     g3_candidates = [x for x in selected if x[0] in (1, 2, 3)]
@@ -278,14 +282,13 @@ def analyze_project(proj, range_spec=None, window_size=4):
     dup_of = {d["file"]: d for d in qa_check.duplicate_chapters([(f.name, t) for _, f, t, _ in selected])}
     ch_records = []
     drop_risks = []
-    lo_w, hi_w = proj["words_per_chapter"]
     for cnum, f, txt, qr in selected:
         risks = []
         if f.name in dup_of:
             risks.append(f"duplicate_of({dup_of[f.name]['same_as']})")
         if qr["repeated_share"] >= qa_check.REPEAT_FAIL:
             risks.append(f"repeated_text({qr['repeated_share']:.0%})")
-        if qr["word_count"] < lo_w:
+        if qr["word_count_status"] == "SHORT":
             risks.append(f"short({qr['word_count']}w)")
         if qr["hook_type"] == "none":
             risks.append("no_end_hook")
@@ -295,8 +298,8 @@ def analyze_project(proj, range_spec=None, window_size=4):
             risks.append(f"low_payoff({qr['appeal']['payoff_per_1k']}/1k)")
         if qr["dialogue_ratio"] < 0.18:
             risks.append(f"low_dialogue({qr['dialogue_ratio']:.0%})")
-        if qr["word_count"] > max(hi_w + 350, 2200):
-            risks.append(f"bloated({qr['word_count']}w)")
+        if qr["word_count"] > max(qr["word_target"][1] * 1.2, 2200):
+            risks.append(f"long({qr['word_count']}w)")
         if qr["ai_score"] > 25:
             risks.append(f"ai_tells({qr['ai_score']})")
 
@@ -312,13 +315,14 @@ def analyze_project(proj, range_spec=None, window_size=4):
             "dialogue_ratio": qr["dialogue_ratio"],
             "hook_type": qr["hook_type"],
             "risks": risks,
+            "ending": "\n".join(qa_check.split_paragraphs(txt)[-3:])[-500:],
         }
         ch_records.append(rec)
         if len(risks) >= 2 or f.name in dup_of or qr["repeated_share"] >= qa_check.REPEAT_FAIL or "flat_summary_ending" in risks or qr["appeal"]["score"] < 70:
             drop_risks.append({"chapter": cnum, "file": f.name, "appeal": qr["appeal"]["score"], "risks": risks})
 
     btxt = bible_check.load_bible_text(proj["bible"]) if (proj["bible"] and proj["bible"].exists()) else ""
-    otxts = story_graph.load_texts(proj["outline"])
+    otxts = webnovel.thread_texts(proj)
     sg = story_graph.analyze(btxt, [(f.name, t) for _, f, t, _ in selected], otxts, proj["channel"]) if selected else {}
 
     # Terminal momentum & Next-Arc guidance (for Ch. N+1 .. N+3)
@@ -391,7 +395,7 @@ def render_markdown_report(r) -> str:
         for n in g3["notes"]:
             lines.append(f"  - ⚠️ {n}")
         if not g3["notes"]:
-            lines.append("  - ✅ All 5 Golden Three conversion gates passed cleanly.")
+            lines.append("  - ✅ All 5 checklist items passed. This is a structure check, not reader data.")
     else:
         lines.append(f"- {g3['notes'][0]}")
 
@@ -407,6 +411,14 @@ def render_markdown_report(r) -> str:
             f"| {c['num']} | {c['file'][:34]} | {c['words']} | {c['ai_score']} | "
             f"{c['appeal']} ({c['grade']}) | {c['payoff_per_1k']} | {c['dialogue_ratio']:.0%} | `{c['hook_type']}` | {rf} |"
         )
+
+    lines.append("\nScores and flags point at places to read. They are not reader data and do not predict retention.")
+    unread = [c for c in r["chapters"] if c["hook_type"] in ("unclear", "none")]
+    if unread:
+        lines.append("\n**Endings to read yourself** (no obvious hook word; decide whether each one makes you open the next chapter):")
+        for c in unread:
+            quoted = c["ending"].replace("\n", "\n> ")
+            lines.append(f"\nCh.{c['num']}\n> {quoted}")
 
     lines.append("\n## 3. Drop-Off Risk Zones & Pacing Alerts")
     if r["drop_off_risks"]:
@@ -489,7 +501,7 @@ def main():
         print(f"Chapters: {', '.join(r['chapters'])} ({r['total_words_ch1_3']:,} words)")
         print(f"Score:    {r['score']}/100 [{r['verdict']}]  |  Hooks: {' -> '.join(r['hooks'])}")
         print("Parts:    " + ", ".join(f"{k} {v}/20" for k, v in r["parts"].items()))
-        for n in r["notes"] or ["All 5 Golden Three conversion gates passed!"]:
+        for n in r["notes"] or ["All 5 checklist items passed. This is a structure check, not reader data."]:
             print(f"  * {n}")
         return 0
 

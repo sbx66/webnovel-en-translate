@@ -49,18 +49,45 @@ def parse_chapter_Nums(cell: str):
     return [int(x) for x in re.findall(r"\d+", cell)]
 
 
+HEADER_COLS = [
+    ("target", r"payoff|target|回收|几章收|计划收"),
+    ("planted", r"planted|埋"),
+    ("status", r"status|状态"),
+    ("prio", r"priority|优先|重要"),
+    ("setup", r"setup|hook|伏笔|内容|问题"),
+]
+
+
+def header_map(cells):
+    """Column positions from a table header, or None when the first cell is not an ID column."""
+    if cells[0].lower() not in ("id", "编号", "#"):
+        return None
+    cols = {}
+    for i, c in enumerate(cells[1:], 1):
+        for key, pat in HEADER_COLS:
+            if key not in cols and re.search(pat, c, re.I):
+                cols[key] = i
+                break
+    return cols if "setup" in cols else None
+
+
 def parse_foreshadowing(texts):
-    """Parse markdown foreshadowing tables across English Story Bibles and Chinese Volume Outlines."""
+    """Parse foreshadowing tables from Story Bibles, volume outlines and tracking files.
+
+    The first table that lists an ID describes it; a later table (e.g. 追踪/伏笔.md) can still mark it resolved.
+    """
     items = []
-    seen_ids = set()
+    seen_ids = {}
     for text in texts:
         section = ""
         in_archive = False
+        cols = None
         for line in text.splitlines():
             s = line.strip()
             if s.startswith("#"):
                 section = s.lower()
                 in_archive = ("archive" in section or "归档" in section)
+                cols = None
                 continue
             if not s.startswith("|") or set(s) <= set("|:- "):
                 continue
@@ -70,15 +97,26 @@ def parse_foreshadowing(texts):
             if len(cells) < 4:
                 continue
             if cells[0].lower() in ("id", "编号", "#") or "伏笔" in cells[0]:
+                cols = header_map(cells)
                 continue
             fid = re.sub(r"[`*]", "", cells[0]).strip()
-            if not fid or fid in seen_ids:
+            if not fid:
                 continue
-            seen_ids.add(fid)
+            if fid in seen_ids:
+                known = seen_ids[fid]
+                stat = cells[cols["status"]] if cols and cols.get("status", 99) < len(cells) else ""
+                if not known["resolved"] and (in_archive or is_resolved(stat)):
+                    known.update(resolved=True, status="resolved")
+                continue
 
             # Support 6-col English: ID | Priority | Setup | Planted | Payoff target | Status
             # and 4-col Chinese:     编号 | 伏笔 | 埋在第几章 | 预计第几章收
-            if len(cells) >= 6:
+            if cols:
+                def at(key, default=""):
+                    i = cols.get(key)
+                    return cells[i] if i is not None and i < len(cells) else default
+                prio, setup, planted_raw, target_raw, status_raw = at("prio", "P2"), at("setup"), at("planted"), at("target"), at("status")
+            elif len(cells) >= 6:
                 prio, setup, planted_raw, target_raw, status_raw = cells[1], cells[2], cells[3], cells[4], cells[5]
             elif len(cells) == 5:
                 prio, setup, planted_raw, target_raw, status_raw = "P2", cells[1], cells[2], cells[3], cells[4]
@@ -100,6 +138,7 @@ def parse_foreshadowing(texts):
                 "resolved": resolved,
                 "status": "resolved" if resolved else (status_raw or "open"),
             })
+            seen_ids[fid] = items[-1]
     return items
 
 
