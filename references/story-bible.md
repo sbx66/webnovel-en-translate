@@ -53,8 +53,8 @@
 
 | Chapter | Account | Change | Balance | Source |
 | :--- | :--- | ---: | ---: | :--- |
-| Ch.1 | Cash | +11.38 | 11.38 | 开局 |
-| Ch.1 | Cash | -11.38 | 0.00 | 小费给 Ivy |
+| Ch.1 | Cash | +12.50 | 12.50 | 开局 |
+| Ch.1 | Cash | -12.50 | 0.00 | 小费给 Ivy |
 
 | Secret | Keywords | Who knows (since) |
 | :--- | :--- | :--- |

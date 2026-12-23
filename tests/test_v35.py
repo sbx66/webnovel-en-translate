@@ -29,23 +29,23 @@ NOTES = """# 连续性手记
 - 第1章：周四，雨。
 
 ## 钱
-- 银行约 $94,780
+- 银行约 $71,300
 
 ## 谁知道什么
 - Marcus：不知道系统
 
 ## 第2章
 - F007 行车记录仪装好
-- Ivy 说「You said you owed me. I need a rider.」
+- Ivy 说「You promised me a favor. I need a driver.」
 
 ## 2026-12-22 第5章
-- 只剩 $12，结尾：「So why is it never the number I get?」
+- 只剩 $12，结尾：「So where is the other half of it?」
 
 ## 连读回改
 - 第3章删掉一句
 
 ## 第6章
-- $33,000 到账。台词「This line was cut from the text.」
+- $48,000 到账。台词「This line was cut from the text.」
 
 ## 第7章
 - 未来的事
@@ -56,8 +56,8 @@ def book(d, config=None):
     root = Path(d)
     for n in ("正文", "设定/角色", "大纲", "追踪"):
         (root / n).mkdir(parents=True)
-    (root / "设定/角色/Nate Kowalski.md").write_text("姓名：Nate Kowalski\n性别：男\n角色定位：主角，第一人称叙述者\n", encoding="utf-8")
-    (root / "设定/角色/Ivy Lam.md").write_text("姓名：Ivy Lam\n性别：女\n角色定位：女主角\n", encoding="utf-8")
+    (root / "设定/角色/Nate Ruiz.md").write_text("姓名：Nate Ruiz\n性别：男\n角色定位：主角，第一人称叙述者\n", encoding="utf-8")
+    (root / "设定/角色/Ivy Chen.md").write_text("姓名：Ivy Chen\n性别：女\n角色定位：女主角\n", encoding="utf-8")
     (root / "设定/术语表.md").write_text("| 中文 | 正文写法 | 说明 |\n|---|---|---|\n| 宿主 | Host（大写，仅弹窗用） | 叙述不说 host |\n", encoding="utf-8")
     (root / "大纲/细纲_第001章.md").write_text("## 细纲（第 1 章）\n- 字数目标：8000 字\n", encoding="utf-8")
     (root / "大纲/细纲_第007章.md").write_text("## 细纲（第 7 章）\n- 字数目标：1,500–1,900 英文词\n- F007\n", encoding="utf-8")
@@ -129,13 +129,13 @@ class Notes(unittest.TestCase):
             root = book(d)
             (root / "正文/第006章_X.md").write_text("# Six\n\n" + story(6, 300), encoding="utf-8")
             pack = webnovel.build_context_pack(webnovel.resolve_project(root), 7)
-        for want in ("1500–1900", "Point of view: `Nate`", "### Nate Kowalski", "只剩 $12", "$33,000 到账", "连读回改",
-                     "$94,780", "不知道系统", "F007 行车记录仪", "Skipped 上下文.md"):
+        for want in ("1500–1900", "Point of view: `Nate`", "### Nate Ruiz", "只剩 $12", "$48,000 到账", "连读回改",
+                     "$71,300", "不知道系统", "F007 行车记录仪", "Skipped 上下文.md"):
             self.assertIn(want, pack)
         self.assertNotIn("未来的事", pack)
         self.assertNotIn("$999,999", pack)
-        self.assertLess(pack.index("$33,000 到账"), pack.index("只剩 $12"))
-        self.assertLess(pack.index("只剩 $12"), pack.index("$94,780"))
+        self.assertLess(pack.index("$48,000 到账"), pack.index("只剩 $12"))
+        self.assertLess(pack.index("只剩 $12"), pack.index("$71,300"))
 
     def test_budget_names_what_it_leaves_out(self):
         with tempfile.TemporaryDirectory() as d:
@@ -143,7 +143,7 @@ class Notes(unittest.TestCase):
         self.assertIn("Left out to save space", text)
 
     def test_quotes_survive_dialogue_tags_and_cuts_are_reported(self):
-        chapters = [(2, '"You said you owed me," I said. "I need a rider."'), (5, '"So why," Rafiq said, "is it never the number I get?"'),
+        chapters = [(2, '"You promised me a favor," I said. "I need a driver."'), (5, '"So where," Omar said, "is the other half of it?"'),
                     (6, "Nothing here.")]
         with tempfile.TemporaryDirectory() as d:
             c = continuity.check(webnovel.resolve_project(book(d)), chapters)
@@ -187,9 +187,9 @@ class LedgerAndKnowledge(unittest.TestCase):
     def test_evidence_sheet(self):
         with tempfile.TemporaryDirectory() as d:
             root = book(d)
-            (root / "正文/第006章_X.md").write_text("# Six\n\nThe screen said $33,000. I sat down.\n", encoding="utf-8")
+            (root / "正文/第006章_X.md").write_text("# Six\n\nThe screen said $48,000. I sat down.\n", encoding="utf-8")
             out = cli("continuity", root, "--chapter", 6).stdout
-        for want in ("The screen said $33,000.", "只剩 $12", "This line was cut"):
+        for want in ("The screen said $48,000.", "只剩 $12", "This line was cut"):
             self.assertIn(want, out)
 
 

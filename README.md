@@ -135,12 +135,15 @@ python3 scripts/webnovel.py dashboard ~/Desktop/my-system-novel
 - **自动建角色卡 & 按章抽卡**（`webnovel.py cards`）：凭对话/称谓/动作实锤发现未建卡配角，自动合并别名、推断性别、摘录原话生成草稿卡；写新章时按细纲自动抽取当章角色卡注入上下文
 - **Story Bible & 伏笔图谱**（`story_graph.py`）：追踪逾期/临期伏笔、连续 3 章平淡预警、角色掉线與诈尸
 - **连续性核对**（`webnovel.py continuity`）：写下一章前自动带上你手记里的最新状态；核对账本算术、谁提前说漏秘密、手记引用的台词还在不在正文
+- **改稿影响检查**（`webnovel.py impact`）：改完旧章，列出哪些手记、细纲和章节还在用旧的金额、时间、人名、台词
+- **弹窗自动记账**（`webnovel.py payouts`）：从系统弹窗读出每笔花销 × 倍率 = 到账，算错的、没到账的直接指出来
 - **完稿闭环**：正文 → 章节总结 → 6 视角审核 → GO / 改 / 重写
 
 </td>
 <td width="50%" valign="top">
 
 #### 📈 签约与运营
+- **数据分析**（`webnovel.py data`）：把后台截图或表格给 AI，用大白话告诉你读者在哪一章走掉、最近是涨是跌、换封面书名有没有用
 - **黄金三章漏斗**（`webnovel.py golden3`）：按四种常见开篇范式检查前三章的抓力、钩子接力和收藏点（经验规则，不是平台数据）
 - **1~N 章子智能体连读总诊 & 后续推演**（`webnovel.py analyze`）：追读心电图 + 并行子智能体精读 + 接下来 3–5 章高留存走法处方
 - 第 3 章、4,000 词、20,000 词节点自动做 **100 分 Inkstone 签约评估**
@@ -202,7 +205,7 @@ flowchart LR
 
 | 脚本 | 用途 | 什么时候用 |
 | :--- | :--- | :--- |
-| **`webnovel.py`** | **统一总控 CLI & 1–9 号交互菜单（`menu / init / doctor / check / golden3 / analyze / cards / titles / context / dashboard / contract`）** | **日常首选入口** |
+| **`webnovel.py`** | **统一总控 CLI & 1–9 号交互菜单（`menu / init / doctor / check / golden3 / analyze / cards / titles / context / dashboard / contract / continuity / payouts / impact / data / compare`）** | **日常首选入口** |
 | `manuscript_analyze.py` | **黄金三章连续转化漏斗（0–100）+ 1~N 章追读心电图 & 子智能体分窗器** | **前三章打磨 / 阶段复盘卡文** |
 | `init_book.py` | 一键开书或 `--bind` 无损绑定已有项目 | 开新书 / 接入旧书 |
 | `qa_check.py` | 质检 + 双评分 + MATTR + 整卷体检 | 每章写完 |
@@ -212,6 +215,9 @@ flowchart LR
 | `align_check.py` | 中英对账 | 翻译模式每章 |
 | `bible_check.py` | Story Bible 一致性（支持单文件或 `设定/` 目录 + 诈尸检测） | 每章回写 Delta 前 |
 | `continuity.py` | 手记、账本、谁知道什么的核对，单章证据页 | 每章写完 |
+| `payouts.py` | 从系统弹窗自动记账，核对倍率和到账 | 系统 / 返现文每章 |
+| `revision_impact.py` | 改完旧章，找出还在用旧说法的地方 | 每次改旧章 |
+| `reader_data.py` | 后台数据分析：哪一章掉读者、周对周涨跌、改动前后 | 上线满 2 周后，每周一次 |
 | `blind_compare.py` | 新旧稿盲比 | 大改之后 |
 | `voice_check.py` | 角色声线对比（支持第一人称 `--narrator` 与称谓） | 每 10 章 |
 | `format_inkstone.py` | 转 Inkstone 纯文本（支持 `--keep-italic`） | 发布前 |
@@ -348,6 +354,65 @@ python3 scripts/webnovel.py continuity 书的文件夹 --template    # 打印账
 
 - 读 `追踪/` 或 `tracking/` 里的 `.md`，标题写“第18章”或“Ch.18”即可；只读，不改你的书
 - 账本算错判不合格；说漏秘密、手记引用的台词不在正文、哪章没写手记、状态卡过期，都列出来让你确认
+
+</details>
+
+<details>
+<summary><b>💰 payouts.py</b>：弹窗自动记账</summary>
+
+```bash
+python3 scripts/webnovel.py payouts 书的文件夹
+```
+
+认得这样的弹窗，不用手工填表：
+
+```text
+[Tip: $20.00. Source: own money.]
+[Tier: Silver (1,000x). Pending: $20,000.00.]
+[Funds delivered.]
+```
+
+- 花销 × 倍率和弹窗金额对不上：判不合格
+- 过了 3 章还没到账、待到账金额变了但正文没解释、同一种弹窗有几种写法：列出来让你确认
+- 只管系统的钱；房租、吃饭这类花销弹窗里没有，还是记在手记里
+
+</details>
+
+<details>
+<summary><b>🔁 revision_impact.py</b>：改稿影响检查</summary>
+
+```bash
+python3 scripts/webnovel.py impact 书的文件夹 --chapter 18                    # 自动找最近的备份来比
+python3 scripts/webnovel.py impact 书的文件夹 --chapter 18 --old 旧稿.md      # 指定旧稿
+python3 scripts/webnovel.py impact 书的文件夹 --old 正文/_旧版/整本备份/       # 整本一起比
+```
+
+- 改之前先把旧稿放进 `正文/_旧版/`（也认 `_old/`、`_backup/`、`backups/`），没有旧稿就没法比
+- 手记里的 `15:05` 和正文的 `3:05 PM`、`$40` 和 `forty dollars` 会当成同一个
+- 列出来的都是“去看一眼”，不是错误；只读，不会替你改
+
+</details>
+
+<details>
+<summary><b>📉 reader_data.py</b>：后台数据分析</summary>
+
+```bash
+python3 scripts/webnovel.py data 书的文件夹                      # 读 数据/ 里的表
+python3 scripts/webnovel.py data 书的文件夹 --since 2026-03-08   # 换封面、改书名前后对比
+python3 scripts/webnovel.py data 书的文件夹 --template           # 打印两张空表
+```
+
+下面是虚构的数字：
+
+```text
+一句话：先看第 7 章：读完它的人只有 78% 点开第 8 章，附近几章一般是 94%，多走了大约 326 人。
+```
+
+- 最省事的用法：把后台截图发给 AI，让它抄成表放进 `数据/`；中英文表头都认，没认出的列会告诉你
+- 只和自己比：一章和前后几章比，一周和前一周比。Inkstone 没有公开合格线，所以不给“达标 / 不达标”
+- 不乱下结论：读者不到 100 人不判断；最新几章读者还没追到，不算；付费墙掉人单独看（在 `book_config.json` 里写 `"paywall": 41`，或加 `--paywall 41`）
+- 只告诉你去看哪一章，不告诉你为什么；改之前先读那一章和评论
+- “至少 100 次阅读才可靠”参考 [Episode 官方说明](https://pocketgems-support.helpshift.com/hc/en/10-episode-writer-s-portal/faq/182-episode-explained-reader-retention)（另一个连载平台），其余判断规则是经验，不是 Webnovel 官方规则
 
 </details>
 
@@ -491,6 +556,9 @@ webnovel-en-translate/
 │   ├── bible_check.py          # Story Bible 一致性（支持单文件与 设定/ 目录）
 │   ├── align_check.py          # 中英对账（数字 / 术语 / 漏译）
 │   ├── continuity.py           # 手记 / 账本 / 谁知道什么
+│   ├── payouts.py              # 从系统弹窗自动记账
+│   ├── revision_impact.py      # 改稿影响检查
+│   ├── reader_data.py          # 后台数据分析
 │   ├── blind_compare.py        # 新旧稿盲比
 │   ├── voice_check.py          # 角色声线对比（支持第一人称 --narrator）
 │   ├── format_inkstone.py      # 转 Inkstone 纯文本（支持 --keep-italic）
@@ -503,7 +571,9 @@ webnovel-en-translate/
 │   ├── test_tools.py           # 工具箱测试
 │   ├── test_v3.py              # 总控 CLI、伏笔、标题等回归测试
 │   ├── test_v34.py             # v3.4 误报 / 漏报回归测试
-│   └── test_v35.py             # v3.5 真实连载里发现的问题
+│   ├── test_v35.py             # v3.5 真实连载里发现的问题
+│   ├── test_v36.py             # v3.6 自动记账与改稿影响
+│   └── test_v37.py             # v3.7 数据分析
 └── references/                 # AI 按需读取，不会一次全读
     ├── channels.md             # 男频 / 女频规则包
     ├── de-ai-rules.md          # 去 AI 味规则（含 2026 新特征）、评分标尺
@@ -564,6 +634,8 @@ webnovel-en-translate/
 
 | 版本 | 内容 |
 | :--- | :--- |
+| **v3.7** <sub>2026-12</sub> | **数据分析**：新增 `data`，读后台数据，用大白话说出读者在哪一章走掉（并引出那章结尾）、周对周涨跌、改动前后变化；人太少、章节太新、付费墙都不会误判成写得差 |
+| **v3.6** <sub>2026-12</sub> | **改稿不留尾巴，系统的钱自动记**：新增 `impact`（改完旧章，找出手记、细纲、其他章节里还在用的旧金额、时间、人名和台词）和 `payouts`（从弹窗核对花销 × 倍率 = 到账）；`check` 会报倍率算错，下一章任务书自带系统到账情况 |
 | **v3.5** <sub>2026-12</sub> | **按真实连载校准**：任务书自动带上连续性手记、主角卡和细纲字数；新增 `continuity`（账本、知情、手记与正文核对）和 `compare`（新旧稿盲比）；分数降为线索，不再决定合格；修正段落间没空行时误判和导出粘连、安静的章末钩子被判“无钩子”、超字数判不合格、术语表允许的 Host 被拦、7 列伏笔表读错列 |
 | **v3.4** <sub>2026-12</sub> | **误报 / 漏报大修**：`check` 会列出每条不合格原因，包括翻译对账、代词锁反了、章节重复；新增章内和跨章重复检测，重复文字不再拿高分；翻译任务书自带本章中文原文和中英术语；对账认得 twenty-five、五千、百分之三十、三千五等写法；修正 “Certainly!”“the host”“integral to” 误判、章末钩子过宽、伏笔 “not resolved” 被当成已回收；分清单章 1,200 词下限和 MGS 每日 1,500 词；黄金三章文档标明哪些有来源、哪些是经验 |
 | **v3.3** <sub>2026-12</sub> | **交互式功能选择菜单 + 子智能体轻量模型路由**：激活 Skill 未指定任务时自动检测当前书目进度并展示 1–9 号分组功能菜单（回复数字即可点选，一句话明确任务则直达不啰嗦）；`python3 scripts/webnovel.py [目录]` 默认启动终端 1–9 号交互式选择菜单（支持 `--list` 与 `--choice N`）；Map-Reduce 分窗精读子智能体默认路由至轻量低成本模型（`flash` / `flash_lite`），强模型留给主智能体做全局诊断与后续剧情推演 |

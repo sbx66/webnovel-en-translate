@@ -27,7 +27,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-VERSION = "3.5"
+VERSION = "3.7"
 # MGS (minimum guarantee) counts words per DAY; words_per_chapter is the per-chapter quality range
 MGS_DAILY_WORDS = 1500
 SCRIPT_DIR = Path(__file__).resolve().parent
@@ -37,6 +37,7 @@ import bible_check  # noqa: E402
 import character_cards  # noqa: E402
 import continuity  # noqa: E402
 import init_book  # noqa: E402
+import payouts  # noqa: E402
 import qa_check  # noqa: E402
 import schedule  # noqa: E402
 import story_graph  # noqa: E402
@@ -69,6 +70,7 @@ def resolve_project(book_dir: Path):
         "mode": cfg.get("mode", "translate" if pick("source_zh") and pick("source_zh").exists() else "original"),
         "channel": str(cfg.get("channel", "ML")).upper(),
         "published": cfg.get("published"),
+        "paywall": cfg.get("paywall"),
         "chapters_per_day": max(1, int(cfg.get("chapters_per_day", 1))),
         "words_per_chapter": tuple(cfg.get("words_per_chapter", [qa_check.WC_MIN, qa_check.WC_MAX])),
         "narrator": narrator,
@@ -181,6 +183,7 @@ def run_check(proj, published=None, paywall=None):
         numbered.append((n, text))
         qa_results[f.name] = qa_check.check(text, exact, banned, chapter_range(proj, n), proj["channel"], allow_host)
     cont_res = continuity.check(proj, numbered) if ch_files else None
+    pay_res = payouts.trace(numbered)
 
     total_words = sum(r["word_count"] for r in qa_results.values())
     avg_ai = round(sum(r["ai_score"] for r in qa_results.values()) / max(len(qa_results), 1), 1)
@@ -223,6 +226,7 @@ def run_check(proj, published=None, paywall=None):
         and qa_pass_count == len(qa_results)
         and not dups
         and not (cont_res and cont_res["ledger_errors"])
+        and not pay_res["errors"]
         and (not bible_res or not (bible_res["dead_reappearances"] or bible_res["gender_mismatches"]))
         and (not align_res or all(v["pass"] for v in align_res.values()))
     )
@@ -242,6 +246,7 @@ def run_check(proj, published=None, paywall=None):
         "chapters_per_day": proj["chapters_per_day"],
         "duplicate_chapters": dups,
         "continuity": cont_res,
+        "payouts": pay_res,
         "book_title": book_title_res,
         "chapter_titles": titles_res,
         "bible": bible_res,
@@ -330,7 +335,9 @@ def print_blockers(r):
     elif r["mode"] == "translate" and r["chapters_count"]:
         print("Translation alignment: NOT CHECKED (no Chinese source file matches a chapter number)")
     if r["continuity"]:
-        print("\n".join(continuity.report_lines(r["continuity"])))
+        print("\n".join(continuity.report_lines(r["continuity"], bool(r["payouts"]["payouts"]))))
+    for line in payouts.report_lines(r["payouts"], table=False):
+        print(line)
     b = r["bible"]
     if b:
         for g in b["gender_mismatches"]:
@@ -456,6 +463,9 @@ def build_context_pack(proj, chapter_no: int) -> str:
         lines.append("- No open foreshadowing threads recorded yet.")
 
     lines += ["", f"## 6. Continuity Notes (state before Chapter {chapter_no})", ""]
+    paid = payouts.before([(n, f.read_text(encoding="utf-8")) for n, f in sorted(by_num.items())], chapter_no)
+    if paid:
+        lines += [paid, ""]
     lines.append(notes or "(No notes found. Keep them in 追踪/ or tracking/, or in the story bible's ledger and delta sections.)")
 
     sec = 7
@@ -707,7 +717,7 @@ def run_menu(book_dir: Path, choice: str = None, list_only: bool = False) -> int
 
 
 def main():
-    known_cmds = {"menu", "init", "doctor", "check", "context", "dashboard", "contract", "titles", "cards", "golden3", "analyze", "continuity", "compare", "-h", "--help"}
+    known_cmds = {"menu", "init", "doctor", "check", "context", "dashboard", "contract", "titles", "cards", "golden3", "analyze", "continuity", "compare", "payouts", "impact", "data", "-h", "--help"}
     argv = sys.argv[1:]
     if not argv or (argv[0] not in known_cmds):
         argv = ["menu", *argv]
@@ -782,6 +792,25 @@ def main():
     p_cont.add_argument("--template", action="store_true")
     p_cont.add_argument("--strict", action="store_true")
     p_cont.add_argument("--json", action="store_true")
+
+    p_pay = sub.add_parser("payouts", help="trace every system payout through the panels: spend x multiplier = pending -> delivered")
+    p_pay.add_argument("book_dir", type=Path)
+    p_pay.add_argument("--strict", action="store_true")
+    p_pay.add_argument("--json", action="store_true")
+
+    p_imp = sub.add_parser("impact", help="after editing a chapter, find notes, outline & chapters that still use the old facts")
+    p_imp.add_argument("book_dir", type=Path)
+    p_imp.add_argument("--chapter", type=int, default=None)
+    p_imp.add_argument("--old", default=None, help="old chapter file or full-backup folder (default: newest backup in _旧版/)")
+    p_imp.add_argument("--json", action="store_true")
+
+    p_dat = sub.add_parser("data", help="author-backend numbers: where readers leave, this week vs last, before & after a change")
+    p_dat.add_argument("book_dir", type=Path)
+    p_dat.add_argument("--file", default=None, help="one table to read instead of the 数据/ or data/ folder")
+    p_dat.add_argument("--since", default=None, help="date of a change (YYYY-MM-DD), to compare before and after")
+    p_dat.add_argument("--paywall", type=int, default=None)
+    p_dat.add_argument("--template", action="store_true")
+    p_dat.add_argument("--json", action="store_true")
 
     p_cmp = sub.add_parser("compare", help="blind comparison of two drafts of one chapter")
     p_cmp.add_argument("old", type=Path)
@@ -907,6 +936,25 @@ def main():
             cmd += ["--chapter", str(a.chapter)]
         cmd += [f for f, on in (("--template", a.template), ("--strict", a.strict), ("--json", a.json)) if on]
         return subprocess.call(cmd)
+
+    if a.cmd == "payouts":
+        return subprocess.call([sys.executable, str(SCRIPT_DIR / "payouts.py"), str(proj["chapters"]),
+                                *[f for f, on in (("--strict", a.strict), ("--json", a.json)) if on]])
+
+    if a.cmd == "impact":
+        cmd = [sys.executable, str(SCRIPT_DIR / "revision_impact.py"), str(a.book_dir)]
+        if a.chapter:
+            cmd += ["--chapter", str(a.chapter)]
+        if a.old:
+            cmd += ["--old", a.old]
+        return subprocess.call(cmd + (["--json"] if a.json else []))
+
+    if a.cmd == "data":
+        cmd = [sys.executable, str(SCRIPT_DIR / "reader_data.py"), str(a.book_dir)]
+        for flag, v in (("--file", a.file), ("--since", a.since), ("--paywall", a.paywall)):
+            if v:
+                cmd += [flag, str(v)]
+        return subprocess.call(cmd + [f for f, on in (("--template", a.template), ("--json", a.json)) if on])
 
     if a.cmd == "analyze":
         cmd = [sys.executable, str(SCRIPT_DIR / "manuscript_analyze.py"), str(a.book_dir), "--window", str(a.window)]

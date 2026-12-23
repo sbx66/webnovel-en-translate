@@ -32,14 +32,14 @@ CURRENT_CHAPTER = re.compile(r"(?:当前章|当前章节|current chapter)\s*[:�
 TEMPLATE = """## Money Ledger / 账本
 | Chapter | Account | Change | Balance | Source |
 | :--- | :--- | ---: | ---: | :--- |
-| Ch.1 | Cash | +11.38 | 11.38 | start |
-| Ch.1 | Cash | -11.38 | 0.00 | tip to Ivy |
+| Ch.1 | Cash | +12.50 | 12.50 | start |
+| Ch.1 | Cash | -12.50 | 0.00 | tip to Ivy |
 
 ## Knowledge / 谁知道什么
 Keywords: words that give the secret away when a character says them out loud, separated by commas.
 | Secret | Keywords | Who knows (since) |
 | :--- | :--- | :--- |
-| The Tip Jar System | system, the panel, 10x | Nate (Ch.1), Ivy (Ch.40) |
+| The system | system, the panel, 10x | Nate (Ch.1), Ivy (Ch.40) |
 """
 
 
@@ -253,7 +253,7 @@ def _plain(s):
 
 
 def _said_in(quote, tokens, gap=6):
-    """True when the quote's words appear in order with at most `gap` words slipped in ("So why," Rafiq said, "is it...")."""
+    """True when the quote's words appear in order with at most `gap` words slipped in ("So where," Omar said, "is it...")."""
     q = quote.split()
     if not q:
         return True
@@ -340,13 +340,13 @@ def evidence_sheet(proj, chapters, number):
     return "\n".join(lines) + "\n"
 
 
-def report_lines(c):
-    """Human-readable result lines, shared with webnovel.py check."""
+def report_lines(c, has_payouts=False):
+    """Human-readable result lines, shared with webnovel.py check. has_payouts: system money is already read from panels."""
     if not c["has_notes"] and not c["ledger_rows"]:
         return ["Continuity notes: none found (追踪/ or tracking/); money and knowledge are not checked"]
     out = [f"Continuity notes: {len(c['note_files'])} file(s) | ledger rows {c['ledger_rows']} | secrets tracked {c['secrets_tracked']}"]
     if not c["ledger_rows"] or not c["secrets_tracked"]:
-        lack = " and ".join(x for x, n in (("money", c["ledger_rows"]), ("who knows what", c["secrets_tracked"])) if not n)
+        lack = " and ".join(x for x, n in (("everyday money" if has_payouts else "money", c["ledger_rows"]), ("who knows what", c["secrets_tracked"])) if not n)
         out.append(f"  (no table for {lack}, so that is not checked by script; `continuity --template` prints one to paste into your notes)")
     out += [f"  [FAIL] ledger: {e['message']}" for e in c["ledger_errors"][:10]]
     for s in c["stale_cards"]:

@@ -355,7 +355,7 @@ def hook_type(paras):
     for name, pat in HOOK_TYPES[:2]:  # a system panel or a question at the very end is the clearest signal
         if re.search(pat, tail, re.I):
             return name
-    # A large figure closing one of the last lines: "in a font trying very hard to be exciting: $25,000."
+    # A large figure closing one of the last lines: "in letters as big as the screen allowed: $50,000."
     for s in [x for p in paras[-3:] for x in split_sentences(p)]:
         if (re.search(r"\$\s?(?:\d{1,3}(?:,\d{3})+|\d{4,})(?:\.\d\d)?[.!]?[\"”*\]]*$", s)
                 and not re.search(r"\b(?:paid|pays?|spent|cost|bought|owed?)\b", s, re.I)):

@@ -1,16 +1,16 @@
 ---
 name: webnovel-en-translate
 description: >-
-  Webnovel 英文网文出海与原创全流程技能 v3.5（仅限英文/出海网文，不用于纯中文去AI味）：
+  Webnovel 英文网文出海与原创全流程技能 v3.7（仅限英文/出海网文，不用于纯中文去AI味）：
   激活后支持交互式功能菜单点选（1-9 号全流程功能）或一句话直达；涵盖中文网文出海英译（Translate）+
   英文原创直写（Original）、男频 ML / 女频 FL 双频道、黄金三章开篇结构检查、
   1~N 章子智能体分窗连读诊断与后续吸睛剧情推演、英文去 AI 味（detect/edit/rewrite）、
   书名与章节标题打分、角色卡自动提取、Story Bible 防吃书与伏笔追踪、可视化看板及 100 分 Inkstone 签约评估。
   用户说"webnovel-en-translate""打开英文网文工具箱""翻译成英文""用英文写下一章""开一本 Webnovel 新书"
-  "审一下黄金三章""分析前14章/接下来怎么写""英文去AI味""审一下 Webnovel 能不能签约""起英文书名"时使用。
+  "审一下黄金三章""分析前14章/接下来怎么写""英文去AI味""审一下 Webnovel 能不能签约""起英文书名""数据分析/哪一章掉读者/为什么没人看"时使用。
 ---
 
-# Webnovel EN v3.5：交互式功能菜单 × 译/写双模式 × 男女双频道
+# Webnovel EN v3.7：交互式功能菜单 × 译/写双模式 × 男女双频道
 
 ## 零、激活入口路由：菜单点选 vs 一句话直达（必看）
 
@@ -22,7 +22,7 @@ description: >-
   2. 直接向用户展示下方 **1–9 号功能选择菜单**（若宿主环境提供 `ask_question` 选择控件可同步唤起，同时支持用户直接回复**数字 `1`–`9`** 或大白话）：
 
 ```text
-📖 Webnovel 英文网文工作台 v3.5 —— 请回复数字 [1-9] 选择你要做的事：
+📖 Webnovel 英文网文工作台 v3.7 —— 请回复数字 [1-9] 选择你要做的事：
 
 【立项与日常创作】
   [1] 🆕 开新书 / 拆爆款立项      （定男/女频 → 拆同榜爆款 → 定高分书名/简介/大纲 → 一键建目录）
@@ -39,7 +39,7 @@ description: >-
 
 【签约冲榜与发布运营】
   [8] 📝 Inkstone 签约评估 & 包装 （100 分模拟编辑决定书 + 简介 Synopsis + 签约申请表 + 封面提示词）
-  [9] 📊 可视化看板 / 排版 / 救书 （生成 dashboard.html / 转 Inkstone 纯文本 / 存稿预警 / 后台数据救书）
+  [9] 📊 数据分析 / 看板 / 排版    （读者在哪一章走掉、最近涨跌 / dashboard.html / 转 Inkstone 纯文本 / 存稿预警）
 ```
 
   3. **收到数字后的极简追问**（只问缺的那 1 个关键信息，绝不连环审问）：
@@ -51,7 +51,7 @@ description: >-
      - 选 `6`：问「是要起/测**书名**，还是体检现有**章节标题**？」
      - 选 `7`：直接对当前项目跑 `cards`（预览新角色卡）+ `bible_check` + `story_graph`，问用户是否把新发现的角色卡 `--write` 写入文件夹。
      - 选 `8`：问「做 **100 分签约模拟评估**、写**简介 + 申请表**，还是出**封面提示词**？（也可全套一起出）」
-     - 选 `9`：问「选哪个：`1` 生成可视化 `dashboard.html` / `2` 导出 Inkstone 纯文本 + 查存稿 / `3` 贴后台数据或差评做救书诊断？」
+     - 选 `9`：问「选哪个：`1` 生成可视化 `dashboard.html` / `2` 导出 Inkstone 纯文本 + 查存稿 / `3` 数据分析（把后台截图或表格发来就行）/ `4` 贴差评做救书诊断？」
 
 ---
 
@@ -88,7 +88,7 @@ description: >-
 
 ### 脚本工具箱（在 Skill 目录下运行，零第三方依赖）
 
-**v3.5 统一总控入口（不带子命令直接运行 `python3 scripts/webnovel.py [项目目录]` 即可打开终端交互菜单）：**
+**v3.7 统一总控入口（不带子命令直接运行 `python3 scripts/webnovel.py [项目目录]` 即可打开终端交互菜单）：**
 - `python3 scripts/webnovel.py [menu] [项目目录] [--list]`：**终端交互式功能选择菜单**（输入 `1`–`9` 直接执行对应工具）
 - `python3 scripts/webnovel.py init "Book Title" --channel ml|fl [--mode original|translate] [--dir 路径 | --bind 已有项目路径]`：一键开书或无损绑定已有项目
 - `python3 scripts/webnovel.py golden3 <项目目录> [--channel ml|fl]`：黄金三章连续转化漏斗审计（0–100 分）
@@ -97,6 +97,9 @@ description: >-
 - `python3 scripts/webnovel.py cards <项目目录> [--min-mentions 3] [--write]`：自动提取漏记活人角色并生成带原话样本的草稿卡
 - `python3 scripts/webnovel.py check <项目目录> [--published N] [--paywall 35] [--strict]`：完稿一键全检
 - `python3 scripts/webnovel.py continuity <项目目录> [--chapter N] [--template]`：核对 `追踪/` 或 `tracking/` 手记：账本算术、谁提前说漏秘密、手记引用的台词是否还在正文；`--chapter N` 出单章证据页
+- `python3 scripts/webnovel.py payouts <项目目录>`：从系统弹窗自动记账：花了多少 × 倍率 = 待到账 → 到账。倍率算错报 `[FAIL]`；一直没到账、金额中途变了、弹窗写法不统一报 `[REVIEW]`。只管系统的钱，日常花销仍靠手记
+- `python3 scripts/webnovel.py impact <项目目录> --chapter N [--old 旧稿或整本备份文件夹]`：改完旧章后，列出改掉的金额、时间、人名、台词，以及哪些手记、细纲、设定和其他章节还在用旧说法（默认自动找 `_旧版/` 里最近的一份）
+- `python3 scripts/webnovel.py data <项目目录> [--file 表.csv] [--since 改动日期] [--paywall N] [--template]`：读 `数据/` 或 `data/` 里的后台数据，用大白话说出读者在哪一章走掉、最近 7 天和前 7 天比涨跌、改封面书名前后有没有变化；没有数据时会告诉用户怎么准备
 - `python3 scripts/webnovel.py compare 旧稿.md 新稿.md --out 新文件夹`：新旧稿盲比（两张顺序相反的阅读单）；投票后跑 `python3 scripts/blind_compare.py reveal 文件夹 --votes 1=A 2=B`
 - `python3 scripts/webnovel.py titles <项目目录> [--book-title "Title"]`：英文书名 0–100 打分（42 字符手机截断预览）+ 章节标题检查
 - `python3 scripts/webnovel.py contract <项目目录>`：生成 100 分 Inkstone 签约前置体检单
@@ -104,7 +107,7 @@ description: >-
 - `python3 scripts/webnovel.py doctor <项目目录>`：目录结构与章节断号/重号健康检查
 
 **单项精细脚本：**
-- `qa_check.py` / `manuscript_analyze.py` / `title_check.py` / `character_cards.py` / `story_graph.py` / `bible_check.py` / `align_check.py` / `voice_check.py` / `continuity.py` / `blind_compare.py` / `format_inkstone.py` / `schedule.py` / `build_exports.py`
+- `qa_check.py` / `manuscript_analyze.py` / `title_check.py` / `character_cards.py` / `story_graph.py` / `bible_check.py` / `align_check.py` / `voice_check.py` / `continuity.py` / `blind_compare.py` / `payouts.py` / `revision_impact.py` / `reader_data.py` / `format_inkstone.py` / `schedule.py` / `build_exports.py`
 
 ## 三、Translate 模式（菜单 `[2]` · 中文网文出海）
 
@@ -139,6 +142,7 @@ description: >-
 - 分数只当线索：AI 味和吸引力分数**不决定能不能发**（实测分不出同一章的旧稿和定稿）。分数偏高偏低时去看脚本标出的具体句子，**不要为了分数改稿**
 - 章末钩子由你判断：标 `unclear` 的结尾必须读最后 3 段，回答“读者会不会点下一章，为什么”，再决定改不改
 - 连续性：跑 `webnovel.py continuity <项目目录> --chapter N`，逐条对照金额、谁知道什么、手记与正文；只报能从两边各引一句原文的矛盾
+- 改旧章的顺序：先把旧稿复制进 `正文/_旧版/`（或 `chapters/_old/`），再改；改完跑 `webnovel.py impact <项目目录> --chapter N`，逐条读上下文，确实过期的才更新手记和后文。其他章节碰巧用了同一个金额不算错，不要批量替换
 - 大改过的章节（或 Refined 档）：跑 `webnovel.py compare` 做盲比。两张阅读单分给两个互不知情的新会话或子智能体，投票前不看 `key.json`；换了顺序仍选同一稿才算数，不然就算没差别
 - `webnovel.py check` 输出里 `[FAIL]` 必须先修，`[REVIEW]` 逐条人工确认（代词冲突里会混入 “Nate gave her the cup” 这类正常句子）
 - 一致性与角色建卡：跑 `bible_check.py`、`story_graph.py` 与 `webnovel.py cards`（发现新常驻配角时加 `--write` 自动在角色文件夹建草稿卡），核查代词冲突、逾期伏笔与连续平淡章；每 10 章跑 `voice_check.py` 与 `webnovel.py dashboard`
@@ -158,7 +162,11 @@ description: >-
 - **`[6]` 书名 & 章节标题起名/体检**：读取 [title-naming-guide.md](./references/title-naming-guide.md) 并跑 `title_check.py`（给 3–5 个备选书名逐一算 0–100 分和 42 字符手机截断预览）。
 - **`[7]` 自动提取角色卡 & 防吃书全检**：跑 `webnovel.py cards` + `bible_check.py` + `story_graph.py`。
 - **`[8]` 签约评估、简介申请表 & 封面**：[webnovel-review.md](./references/webnovel-review.md)、[pitch-templates.md](./references/pitch-templates.md)、[cover-guide.md](./references/cover-guide.md)。
-- **`[9]` 可视化看板、排版导出 & 后台数据救书**：`webnovel.py dashboard`、`format_inkstone.py`、`schedule.py`、[webnovel-review.md](./references/webnovel-review.md)。
+- **`[9]` 数据分析、可视化看板 & 排版导出**：`webnovel.py data`、`webnovel.py dashboard`、`format_inkstone.py`、`schedule.py`。数据分析这样做：
+  1. 用户发来后台截图或复制的文字：抄成 CSV 存进 `数据/`（表头见 `--template`），抄完报出行数和首尾两行让用户核对；看不清的格子留空，**不许猜数字**
+  2. 跑 `webnovel.py data <项目目录>`。标出的章节必须亲自读那一章全文、下一章开头和评论，再说原因；脚本只知道人在哪走的，不知道为什么走
+  3. 按 [webnovel-review.md](./references/webnovel-review.md) 第 5 节对症给改法，一次只改一样，记下日期，两周后用 `--since` 看前后变化
+  4. 用大白话汇报：先说结论，再说看哪一章、怎么改；人数太少或章节太新就直说“现在还看不出来”，不要硬给结论
 
 ## 七、铁律
 
