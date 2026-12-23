@@ -239,11 +239,31 @@ def check(zh, en, glossary=None):
 
 
 def chapter_no(p):
-    m = re.search(r"(\d+)", p.stem)
+    """Chapter number in a file name. A number marked as the chapter wins: 'vol1_ch12', '卷二 第12章', '第十二章 3个人'."""
+    m = re.search(r"第\s*(\d+)\s*[章回]|(?<![A-Za-z])(?:chapter|chap|ch|c)\.?[\s_-]*(\d+)", p.stem, re.I)
     if m:
-        return int(m.group(1))
+        return int(m.group(1) or m.group(2))
     m = re.search(r"第([零〇一二两三四五六七八九十百千]+)[章回]", p.stem)
-    return cn_to_int(m.group(1)) if m else None
+    if m:
+        return cn_to_int(m.group(1))
+    m = re.search(r"(\d+)", p.stem)
+    return int(m.group(1)) if m else None
+
+
+def numbered(files):
+    """({chapter number: file}, {number: [files]} for numbers used twice).
+
+    Files without a number (notes, a cover text) only count when no file has one. A .txt next to an .md of the same name is an export.
+    """
+    files = [f for f in files if not (f.suffix == ".txt" and f.with_suffix(".md") in files)]
+    found = [(chapter_no(f), f) for f in files]
+    if not any(n is not None for n, _ in found):
+        return dict(enumerate(files, 1)), {}
+    out = {}
+    for n, f in found:
+        if n is not None:
+            out.setdefault(n, []).append(f)
+    return {n: fs[-1] for n, fs in sorted(out.items())}, {n: fs for n, fs in sorted(out.items()) if len(fs) > 1}
 
 
 def pairs(src, dst):

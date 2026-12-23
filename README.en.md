@@ -4,16 +4,16 @@
 
 **An Agent Skill for writing and translating English web novels for Webnovel / Inkstone**
 
-Chinese → English translation · Original English writing · Male Lead / Female Lead channels
+Automatic writing loop · Chinese → English translation · Original English writing · Male Lead / Female Lead channels
 
-From the first outline to the contract application, with built-in QA and review tools
+One sentence writes a chapter: plan the payoff, draft, four reviewers at once, revise, a new reader who knows nothing, and a submission pack at the end
 
 <br>
 
-![version](https://img.shields.io/badge/version-3.3-4F46E5?style=for-the-badge)
+![version](https://img.shields.io/badge/version-4.0-4F46E5?style=for-the-badge)
 ![python](https://img.shields.io/badge/python-3.9+-3776AB?style=for-the-badge&logo=python&logoColor=white)
 ![deps](https://img.shields.io/badge/dependencies-none-22C55E?style=for-the-badge)
-[![Tests](https://img.shields.io/github/actions/workflow/status/sbx66/webnovel-en-translate/test.yml?branch=main&style=for-the-badge&label=tests)](https://github.com/sbx66/webnovel-en-translate/actions/workflows/test.yml)
+[![Tests](https://img.shields.io/github/actions/workflow/status/sbx20100804/webnovel-en-translate/test.yml?branch=main&style=for-the-badge&label=tests)](https://github.com/sbx20100804/webnovel-en-translate/actions/workflows/test.yml)
 ![license](https://img.shields.io/badge/license-MIT-64748B?style=for-the-badge)
 
 <br>
@@ -31,18 +31,20 @@ From the first outline to the contract application, with built-in QA and review 
 
 | Area | What you get |
 | :--- | :--- |
-| ✍️ **Two modes** | `Translate`: trim filler and localize, then translate for meaning in two passes. `Original`: write a beat sheet, then draft 1,200–1,800 words natively in English |
+| 🤖 **Automatic loop** (`auto`) | Three payoff ideas, pick one → draft → reader, story, facts and English reviewers work at the same time and never see each other's notes → only what has evidence is changed → two blind readers compare every changed place, and what is not better goes back → a new reader who gets nothing but the text says where they would leave and what they want next → report. Resumes where it stopped |
+| 🎯 **Payoff ledger** (`thrills`) | What readers are waiting for, what is overdue, which item to pay in the next five chapters; payoff libraries for both channels |
+| ✍️ **Two modes** | `Translate`: trim filler and localize, then translate for meaning in two passes. `Original`: write a beat sheet, then draft natively in English (new books default to 1,500–2,000 words) |
 | 🎯 **Two channels** | `ML` (Male Lead: system, progression, urban power fantasy) and `FL` (Female Lead: romance, CEO, rebirth), each with its own tropes, pacing and red lines |
 | 🔍 **QA suite** | 0–100 AI-tell score (with MATTR & sensory grounding), channel-aware 0–100 reader-appeal score, book & chapter title linter, translation alignment, story-bible & voice check, blind A/B comparison of drafts (`compare`) |
 | 📚 **Continuity & Graph** | Auto-extracted draft character cards (`webnovel.py cards`), on-demand per-chapter card injection in `context`, foreshadowing debt & pacing-cooling tracker (`story_graph.py`), continuity notes fed into the next chapter, money-ledger and who-knows-what checks (`continuity`), system payouts traced from the panels (`payouts`), leftovers of the old version after an edit (`impact`) |
-| 📝 **Review & Binge Audit** | **Golden Three opening checklist** (`golden3`), **1..N Binge-Read Subagent Map-Reduce Analyzer & Next-Arc Engine** (`analyze`), 100-pt contract audit, visual `dashboard.html` |
-| 📈 **Publishing** | Paste-ready text for Inkstone, buffer and daily-update tracking, synopsis, titles, contract form, cover prompts, reader-comment analysis, author-backend numbers explained in plain Chinese (`data`) |
+| 📝 **Review & Binge Audit** | **Golden Three opening checklist** (`golden3`), **1..N Binge-Read Subagent Map-Reduce Analyzer & Next-Arc Engine** (`analyze`), contract risk checklist against the published rejection reasons (`contract`, no invented score), visual `dashboard.html` |
+| 📈 **Publishing** | Submission pack (`submit`): synopsis and form boxes checked against the published limits, chapters as paste-ready text, nothing is ever uploaded; buffer and daily-update tracking, synopsis, titles, contract form, cover prompts, reader-comment analysis, author-backend numbers explained in plain Chinese (`data`) |
 
 ## Quick start
 
 ```bash
 # Install (Claude Code shown; for Gemini CLI use ~/.gemini/config/skills/)
-git clone https://github.com/sbx66/webnovel-en-translate.git ~/.claude/skills/webnovel-en-translate
+git clone https://github.com/sbx20100804/webnovel-en-translate.git ~/.claude/skills/webnovel-en-translate
 cd ~/.claude/skills/webnovel-en-translate
 
 # Start a book
@@ -53,12 +55,13 @@ Then ask your agent (either open the **1–9 interactive feature menu** by simpl
 
 > 💬 Open `webnovel-en-translate` *(shows project progress + numbered menu `[1]..[9]`)*
 >
-> 💬 Or direct: Use `webnovel-en-translate` to write Chapter 1 of a male-lead urban system novel. Start with a beat sheet.
+> 💬 Or direct: "Write the next chapter automatically." · "Keep going to 12,000 words, then build the submission pack." · "Review Chapter 5 and fix what is wrong."
 
 Check what it wrote (or launch the interactive terminal menu with `webnovel.py`):
 
 ```bash
 python3 scripts/webnovel.py ~/Desktop/my-system-novel          # 1-9 interactive menu
+python3 scripts/webnovel.py auto ~/Desktop/my-system-novel     # one step at a time; run it again until STATE: DONE
 python3 scripts/webnovel.py context ~/Desktop/my-system-novel --chapter 1
 python3 scripts/webnovel.py check ~/Desktop/my-system-novel
 python3 scripts/webnovel.py titles ~/Desktop/my-system-novel --book-title "My System Novel"
@@ -67,11 +70,30 @@ python3 scripts/webnovel.py dashboard ~/Desktop/my-system-novel
 
 No dependencies: every script uses only the Python standard library.
 
+## The automatic loop
+
+```bash
+python3 scripts/webnovel.py auto BOOK                               # the next chapter
+python3 scripts/webnovel.py auto BOOK --chapters 3                  # the next three
+python3 scripts/webnovel.py auto BOOK --until-words 12000 --submit  # keep going, then build the submission pack
+python3 scripts/webnovel.py auto BOOK --chapter 5                   # review and revise an existing chapter
+python3 scripts/webnovel.py auto BOOK --chapter 5 --fix 1,3         # carry out decisions from the report
+```
+
+- The script never calls a model and never goes online. It prints one step, your agent does it, and the same command checks the answer.
+- A quote that is not in the chapter voids the comment. A factual error needs a quote from both sides. A matter of taste needs two readers; what only one reviewer noticed is left for you to decide.
+- At most two rounds. The old version is backed up.
+- About 13 model tasks for Chapters 1–3, 11 for later ones, 6 with `--quick`. Use `--solo` if your tool cannot start separate agents.
+- In a trial on one sample chapter (2026-12-23, two rounds) all three new readers would open the next chapter, eight places were changed, and one more was put back because the blind readers preferred the original. Simulated readers are kinder than real ones: use what they point at, not their yes.
+
 ## Scripts
 
 | Script | What it checks or does | When |
 | :--- | :--- | :--- |
-| **`webnovel.py`** | **Unified CLI & 1–9 Interactive Menu (`menu`, `init`, `doctor`, `check`, `golden3`, `analyze`, `cards`, `titles`, `context`, `dashboard`, `contract`, `continuity`, `payouts`, `impact`, `data`, `compare`)** | **Primary entry point** |
+| **`webnovel.py`** | **Unified CLI & 1–9 Interactive Menu (`auto`, `thrills`, `submit`, `menu`, `init`, `doctor`, `check`, `golden3`, `analyze`, `cards`, `titles`, `context`, `dashboard`, `contract`, `continuity`, `payouts`, `impact`, `data`, `compare`)** | **Primary entry point** |
+| **`auto_write.py`** | **The loop: orders the steps, checks every quote, merges the reviews, runs the blind comparison, rolls back, writes the report** | **Every chapter** |
+| **`thrills.py`** | **Payoff ledger and a plan for the next five chapters** | **Before planning a chapter** |
+| **`submit_pack.py`** | **Checks synopsis and application form, builds the pack** | **Before applying** |
 | `manuscript_analyze.py` | **Golden Three Add-to-Library funnel (0–100) + 1..N binge-read drop-off radar & subagent window planner** | **Ch.1–3 & arc reviews** |
 | `init_book.py` | Book scaffold or `--bind` existing English/Chinese project folder | New or existing book |
 | `qa_check.py` | AI tells, channel-aware reader appeal, MATTR, unified hooks, volume report | Every chapter |
@@ -112,15 +134,18 @@ It works in four layers (words, sentence skeleton, rhythm, POV) and looks for pa
 A ≥ 85 · B ≥ 70 · C ≥ 55 · D < 55.
 
 > [!NOTE]
-> Both scores are heuristics for finding problems fast. The six-viewpoint review has the final say.
+> Both scores are heuristics for finding problems fast. Independent reviewers, blind comparison and real readers have the final say.
 
 ## FAQ
 
 **Does Webnovel ban AI-assisted writing?**
-As of December 2026 we found no public Webnovel / Inkstone rule on author AI use; check Inkstone announcements. The practical risk is readers calling a book "AI-written" in comments, which is why every chapter goes through QA.
+Not entirely. A WebNovel editor said on 2026-09-20 that AI may help with grammar, ideas and plot directions, but **a book that is almost entirely AI-generated with little human editing will not be signed** ([interview](https://inkstone.webnovel.com/academy/article/969358232751636480)). "Suspected AI" is also a listed reason for rejection ([source](https://inkstone.webnovel.com/academy/article/769937348758011904)). Earlier versions of this page said no public rule existed; that was wrong. Treat what the loop writes as a draft: read all of it, rewrite what is not yours, and answer the form truthfully. This skill removes writing that readers dislike; it does not help to get past detectors.
+
+**Can it submit for me?**
+It takes you to a ready pack. Logging in, the human check and the final click are yours. An agent with a browser can fill in the fields and stop before the submit button.
 
 **When can I apply for a contract?**
-The button unlocks at 12,000 words. Applying at 20,000–30,000 words gives a better chance.
+The official minimum is 12,000 words. An update at least every two days is expected while the application is open, so a few chapters in reserve help.
 
 ## License
 

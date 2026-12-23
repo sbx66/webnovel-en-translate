@@ -129,7 +129,7 @@ class Notes(unittest.TestCase):
             root = book(d)
             (root / "正文/第006章_X.md").write_text("# Six\n\n" + story(6, 300), encoding="utf-8")
             pack = webnovel.build_context_pack(webnovel.resolve_project(root), 7)
-        for want in ("1500–1900", "Point of view: `Nate`", "### Nate Ruiz", "只剩 $12", "$48,000 到账", "连读回改",
+        for want in ("1500–1900", "Point of view: first person, told by Nate", "### Nate Ruiz", "只剩 $12", "$48,000 到账", "连读回改",
                      "$71,300", "不知道系统", "F007 行车记录仪", "Skipped 上下文.md"):
             self.assertIn(want, pack)
         self.assertNotIn("未来的事", pack)

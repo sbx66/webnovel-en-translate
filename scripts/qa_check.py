@@ -17,9 +17,10 @@ volume report across a directory (trends, length spread, repeated hook types),
 book_config.json word range & channel (ML/FL), mirrored sentences, announced insight,
 emotion labeling, dash sandwiches, metronome rhythm, connector-led sentences,
 tricolon overuse, AI-overused names, flat chapter endings, repeated 4-word phrases,
--ly adverb density, dialogue ratio, MATTR lexical diversity, sensory grounding,
-unified chapter-end hook classifier, channel-aware 0-100 reader-appeal score,
-leftover prompt/assistant text (hard fail).
+-ly adverb density, dialogue ratio, MATTR lexical diversity, body reactions and
+smells standing in for feelings, narration that explains its own theme, dialogue that
+recites the setting or keeps using names, unified chapter-end hook classifier,
+channel-aware 0-100 reader-appeal score, leftover prompt/assistant text (hard fail).
 """
 
 import argparse
@@ -135,6 +136,27 @@ EMOTION_LABEL = (
     r"a wave of [a-z]+ (?:washed|swept|crashed)|the air (?:was )?(?:thick|heavy) with [a-z]+|"
     r"emotions? (?:swirled|churned|warred)|couldn'?t help but feel)\b"
 )
+# Stock body reactions, smells and spelled-out themes. In a 2026 comparison of about 61,600 stories (StoryScope,
+# arXiv 2604.03136) AI fiction used body sensations for feelings in 81% of stories against 38% for people, smells in
+# 82% against 57%, and had the narrator explain the theme in 77% against 52%. One is fine; a habit is the problem.
+_BODY = r"(?:chest|throat|stomach|gut|jaw|breath|pulse|heart|shoulders|lungs|belly|spine|skin|knees)"
+BODY_REACTION = (
+    r"\b(?:his|her|my|their|your|[A-Z][a-z]+'s) " + _BODY + r" (?:[a-z]+ )?(?:tighten|clench|hitch|dropp?|churn|twist|knot|hammer|pound|"
+    r"rac(?:e|ing)|skipp|caught|catch|sank|sink|tens(?:e|ing)|stutter|lurch|flutter|crawl|prickl|buckl|ach(?:e|ing)|thud|seiz|constrict|squeez|flipp)\w*|"
+    r"\b(?:knot|lump|weight|chill|shiver|pit) (?:[a-z]+ )?(?:form|settl|ran|run|crept|creep|lodg|rose|coil)\w* (?:in|down|up|through|on|at)\b|"
+    r"\blet out (?:a|the) (?:[a-z]+ )?breath\b|\bbreath (?:he|she|I|they) (?:hadn'?t|didn'?t)\b|\bblood (?:ran|went|turned) cold\b|"
+    r"\bknuckles (?:went |turned |were |gone )?whit\w+|\bswallowed hard\b|\bcold sweat\b"
+)
+SMELL = r"\b(?:smell\w*|scent\w*|reek\w*|stench|stink\w*|stank|odou?rs?|aromas?|whiff)\b"
+THEME_LINE = (
+    r"\b(?:(?:maybe|perhaps) (?:that|this) was (?:the point|what|why|all|enough)|that was the thing about|"
+    r"(?:it|this|that) (?:was|had) never (?:been )?(?:really |just |only )?about\b|some things (?:were|are|couldn'?t|can'?t|don'?t)\b|"
+    r"(?:he|she|I|they) (?:had )?(?:finally |slowly |only now )?(?:learned|understood|realized) (?:then |now )?that (?:[a-z]+ ){0,3}"
+    r"(?:power|love|trust|money|family|strength|kindness|life|people|courage|freedom|revenge)\b|"
+    r"and (?:somehow,? |for now,? )?that was enough)"
+)
+EXPOSITION = (r"\b(?:as (?:you|we) (?:all )?(?:already )?know|as you(?:'re| are) (?:well |all )?aware|you know as well as I do that|"
+              r"let me remind you|I don'?t (?:have|need) to tell you that)\b")
 CONNECTOR_START = (
     r"(?:^|(?<=[.!?]\s))(?:Then|Immediately|Subsequently|Afterwards|Following that|At the same time|Meanwhile|"
     r"However|Thus|Therefore|Consequently|Moreover|Furthermore|Next|Soon after|Without hesitation),"
@@ -315,6 +337,43 @@ def duplicate_chapters(named_texts, threshold=DUP_CHAPTER):
     return out
 
 
+def said(text):
+    """Every quoted line with its offset."""
+    return [(m.start(1), m.group(1)) for m in re.finditer(r"[\"“]([^\"”\n]+)[\"”]", text)]
+
+
+def names_as_address(text):
+    """Lines where a speaker calls the other person by name. People who are already talking rarely do."""
+    known = set(re.findall(r"(?<=[a-z,;] )([A-Z][a-z]{2,})\b", mask_quotes(text)))
+    return [(line_of(text, at), m.group(1)) for at, q in said(text)
+            for m in re.finditer(r"(?:^|, )([A-Z][a-z]{2,})(?=[,.!?]|$)", q) if m.group(1) in known]
+
+
+def overused_phrases(texts, sizes=(3, 4, 5), min_chapters=3, min_total=4, limit=12):
+    """Phrases that keep coming back from chapter to chapter. texts: [(number, text)], usually the last five or six.
+
+    Returns [(phrase, total uses, chapters)]. A single chapter never shows this habit; a reader who binges does see it.
+    """
+    small = STOPWORDS | {"my", "me", "him", "them", "its", "our", "your"}
+    seen = {}
+    for n, text in texts:
+        for s in split_sentences(mask_panels(text)):
+            t = [w.lower().replace("’", "'") for w in words(s)]
+            for k in sizes:
+                for i in range(len(t) - k + 1):
+                    g = tuple(t[i:i + k])
+                    if sum(w in small for w in g) >= k - 1 or any(c.isdigit() for w in g for c in w):
+                        continue
+                    seen.setdefault(g, {})[n] = seen.get(g, {}).get(n, 0) + 1
+    hits = [(" ".join(g), sum(d.values()), sorted(d)) for g, d in seen.items() if len(d) >= min_chapters and sum(d.values()) >= min_total]
+    out = []
+    for h in sorted(hits, key=lambda h: (-h[1], -len(h[0]))):
+        if not any(f" {h[0]} " in f" {o[0]} " or f" {o[0]} " in f" {h[0]} " for o in out):
+            longer = [x for x in hits if f" {h[0]} " in f" {x[0]} " and x[1] >= 0.8 * h[1]]
+            out.append(max(longer, key=lambda x: len(x[0])) if longer else h)
+    return out[:limit]
+
+
 def mask_panels(text):
     return re.sub(r"\[[^\]\n]*\]", " ", text)
 
@@ -449,6 +508,17 @@ def check(text, exact_terms=None, banned_terms=None, wc_range=None, channel="ML"
     iss["mistranslation_traps"] = traps
     iss["check_host"] = [(ln, f"{m}: if this is 宿主, use the name or 'you'") for ln, m in find_all(AMBIGUOUS_HOST, text)] if not allow_host else []
 
+    narration = mask_quotes(text)
+    body_hits = find_all(BODY_REACTION, narration)
+    iss["body_reactions"] = body_hits if len(body_hits) > max(2, 2 * per_k) else []
+    smells = find_all(SMELL, narration)
+    iss["smell_imagery"] = smells if len(smells) > 2 else []
+    iss["explains_theme"] = find_all(THEME_LINE, narration)
+    quotes = said(text)
+    iss["recites_setting"] = [(line_of(text, at), m.group(0)) for at, q in quotes for m in re.finditer(EXPOSITION, q, re.I)]
+    called = names_as_address(text)
+    iss["names_in_dialogue"] = called if len(called) >= 5 and len(called) > 0.2 * len(quotes) else []
+
     iss["colon_dialogue"] = find_all(r":[ \t]*[\"“]", text, 0)
     iss["punct_outside_quotes"] = find_all(r"[\"”][,.](?!\.)", text, 0)
 
@@ -568,6 +638,11 @@ def check(text, exact_terms=None, banned_terms=None, wc_range=None, channel="ML"
     score += min(8, len(iss["announced_insight"]) * 4)
     score += min(10, len(iss["emotion_labeling"]) * 3)
     score += min(6, len(iss["dash_sandwich"]) * 3)
+    score += min(8, len(iss["body_reactions"]) * 1.5)
+    score += min(6, len(iss["explains_theme"]) * 3)
+    score += min(6, len(iss["recites_setting"]) * 3)
+    score += 3 if iss["smell_imagery"] else 0
+    score += 3 if iss["names_in_dialogue"] else 0
     score += min(8, len(iss["metronome_rhythm"]) * 4)
     score += 4 if iss["connector_overuse"] else 0
     score += 4 if iss["tricolon_overuse"] else 0
@@ -635,7 +710,8 @@ def reader_appeal(paras, wc, dialogue_ratio, walls, flat_ending, ht="none", chan
     if pts["mobile"] < 20:
         notes.append(f"Mobile: avg paragraph {avg_para:.0f} words; keep most under 40 and split walls")
     if wc >= 800 and sensory is not None and len(sensory) <= 1:
-        notes.append("Sensory grounding: add non-visual details (sound, touch, temperature, smell) to avoid flat AI staging")
+        notes.append("Grounding: the scenes have almost nothing to see or handle; one object or sound somebody uses is enough. "
+                     "Do not add smells or body sensations to fill this")
 
     total = sum(pts.values())
     if repeated >= REPEAT_FAIL:
@@ -669,10 +745,8 @@ def print_report(name, r):
 
 def milestone_note(total_words: int, n_chapters: int) -> str:
     notes = []
-    if total_words >= 20000:
-        notes.append("Reached 20,000+ words (ideal Inkstone contract application window -> run 100-pt evaluation)")
-    elif total_words >= 12000:
-        notes.append("Reached 12,000+ words (contract button unlocked; recommend 20k-30k before applying)")
+    if total_words >= 12000:
+        notes.append("Reached 12,000+ words (the official minimum to apply -> run `webnovel.py contract` and `webnovel.py submit`)")
     elif total_words >= 4000:
         notes.append("Reached 4,000+ words (Vetting milestone -> polish cover, synopsis, and Ch.1-3)")
     else:

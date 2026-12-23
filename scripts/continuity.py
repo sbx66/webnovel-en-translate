@@ -68,12 +68,15 @@ def split_sections(text):
     return out
 
 
+THRILL_LEDGERS = ("爽点台账.md", "thrills.md")  # read by thrills.py; not a money ledger and not a note on facts
+
+
 def note_files(proj):
     t = proj.get("tracking")
     if t and t.is_file():
         return [t]
     if t and t.is_dir():
-        return sorted((p for p in t.glob("*.md") if not p.name.startswith("_")), key=qa_check.natural_key)
+        return sorted((p for p in t.glob("*.md") if not p.name.startswith("_") and p.name not in THRILL_LEDGERS), key=qa_check.natural_key)
     return []
 
 
@@ -139,7 +142,8 @@ def notes_for_chapter(proj, chapter_no, outline="", budget=9000):
     for s in reversed(recent):  # newest first, so the budget drops the oldest
         add(s["title"] or s["file"], s["body"])
     for s in standing:
-        add(f"{s['title']} (standing note; newer entries above win)", s["body"])
+        if has_content(s["body"]):
+            add(f"{s['title']} (standing note; newer entries above win)", s["body"])
     if thread_lines:
         add("Earlier notes on this chapter's threads", "\n".join(thread_lines[:12]))
     text = "\n\n".join(["(Newest first. When two entries disagree, the upper one wins.)", *out] if out else [])
@@ -148,6 +152,12 @@ def notes_for_chapter(proj, chapter_no, outline="", budget=9000):
     for s in stale_cards(proj, chapter_no - 1):
         text += f"\n\n(Skipped {s['file']}: it still says current chapter {s['says']}, but Ch.{s['latest']} is written.)"
     return text.strip()
+
+
+def has_content(body):
+    """False for an empty template: nothing at all, or only tables without a filled row."""
+    text = [ln for ln in body.splitlines() if ln.strip() and not ln.strip().startswith("|")]
+    return bool(text) or any(any(row) for _, rows in _tables(body) for row in rows)
 
 
 def _tables(text):
@@ -248,8 +258,9 @@ def check_knowledge(texts, chapters, narrator="Narrator (I)"):
 
 
 def _plain(s):
+    """Lower-case words only. An apostrophe counts inside a word (don't); around one it is a quotation mark."""
     s = s.lower().replace("’", "'").replace("‘", "'")
-    return " ".join(re.findall(r"[a-z0-9']+", s))
+    return " ".join(re.findall(r"[a-z0-9]+(?:'[a-z0-9]+)*", s))
 
 
 def _said_in(quote, tokens, gap=6):

@@ -9,7 +9,7 @@ Reads every chapter file in the folder (natural order). The first N (--published
 the rest are your buffer. Reports:
   - total / published / buffer words, buffer days at your daily target
   - MGS check: release days below the daily word floor (default 1,500 words a day, all chapters added up)
-  - distance to 4,000 (Vetting), 12,000 (contract button), 20,000-30,000 (best time to apply)
+  - distance to 4,000 words (first screening) and 12,000 words (official minimum for a contract application)
   - distance to the paywall chapter if given
   - risk level: buffer < 3 days = HIGH, < 7 = MEDIUM
 """
@@ -21,8 +21,7 @@ import sys
 from pathlib import Path
 
 MILESTONES = [(4000, "Vetting: polish cover, synopsis, Ch.1-3"),
-              (12000, "Contract button unlocks"),
-              (20000, "Best window to apply for contract (20k-30k)")]
+              (12000, "Contract application opens")]
 
 
 def words(s):

@@ -102,7 +102,7 @@
 ## 八、作者文风指纹 & 样章位
 
 ```markdown
-### Style Preset（用 examples.md 第 5 节模板提取）
+### Style Preset（用 examples.md 第 7 节模板提取）
 - 平均句长 / 短句占比：
 - 段落习惯：
 - 对话占比与标签习惯：

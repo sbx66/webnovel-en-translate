@@ -27,7 +27,7 @@
 
 1. **打破对称结构（Break up symmetrical structures）**：不要每段行数雷同、不要强行凑排比或三连项（合并、拆分或删掉多余项）。
 2. **替换空洞连接词（Replace empty connectors）**：删掉 `Furthermore`, `Moreover`, `In addition`, `Consequently`, `It is worth noting that`，直接用动作和因果衔接。
-3. **加入具体感官与真实细节（Add concrete details）**：用具体动作、数字、声音、触感替代抽象形容词（如“大幅提升”不如具体数字，“非常生气”不如摔杯子/咬牙）。
+3. **加入具体细节（Add concrete details）**：用具体动作、数字、声音、物件替代抽象形容词（“大幅提升”不如具体数字，“很穷”不如鞋底的胶带）。情绪不归这条管，见第八节第 4 层。
 4. **保留鲜明立场与情绪（Keep a real voice / opinion）**：去掉中立、圆滑、面面俱到的“老师讲课腔”，人物和叙述者要有偏见、有脾气、有失控感。
 5. **拉大句长波动（Vary sentence length）**：刻意把 3–5 词的极短句（制造冲击与打脸节奏）和 20–25 词的长句混搭。
 6. **恰当使用日常口语（Use everyday language selectively）**：用 `is / has / got / said` 替代 `serves as / boasts / acquired / remarked`。
@@ -70,7 +70,7 @@
 1. **砍掉“思维回声”（Thought-Looping）**：AI 爱把同一个情绪换着花样连说三遍（如“一阵恐惧袭来 + 他知道一切变了 + 这种认知压在胸口”）。**直接删掉后两句**，相信读者看一遍就懂。
 2. **清理“过滤词”（Filter Words）**：删掉 `he felt / she saw / they realized / he heard`（中文“他感到 / 他看到 / 他意识到”），去掉主语过滤层，直接把画面和物理动作砸到读者脸上。
 3. **给对话加“毛刺与潜台词”**：AI 对话太有礼貌、语法太完美、总是严丝合缝回答问题。刻意加入**打断、回避、答非所问、半截话**，以及“嘴上说没事、动作却露馅”的反差。
-4. **用“狼狈的触觉/嗅觉”替代“华丽的视觉词”**：少用 `gleaming / majestic / shimmering / palpable` 等浮空视觉形容词，换成灰尘味、发酸的手臂、汗湿的衣领、鞋底碾碎石等接地气的物理感官。
+4. **华丽形容词换成具体的东西，但别改成堆气味和体感**：`gleaming / majestic / shimmering / palpable` 换成看得见的物件（贴胶带的手机、磨歪的鞋跟），一个场景一两个就够。气味和身体反应 AI 写得比真人多得多（数据见第八节第 4 层），能不用就不用。
 5. **三遍法流水线（绝不指望一遍出终稿）**：
    - 第一遍（铺节拍）：只按细纲铺开动作与对话。
    - 第二遍（削骨）：专门删副词、删过滤词、删 `-ing` 堆砌和段尾总结升华。
@@ -108,19 +108,13 @@
 - 空心名词/动词：`navigate`, `journey`（泛用）, `grounded`, `genuine`, `at its core`, `speaks to`, `carries weight`, `let that sink in`, `sit with`, `that landed`
 
 **套路身体语言（命中即替换成本角色独有的动作）**
-- `jaw worked`, `throat tightened`, `said thickly`, `a wet laugh`, `with two fingers`, 捂嘴哭、膝盖咔响、动不动写气味
+- `jaw worked`, `throat tightened`, `said thickly`, `a wet laugh`, `with two fingers`, 捂嘴哭、膝盖咔响、胸口发紧、屏住呼吸、出冷汗、动不动写气味
 
 **AI 高频名字（起名避开；qa_check.py 会提示）**
 - 人名：Elara, Lyra, Mira, Mara, Maren, Calder, Voss, Holloway, Hale, Ashby, Pell, Okafor
 - 地名/组织：Raven- 开头（Ravensmoor）、Ironhaven、The Northern Reaches、The Council
 
-**剧情层 AI 病**
-- 主角被动：事件推着走，不主动选择
-- 冲突秒解：麻烦一章内顺利解决，不留尾巴（网文最伤追读）
-- 天降便利：障碍凭空消失、道具刚好出现
-- 对白无潜台词，人物说出作者的主题
-- 角色模板化：慈母心大妈、冷血律师、蠢萌好友；孩子都一个声音
-- 设定漂移：伤势、年龄、时间前后对不上（用 Story Bible 账本防）
+**剧情层 AI 病**：见第十一节，换词治不好。
 
 ## 八、四层模型：为什么换完词还是像 AI
 
@@ -150,13 +144,24 @@
 
 ### 第 4 层：视角抽离感（叙事信息密度）
 - AI 默认站在上帝视角冷静评判。小说要把文字按在 POV 角色的**偏见和感官盲区**里：角色看不见背后的表情，情绪上头时不会冷静分析自己"既愤怒又委屈"。
-- **情绪贴标签**（`emotion_labeling`）是头号死穴，英文和中文是同一个病：
+- **情绪怎么写：动作、直说、藏着不说，三种轮着用。** 以前的版本要求“情绪只写动作”，这是错的，动作写满了反而更像 AI。[StoryScope](https://arxiv.org/abs/2604.03136) 比较了约 6 万篇短篇小说（不是连载，当参考）：
 
-| ❌ AI 写法 | ✅ 改法：只写可观察的动作 |
-| :--- | :--- |
-| She felt a mix of anger and grief, and began planning her next move. | She set the cup down. The base clicked against the table. She glanced at the door and said nothing, one finger resting on the rim. |
-| A flicker of doubt crossed his face. | He read the last line twice. |
-| The air was thick with tension. | Nobody reached for the bill. |
+| 写法 | AI 写的故事里出现 | 人写的故事里出现 |
+| :--- | :--- | :--- |
+| 用身体感觉表示情绪（胸口发紧、手心出汗） | 81% | 38% |
+| 写气味 | 82% | 57% |
+| 直接说出情绪（He was afraid.） | 8% | 29% |
+
+  官方写作指南也说展示和直说要搭配（见 [official-rules.md](./official-rules.md)）。所以：
+
+| 情况 | 怎么写 | 例子 |
+| :--- | :--- | :--- |
+| 关键时刻、节奏快 | 直说，越短越好 | He was scared. |
+| 人物不愿承认 | 藏着，写他避开什么 | "How's your mother?" he said, and folded the bill again. |
+| 这个动作只有他会做 | 写动作 | He counted the ridges in the floor mat. Fourteen. |
+| 套话标签：a mix of anger and grief / a flicker of doubt crossed his face / the air was thick with tension | 删掉，或换成上面三种之一 | He read the last line twice. / Nobody reached for the bill. |
+
+  一章里同一种用了三次以上就换。胸口、喉咙、呼吸、下巴、冷汗一章最多一次（`body_reactions` 会标出来）。
 
 - **NPC 空动作**：走进来、拿起文件、看窗外、坐下思考，全是没信息量的镜头记录。每个动作都要泄露点什么：谨慎、悬念或抉择。
   - ✅ He pushed the door halfway and left the light off. The car was still parked downstairs. He flipped to the signature page, then closed the file.
@@ -187,7 +192,7 @@
    - 两个都没有：删掉或重写。
 4. **把 AI 当多稿生成器**：关键转折和重要对话，用 2 种截然不同的节奏各写一版，挑最像人话的拼接。最后出声读一遍，凡是像朗诵腔、鸡汤总结、客服回复的，当场改。
 
-## 十、17 项指标与 0–100 AI 味评分
+## 十、22 项指标与 0–100 AI 味评分
 
 | # | 指标 | 脚本是否自动检测 |
 | :--- | :--- | :--- |
@@ -201,16 +206,41 @@
 | 8 | 文字墙（单段 > 80 词） | 是 |
 | 9 | 思维回声（同一情绪连说 2–3 遍） | 人工 |
 | 10 | 换词强迫症 | 人工 |
-| 11 | 意义注水 / 段尾升华 | 人工 |
-| 12 | 对话过于完整礼貌、无潜台词 | 人工 |
+| 11 | 意义注水 / 段尾升华 | 部分（见 20） |
+| 12 | 对话过于完整礼貌、无潜台词 | 人工，见 [dialogue.md](./dialogue.md) |
 | 13 | 镜像对称句 / 强行三连 | 是 |
 | 14 | 自夸洞察（That's the real unlock） | 是 |
-| 15 | 情绪贴标签（a mix of anger and…） | 是 |
+| 15 | 套话式情绪标签（a mix of anger and…；直说 He was scared 不算） | 是 |
 | 16 | 节拍器节奏（连续 6 句 15–25 词） | 是 |
 | 17 | 连接词开头过密 / 破折号夹心 | 是 |
+| 18 | 用身体反应写情绪太多 | 是 |
+| 19 | 气味描写太多 | 是 |
+| 20 | 旁白替读者总结意义（That was the moment he understood…） | 是 |
+| 21 | 对话念双方都知道的设定（As you know…） | 是 |
+| 22 | 对话里反复叫对方名字 | 是 |
 
 **评分标尺**（`qa_check.py` 输出，人工复核可上下调 10 分）：
 - **分数是线索，不是关卡**：在一本真实连载上，它分不出旧稿和定稿。看标出的句子，不要为分数改稿；Webnovel 也没有公布过任何 AI 味分数线
 - **0–25**：没有明显信号
 - **26–35**：看标出的句子，确实别扭再局部精修（edit）
 - **> 35**：信号很多，先通读，再决定是否整章重构（rewrite）；**最多迭代 3 轮**，改完用 `webnovel.py compare` 盲比，确认真的更好。
+
+自动写作时，前几章里用滥的短语会列给写手，让它这一章换个说法（`qa_check.py` 的 `overused_phrases`）。
+
+## 十一、剧情层检查：换词治不好的那部分
+
+StoryScope 还发现，光改词句，AI 故事和人写的差别几乎没有缩小；差别主要在**故事怎么走**。写完先查这张表，再去管用词。
+
+| 毛病 | 数据（AI / 人） | 怎么看出来 | 怎么改 |
+| :--- | :--- | :--- | :--- |
+| 讲道理 | 旁白解释主题 77% / 52% | 段尾或章尾有一句“他终于明白了……” | 整句删掉；读者没看懂就改前面的戏 |
+| 辩论式对话 | 59% / 34% | 两个人轮流摆观点，像在开会 | 让其中一个人想要别的东西，岔开、走人、讨价还价 |
+| 没支线 | 79% / 57% | 只有主角一件事在动 | 给一个配角自己的小算盘，两三章露一次面 |
+| 太顺 | — | 麻烦当章解决，没付代价 | 赢了也丢一样东西，或者赢的方式带来新麻烦 |
+| 冲突不升级 | Claude 写的尤其明显 | 第 5 章的危险和第 1 章差不多 | 每章问：现在比开头多了什么可以失去 |
+| 结尾太安静 | Claude 写的尤其明显 | 停在回家、睡觉、看夜景 | 往前砍，停在问题最尖的那一句 |
+| 主角被动 | — | 去掉主角，剧情照样发生 | 让他做一个会后悔的决定 |
+| 天降便利 | — | 道具、证人刚好出现 | 提前几章埋下，或者改成主角自己换来的 |
+| 模板角色 | — | 慈母、冷血律师、蠢萌好友 | 给一个和身份相反的习惯 |
+
+自动写作里，“剧情”审稿人就按这张表查（[auto-write.md](./auto-write.md)）。

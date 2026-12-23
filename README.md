@@ -4,16 +4,16 @@
 
 **面向 Webnovel / Inkstone 的英文网文 Agent Skill**
 
-中文网文出海翻译 · 英文原创直写 · 男频 / 女频双频道
+全自动写审改 · 中文网文出海翻译 · 英文原创直写 · 男频 / 女频双频道
 
-从开书、写作、去 AI 味、防吃书，到签约评估、包装运营，一条龙搞定
+一句话写完一章：自己定爽点、自己写、四个智能体同时审、自己改，再请没看过的新读者试读，最后打包投稿
 
 <br>
 
-![version](https://img.shields.io/badge/version-3.3-4F46E5?style=for-the-badge)
+![version](https://img.shields.io/badge/version-4.0-4F46E5?style=for-the-badge)
 ![python](https://img.shields.io/badge/python-3.9+-3776AB?style=for-the-badge&logo=python&logoColor=white)
 ![deps](https://img.shields.io/badge/依赖-零-22C55E?style=for-the-badge)
-[![Tests](https://img.shields.io/github/actions/workflow/status/sbx66/webnovel-en-translate/test.yml?branch=main&style=for-the-badge&label=tests)](https://github.com/sbx66/webnovel-en-translate/actions/workflows/test.yml)
+[![Tests](https://img.shields.io/github/actions/workflow/status/sbx20100804/webnovel-en-translate/test.yml?branch=main&style=for-the-badge&label=tests)](https://github.com/sbx20100804/webnovel-en-translate/actions/workflows/test.yml)
 ![license](https://img.shields.io/badge/license-MIT-64748B?style=for-the-badge)
 
 <br>
@@ -59,12 +59,12 @@ Gemini CLI、Claude Code 等支持 Skill 的 Agent；ChatGPT / Gemini / DeepSeek
 
 ```bash
 # Gemini CLI
-git clone https://github.com/sbx66/webnovel-en-translate.git ~/.gemini/config/skills/webnovel-en-translate
+git clone https://github.com/sbx20100804/webnovel-en-translate.git ~/.gemini/config/skills/webnovel-en-translate
 ```
 
 ```bash
 # Claude Code
-git clone https://github.com/sbx66/webnovel-en-translate.git ~/.claude/skills/webnovel-en-translate
+git clone https://github.com/sbx20100804/webnovel-en-translate.git ~/.claude/skills/webnovel-en-translate
 ```
 
 **② 开一本书**
@@ -78,9 +78,9 @@ python3 scripts/init_book.py "My System Novel" --mode original --channel ml --di
 
 **③ 在对话里直接唤起功能菜单（也可以一句话直达）**
 
-> 💬 打开 `webnovel-en-translate`（自动检测当前书目进度并弹出 **1–9 号功能选择菜单**，回数字即可点选）
+> 💬 打开 `webnovel-en-translate`（弹出 **1–9 号功能菜单**，回数字即可）
 >
-> 💬 或者一句话直达：「用 webnovel-en-translate 写第 1 章，男频都市系统，先给 Beat Sheet」
+> 💬 或者一句话直达：「自动写下一章」「写到 12000 词，写完做投稿包」「审第 5 章，有问题直接改」
 
 **④ 终端交互式菜单 / 写完一键全检（统一 CLI）**
 
@@ -88,7 +88,10 @@ python3 scripts/init_book.py "My System Novel" --mode original --channel ml --di
 # 不带子命令直接运行，打开 1-9 号终端交互式功能菜单
 python3 scripts/webnovel.py ~/Desktop/my-system-novel
 
-# 写第 1 章前打包上下文任务书（大纲 + 术语 + 出场角色卡 + 伏笔 + 邻章衔接）
+# 自动写下一章（它说一步，智能体做一步，再跑同一条命令，直到 STATE: DONE）
+python3 scripts/webnovel.py auto ~/Desktop/my-system-novel
+
+# 自己写：先打包上下文任务书（大纲 + 术语 + 出场角色卡 + 伏笔 + 邻章衔接）
 python3 scripts/webnovel.py context ~/Desktop/my-system-novel --chapter 1
 
 # 写完一键全检（质检 + 书名/章节名 + 设定防吃书 + 伏笔债 + 声线 + 存稿）
@@ -112,9 +115,12 @@ python3 scripts/webnovel.py dashboard ~/Desktop/my-system-novel
 <td width="50%" valign="top">
 
 #### ✍️ 写作
-- **双模式**：`Translate` 去水脱敏 → 两步按意翻译 → 去 AI 味与代词核对；`Original` Beat Sheet → 英语思维直写 1,200–1,800 词
+- **全自动写审改**（`webnovel.py auto`）：3 个爽点挑 1 个 → 写 → 读者、剧情、事实、英文四个智能体同时审，互相看不到 → 只改有依据的地方 → 两个不知情的读者逐处盲比，没变好就退回 → 交稿页
+- **零参考新读者**：只拿到正文的陌生人从第 1 章读起，说出在哪想走、接下来想看什么，他的要求进下一章的计划
+- **双模式**：`Translate` 去水脱敏 → 两步按意翻译 → 去 AI 味与代词核对；`Original` 细纲 → 英语思维直写，新书默认 1,500–2,000 词
 - **双频道**：`ML` 男频 / `FL` 女频，各有题材、爽点、文风和雷区
-- **档位**：质量 `Quick / Normal / Refined`；去 AI 味 `detect / edit / rewrite`
+- **爽点台账**（`webnovel.py thrills`）：读者在等什么、哪件过期没还、接下来五章先还哪件；男频女频各有爽点库
+- **档位**：完整 / `--quick`；去 AI 味 `detect / edit / rewrite`
 
 </td>
 <td width="50%" valign="top">
@@ -137,7 +143,7 @@ python3 scripts/webnovel.py dashboard ~/Desktop/my-system-novel
 - **连续性核对**（`webnovel.py continuity`）：写下一章前自动带上你手记里的最新状态；核对账本算术、谁提前说漏秘密、手记引用的台词还在不在正文
 - **改稿影响检查**（`webnovel.py impact`）：改完旧章，列出哪些手记、细纲和章节还在用旧的金额、时间、人名、台词
 - **弹窗自动记账**（`webnovel.py payouts`）：从系统弹窗读出每笔花销 × 倍率 = 到账，算错的、没到账的直接指出来
-- **完稿闭环**：正文 → 章节总结 → 6 视角审核 → GO / 改 / 重写
+- **写完自动回写**：每章的状态、钱、谁知道什么、埋下的伏笔自动记进手记，下一章开写前自动读
 
 </td>
 <td width="50%" valign="top">
@@ -146,8 +152,9 @@ python3 scripts/webnovel.py dashboard ~/Desktop/my-system-novel
 - **数据分析**（`webnovel.py data`）：把后台截图或表格给 AI，用大白话告诉你读者在哪一章走掉、最近是涨是跌、换封面书名有没有用
 - **黄金三章漏斗**（`webnovel.py golden3`）：按四种常见开篇范式检查前三章的抓力、钩子接力和收藏点（经验规则，不是平台数据）
 - **1~N 章子智能体连读总诊 & 后续推演**（`webnovel.py analyze`）：追读心电图 + 并行子智能体精读 + 接下来 3–5 章高留存走法处方
-- 第 3 章、4,000 词、20,000 词节点自动做 **100 分 Inkstone 签约评估**
-- 一键转 Inkstone 纯文本，存稿预警，拆书、封面、简介、申请表、后台数据救书
+- **签约风险清单**（`webnovel.py contract`）：逐条对照官方公布的拒签原因，不打总分、不假装能预测结果
+- **投稿包**（`webnovel.py submit`）：简介、申请表三栏、标签、封面提示词逐项查规则，正文转成可直接粘贴的纯文本；从不替你上传
+- 官方门槛、AI 规定、前三章要求整理成一页，每条带链接和日期
 
 </td>
 </tr>
@@ -157,25 +164,33 @@ python3 scripts/webnovel.py dashboard ~/Desktop/my-system-novel
 
 <a id="flow"></a>
 
-## 🔄 每章标准流程
+## 🔄 自动写一章的流程
 
 ```mermaid
 flowchart LR
-    A[📦 webnovel context<br>打包细纲/伏笔/邻章] --> B[✍️ 写 / 译正文]
-    B --> C{翻译模式?}
-    C -- 是 --> D[🔢 align_check<br>数字术语对账]
-    C -- 否 --> E
-    D --> E[🔍 webnovel check<br>硬错误 / 设定 / 伏笔<br>手记 / 结尾人工判断]
-    E --> F[📝 回写 Delta]
-    F --> G[📄 format_inkstone]
-    G --> H[🚀 发布 & dashboard]
+    A["🎯 定爽点<br>3 选 1，结尾 3 选 1"] --> B["✍️ 写正文"]
+    B --> C["🔍 四个智能体同时审<br>读者 / 剧情 / 事实 / 英文"]
+    C --> D["🛠️ 改<br>有依据的才改"]
+    D --> E["⚖️ 盲比<br>没变好就退回"]
+    E --> F["👤 零参考新读者<br>前三章请 3 个"]
+    F -- 两人卡在同一处 / 过半想走 --> D
+    F --> G["📒 记台账和手记<br>出交稿页"]
+    G -- 新读者的要求 --> A
+    G --> H["📦 投稿包"]
 ```
+
+- 直接改的：查实的错误、两个以上的人指出的同一处。**只有一个人提的列给你决定**，回“改 1、3”就行。
+- 每条意见必须引用原句，在正文里找不到的作废；不打总分。
+- 最多改两轮；旧稿自动备份；中途断了再跑同一条命令就接着来。
+- 一章大约 11–13 个模型任务（前三章多，因为请 3 个新读者），`--quick` 约 6 个。
+
+手动写也行：`context` 打包任务书 → 写或译 → 翻译的跑 `align_check` → `check` → 回写手记 → `format_inkstone`。
 
 | 频率 | 要做的事 |
 | :--- | :--- |
 | 🗓️ 每天发布前 | 跑 `schedule.py`，存稿保持 **7 天以上** |
-| 🔟 每 10 章 | 整卷 `qa_check.py chapters/` + `voice_check.py`；让 AI 做一次记忆压缩 |
-| ⭐ 前 3 章 / 付费卡点章 | 用 `Refined` 档，改完用 `webnovel.py compare` 做新旧稿盲比 |
+| 🔟 每 10 章 | 整卷 `qa_check.py chapters/` + `voice_check.py`；`thrills` 看有没有欠着没还的；让 AI 做一次记忆压缩 |
+| ⭐ 前 3 章 / 付费前后两章 | 跑完整流程，别用 `--quick`；最好再找一个真人读 |
 
 ---
 
@@ -185,12 +200,14 @@ flowchart LR
 | :--- | :--- |
 | 🧭 **打开功能菜单自己选** | **「打开 `webnovel-en-translate`」（弹出 1–9 号菜单，回数字点选）** |
 | 🆕 开新书 | 「用 webnovel-en-translate 开一本男频都市系统新书」 |
-| 🌐 翻译 | 「翻译第 12 章，女频，Refined 档」 |
-| ✍️ 英文直写 | 「用英文直写下一章，先给 Beat Sheet」 |
-| 🤖 只查 AI 味 | 「这章去 AI 味，只打分不改（detect）」 |
+| 🌐 翻译 | 「翻译第 12 章，女频」 |
+| 🤖 **全自动写** | **「自动写下一章」「连写 3 章」「写到 12000 词，写完做投稿包」** |
+| 🛠️ 审完直接改 | 「审第 5 章，有问题直接改」，看完交稿页回「改 1、3」 |
+| ✍️ 自己一步步来 | 「用英文写下一章，先给我看细纲」 |
+| 🧹 只查 AI 味 | 「这章去 AI 味，只打分不改（detect）」 |
 | ⭐ 黄金三章体检 | 「对标 Webnovel 榜单审一下我的黄金三章能不能留住人加书架」 |
 | 📚 阶段全量诊断 & 后续怎么写 | 「把我写的 1–14 章交给子智能体连读分析，看看哪掉读者、接下来怎么写最吸睛」 |
-| 📝 签约评估 | 「按 100 分签约评估审一下前 3 章」 |
+| 📝 准备投稿 | 「看看这本书签约有什么风险」「做投稿包」 |
 | 🎨 写包装 / 起书名 | 「帮我起 5 个英文书名并跑 title_check 打分」「帮我写 Inkstone 申请表 / 简介」 |
 | 💭 分析评论 | 「这是第 10–15 章的评论，帮我分析该改什么」 |
 | 🩺 救数据 | 「曝光高点击低怎么救」 |
@@ -205,7 +222,10 @@ flowchart LR
 
 | 脚本 | 用途 | 什么时候用 |
 | :--- | :--- | :--- |
-| **`webnovel.py`** | **统一总控 CLI & 1–9 号交互菜单（`menu / init / doctor / check / golden3 / analyze / cards / titles / context / dashboard / contract / continuity / payouts / impact / data / compare`）** | **日常首选入口** |
+| **`webnovel.py`** | **统一总控 CLI & 1–9 号交互菜单（`auto / thrills / submit / menu / init / doctor / check / golden3 / analyze / cards / titles / context / dashboard / contract / continuity / payouts / impact / data / compare`）** | **日常首选入口** |
+| **`auto_write.py`** | **自动写审改的流程控制：排步骤、核对引用、合并意见、盲比、退回、交稿页** | **写每一章** |
+| **`thrills.py`** | **爽点台账：读者在等什么、过期没还、接下来五章的安排** | **定下一章之前** |
+| **`submit_pack.py`** | **查简介和申请表，打投稿包** | **投稿前** |
 | `manuscript_analyze.py` | **黄金三章连续转化漏斗（0–100）+ 1~N 章追读心电图 & 子智能体分窗器** | **前三章打磨 / 阶段复盘卡文** |
 | `init_book.py` | 一键开书或 `--bind` 无损绑定已有项目 | 开新书 / 接入旧书 |
 | `qa_check.py` | 质检 + 双评分 + MATTR + 整卷体检 | 每章写完 |
@@ -224,8 +244,30 @@ flowchart LR
 | `schedule.py` | 日更、存稿、签约节点 | 每天 |
 | `build_exports.py` | 导出给网页端 AI | 用 ChatGPT 等网页版时 |
 
+<details open>
+<summary><b>🤖 webnovel.py auto</b>：全自动写、审、改、试读</summary>
+
+```bash
+python3 scripts/webnovel.py auto 书的文件夹                               # 写下一章
+python3 scripts/webnovel.py auto 书的文件夹 --chapters 3                  # 连写三章
+python3 scripts/webnovel.py auto 书的文件夹 --until-words 12000 --submit  # 写到够申请签约，再打投稿包
+python3 scripts/webnovel.py auto 书的文件夹 --chapter 5                   # 已有的章，审完直接改
+python3 scripts/webnovel.py auto 书的文件夹 --chapter 5 --fix 1,3         # 按交稿页的编号改
+python3 scripts/webnovel.py auto 书的文件夹 --chapter 5 --ask "结尾换成他没追上"
+python3 scripts/webnovel.py auto 书的文件夹 --status                      # 写到哪了
+```
+
+- 脚本自己不调用模型，也不联网；它把每一步写成任务单，由你的 AI 去做，再检查结果
+- 交稿页在 `_auto/ch005/report.md`：新读者怎么说、改了哪几句（新旧对照）、需要你决定什么
+- 加 `--quick` 大约省一半；你用的工具开不了子智能体就加 `--solo`
+- 一章样稿实测（2026-12-23，改了两轮）：三个新读者都会点下一章，改了 8 处，另有 1 处盲比没赢，自动退回
+
+详细说明见 [auto-write.md](references/auto-write.md)。
+
+</details>
+
 <details>
-<summary><b>🧭 webnovel.py</b>：统一总控 CLI（推荐）</summary>
+<summary><b>🧭 webnovel.py</b>：统一总控 CLI</summary>
 
 ```bash
 # 1. 开新书，或无损绑定已有中文/英文小说目录（自动识别 正文/ 设定/ 大纲/）
@@ -244,8 +286,9 @@ python3 scripts/webnovel.py check ~/Desktop/my-system-novel --paywall 35
 python3 scripts/webnovel.py cards ~/Desktop/my-system-novel --write
 python3 scripts/webnovel.py titles ~/Desktop/my-system-novel --book-title "10,000x Tip Rebate"
 
-# 5. 生成签约前置体检单 & 零依赖可视化看板 dashboard.html
+# 5. 签约风险清单、投稿包 & 零依赖可视化看板 dashboard.html
 python3 scripts/webnovel.py contract ~/Desktop/my-system-novel
+python3 scripts/webnovel.py submit ~/Desktop/my-system-novel
 python3 scripts/webnovel.py dashboard ~/Desktop/my-system-novel
 ```
 
@@ -306,7 +349,8 @@ RESULT: NEEDS WORK          # 只因为样章太短；分数不影响结果
 | :--- | :--- |
 | 🔴 硬性错误（直接不合格） | 汉字 / 全角残留、直译雷区（integral、copy dungeon 等）、AI 提示词残留（"Certainly! Here is the next chapter"）、大段重复、低于字数下限 |
 | 🤖 AI 句式 | not just…but、wasn't…it was、not because…but because、Not X. Not Y. Just Z.、自问自答（The worst part? He knew.）、镜像对称句、强行三连、自夸洞察（That's the real unlock）、句尾 -ing 从句 |
-| 👁️ 视角与信息密度 | 情绪贴标签（a mix of anger and…、a flicker of doubt）、Then / Meanwhile 等连接词开头过密 |
+| 👁️ 视角与信息密度 | 套话式情绪标签（a mix of anger and…、a flicker of doubt）、身体反应和气味写太多、旁白替读者总结意义、Then / Meanwhile 等连接词开头过密 |
+| 💬 对话 | 念双方都知道的设定（As you know…）、反复叫对方名字 |
 | 🤖 AI 用词 | delve、tapestry、quietly、jaw worked 等高频词；Elara、Lyra、Voss 等 AI 爱用的名字 |
 | 🎵 节奏 | 节拍器节奏（连续 6 句都在 15–25 词）、句长标准差、假爽短句、破折号密度与夹心破折号、重复四词短语、-ly 副词密度 |
 | 📱 排版 | 文字墙、冒号引对话、引号外标点、连续 3 段无标签对话 |
@@ -461,7 +505,7 @@ python3 scripts/schedule.py chapters/ --published 18 --paywall 40
 
 - 存稿还能撑几天：少于 3 天 🔴 高风险，少于 7 天 🟡 中风险
 - 哪几天的更新总量低于 1,500 词（MGS 按**天**算，不按章算；日更两章就把两章加起来；全检用的是 `book_config.json` 里的 `"chapters_per_day": 2`）
-- 离 4,000 / 12,000 / 20,000 词节点和付费章还差多少
+- 离 4,000 词（初筛）、12,000 词（可申请签约）和付费章还差多少
 
 </details>
 
@@ -529,7 +573,7 @@ python3 -m unittest discover tests
 > **分数只是线索，不决定能不能发。** 拿一本 19 章的真实连载试过：16 份旧稿和对应定稿比，AI 味分数一半升一半降，分不出改稿前后。脚本只对硬错误判不合格；好不好看，靠自己读、盲比和 Inkstone 后台的真实数据。
 
 > [!NOTE]
-> 两个分数都由脚本按规则估算，用来快速发现问题。最终判断以 6 视角审核为准。
+> 两个分数都由脚本按规则估算，用来快速发现问题。最终判断看多角度审稿、盲比和真人读者。
 
 ---
 
@@ -540,13 +584,17 @@ python3 -m unittest discover tests
 
 ```text
 webnovel-en-translate/
-├── SKILL.md                    # 主入口：双模式 + 双频道 + 完稿闭环
+├── SKILL.md                    # 主入口：菜单 + 自动写作 + 手动流程 + 铁律
 ├── README.md                   # 中文说明
 ├── README.en.md                # English README
 ├── .github/workflows/test.yml  # 每次 push 自动跑测试
 ├── LICENSE                     # MIT
 ├── scripts/
-│   ├── webnovel.py             # 统一总控 CLI（含 golden3 / analyze / check / cards / titles / context / dashboard / contract）
+│   ├── webnovel.py             # 统一总控 CLI
+│   ├── auto_write.py           # 自动写审改：步骤、核对、合并、盲比、交稿页
+│   ├── auto_packs.py           # 每一步的任务单
+│   ├── thrills.py              # 爽点台账
+│   ├── submit_pack.py          # 投稿包
 │   ├── manuscript_analyze.py   # 黄金三章连续转化漏斗 + 1~N 章追读心电图与子智能体分窗器
 │   ├── init_book.py            # 一键开书 / --bind 绑定现有目录
 │   ├── qa_check.py             # 质检 + AI 味评分 + 频道感知吸引力 + MATTR
@@ -573,10 +621,18 @@ webnovel-en-translate/
 │   ├── test_v34.py             # v3.4 误报 / 漏报回归测试
 │   ├── test_v35.py             # v3.5 真实连载里发现的问题
 │   ├── test_v36.py             # v3.6 自动记账与改稿影响
-│   └── test_v37.py             # v3.7 数据分析
+│   ├── test_v37.py             # v3.7 数据分析
+│   ├── test_v40_auto.py        # v4.0 自动写作：一章从头到尾、各种意外
+│   ├── test_v40_book.py        # v4.0 连写、旧书接入、按编号改、翻译模式
+│   ├── test_v40_tools.py       # v4.0 台账、新质检项、投稿包、菜单和文档
+│   └── auto_agents.py          # 测试用的假智能体
 └── references/                 # AI 按需读取，不会一次全读
+    ├── official-rules.md       # 官方规则一页：门槛、AI、前三章、简介、拒签原因（带链接和日期）
+    ├── auto-write.md           # 自动写作怎么跑、要花多少、怎么投稿
+    ├── payoff-engine.md        # 爽点引擎：五步、男频女频爽点库、章末钩子、热门书结构
+    ├── dialogue.md             # 对话专项
     ├── channels.md             # 男频 / 女频规则包
-    ├── de-ai-rules.md          # 去 AI 味规则（含 2026 新特征）、评分标尺
+    ├── de-ai-rules.md          # 去 AI 味规则：剧情层、句式、情绪写法、评分标尺
     ├── examples.md             # Before / After 对照
     ├── glossary.md             # 术语表与直译避坑
     ├── localization.md         # 去水、游戏化转译、雷区脱敏、美式排版
@@ -587,7 +643,7 @@ webnovel-en-translate/
     ├── deconstruct.md          # 爆款拆书与竞品对标
     ├── cover-guide.md          # 封面规格与生图提示词
     ├── pitch-templates.md      # 申请表、书名、简介、章节名、推流文案
-    ├── webnovel-review.md      # 签约标准、审核、100 分评估、评论分析、救书表
+    ├── webnovel-review.md      # 签约标准、四人审稿、风险清单、评论分析、救书表
     ├── manuscript-analysis.md  # 1~N 章子智能体分窗连读诊断与后续 3-5 章高留存推演规程
     └── story-bible.md          # Story Bible 模板与记忆压缩
 ```
@@ -610,14 +666,39 @@ webnovel-en-translate/
 <details>
 <summary><b>Webnovel 禁止用 AI 写作吗？</b></summary>
 
-截至 2026 年 12 月，没查到 Webnovel / Inkstone 针对作者 AI 写作的公开条款，以 Inkstone 后台公告为准。真正的风险是读者在评论区说"AI 味"，所以每章都要过质检。详见 [webnovel-review.md](references/webnovel-review.md)。
+不是全禁，但有底线。官方编辑 2026-09-20 的说法是：查语法、想点子、推剧情可以用 AI；**几乎全由 AI 生成、很少人工修改的书不予签约**（[访谈原文](https://inkstone.webnovel.com/academy/article/969358232751636480)）。“疑似 AI”也是官方列出的拒签原因（[被拒之后](https://inkstone.webnovel.com/academy/article/769937348758011904)）。
+
+（旧版这里写的是“没查到公开条款”，是错的，v4.0 更正。）
+
+所以自动写出来的是**草稿**：投稿前自己从头读一遍，把不像你写的地方改掉，申请表照实填。这个技能去的是读者会嫌弃的写法，不帮人骗过检测。更多见 [official-rules.md](references/official-rules.md)。
+
+</details>
+
+<details>
+<summary><b>自动写完能直接投稿吗？</b></summary>
+
+能一路做到投稿包：`auto --until-words 12000 --submit`。正文、简介、申请表都整理成可以直接粘贴的样子。最后几步得你来：读一遍改一遍、登录 Inkstone、过人机验证、点提交。你的 AI 有浏览器的话可以代填，填完停在提交按钮前等你点头。
+
+</details>
+
+<details>
+<summary><b>自动写一章要花多少？</b></summary>
+
+前三章约 13 个模型任务，其他章约 11 个，需要第二轮修改再加几个；`--quick` 约 6 个。实测一个审稿或试读智能体约 5.5 万 token，大头是工具自带的说明，和你用什么工具关系很大。前三章和付费前后跑完整流程，其他章可以用 `--quick`。
+
+</details>
+
+<details>
+<summary><b>新读者都说好看，是不是就稳了？</b></summary>
+
+不是。AI 读者比真人客气，几乎都会说“会点下一章”。有用的是他指出的具体地方：哪一句看不懂、哪一段走神、接下来想看什么。上线后以后台数据和评论为准。
 
 </details>
 
 <details>
 <summary><b>多少字可以申请签约？</b></summary>
 
-满 12,000 词即可在 Inkstone 申请，建议攒到 20,000–30,000 词再申，过签率更高。
+官方门槛是满 12,000 词，只写三四章别交；满 4,000 词会先进初筛。申请期间至少每两天更新一次，所以手里有几章存稿再申更稳（这句是经验，没有官方数据）。
 
 </details>
 
@@ -634,6 +715,7 @@ webnovel-en-translate/
 
 | 版本 | 内容 |
 | :--- | :--- |
+| **v4.0** <sub>2026-12</sub> | **全自动写审改，写完直接打投稿包**：新增 `auto`（定爽点 → 写 → 四个智能体同时盲审 → 改 → 逐处盲比、没变好退回 → 零参考新读者试读 → 交稿页，可连写、可断点续跑、可回“改 1、3”）、`thrills`（爽点台账）、`submit`（投稿包）；新增官方规则、爽点引擎、对话专项、自动写作四份指南；**更正**：Webnovel 有公开的 AI 规定（旧版写“没查到”）；去掉 100 分评估表和模拟录用决定书，改成对照官方拒签原因的风险清单；情绪规则重写（可以直说，少写身体反应和气味）；新增剧情层检查；新书默认每章 1,500–2,000 词；`SKILL.md` 精简；修正导出纯文本时分场符 `***` 和章内小标题丢失、按卷命名的文件（`vol1_ch12`）认错章号 |
 | **v3.7** <sub>2026-12</sub> | **数据分析**：新增 `data`，读后台数据，用大白话说出读者在哪一章走掉（并引出那章结尾）、周对周涨跌、改动前后变化；人太少、章节太新、付费墙都不会误判成写得差 |
 | **v3.6** <sub>2026-12</sub> | **改稿不留尾巴，系统的钱自动记**：新增 `impact`（改完旧章，找出手记、细纲、其他章节里还在用的旧金额、时间、人名和台词）和 `payouts`（从弹窗核对花销 × 倍率 = 到账）；`check` 会报倍率算错，下一章任务书自带系统到账情况 |
 | **v3.5** <sub>2026-12</sub> | **按真实连载校准**：任务书自动带上连续性手记、主角卡和细纲字数；新增 `continuity`（账本、知情、手记与正文核对）和 `compare`（新旧稿盲比）；分数降为线索，不再决定合格；修正段落间没空行时误判和导出粘连、安静的章末钩子被判“无钩子”、超字数判不合格、术语表允许的 Host 被拦、7 列伏笔表读错列 |
@@ -652,6 +734,18 @@ webnovel-en-translate/
 ## 📚 参考来源
 
 技能内容综合了以下资料，各参考文档末尾也列有对应来源。
+
+<details>
+<summary><b>🧭 v4.0：官方规则、自动审稿、爽点</b></summary>
+
+- WebNovel 作家学院（链接和日期都在 [official-rules.md](references/official-rules.md)）
+- [StoryScope（arXiv 2604.03136）](https://arxiv.org/abs/2604.03136)：约 6 万篇短篇的对比，差别主要在故事怎么走，不在用词
+- [LLM Review（arXiv 2601.08003）](https://arxiv.org/abs/2601.08003)：审稿人互相看不到，结果更好
+- [AI 评委偏爱 AI 故事（arXiv 2608.23705）](https://arxiv.org/abs/2608.23705)：所以不看总分，看具体引用
+- [修改几轮就够（arXiv 2605.29625）](https://arxiv.org/abs/2605.29625)
+- 看过做法、没有复制代码：[autonovel](https://github.com/NousResearch/autonovel)、[InkOS](https://github.com/Narcooo/inkos)、[webnovel-writer](https://github.com/lingfengQAQ/webnovel-writer)、[chinese-novelist-skill](https://github.com/PenglongHuang/chinese-novelist-skill)、[Claude-Book](https://github.com/ThomasHoussin/Claude-Book)、[oh-story](https://github.com/zenstory-ai/oh-story)
+
+</details>
 
 <details>
 <summary><b>🤖 去 AI 味</b></summary>

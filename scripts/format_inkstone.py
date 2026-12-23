@@ -21,6 +21,7 @@ LEFTOVER = re.compile(
     r"\b(?:story bible(?: delta)?|chapter state delta|beat sheet\s*:|part [123]\s*:)\b",
     re.I,
 )
+BREAK = "* * *"  # scene break; without a mark two scenes run together on the page
 
 
 def natural_key(p):
@@ -36,8 +37,9 @@ def fmt(text, keep_italic=False):
     m = re.search(r"^#{1,6}\s*(.+)$", text, re.M)
     if m:
         title = m.group(1).strip()
-    text = re.sub(r"^#{1,6}\s*.+$", "", text, flags=re.M)
-    text = re.sub(r"^\s*(?:-{3,}|\*{3,}|_{3,})\s*$", "\n", text, flags=re.M)
+        text = text[:m.start()] + text[m.end():]
+    text = re.sub(r"^#{1,6}\s*(.+)$", r"\n\1\n", text, flags=re.M)  # a heading inside the chapter is part of the story
+    text = re.sub(r"^\s*(?:(?:-[ \t]*){3,}|(?:\*[ \t]*){3,}|(?:_[ \t]*){3,})$", f"\n{BREAK}\n", text, flags=re.M)
     text = re.sub(r"\[([^\]]+)\]\((?:https?://|\.?/)[^)]*\)", r"\1", text)
     text = re.sub(r"\*\*(.+?)\*\*|__(.+?)__", lambda m: m.group(1) or m.group(2), text)
     if not keep_italic:
@@ -47,21 +49,28 @@ def fmt(text, keep_italic=False):
     text = re.sub(r"\.{3,}", "…", text)
     paras = []
     for block in re.split(r"\n\s*\n", text):
-        lines = [ln.strip() for ln in block.split("\n") if ln.strip()]
-        if not lines:
-            continue
         cur = []
-        for ln in lines:
-            if ln.startswith("[") and ln.endswith("]"):
+        for raw in block.split("\n"):
+            ln = re.sub(r"^\s*>\s?", "", raw).strip()
+            if not ln:
+                continue
+            if (ln.startswith("[") and ln.endswith("]")) or ln == BREAK or re.match(r"(?:[-•]|\d+[.)])\s", ln):
                 if cur:
                     paras.append(" ".join(cur))
                     cur = []
                 paras.append(ln)
             else:
                 cur.append(ln)
+                if raw.endswith(("  ", "\\")):  # Markdown for "new line here": letters, verses, chat messages
+                    paras.append(" ".join(cur).rstrip("\\"))
+                    cur = []
         if cur:
             paras.append(" ".join(cur))
     paras = [re.sub(r" {2,}", " ", p).strip() for p in paras]
+    while paras and paras[-1] == BREAK:
+        paras.pop()
+    while paras and paras[0] == BREAK:
+        paras.pop(0)
     out = ([title, ""] if title else []) + ["\n\n".join(paras)]
     return "\n".join(out).strip() + "\n"
 

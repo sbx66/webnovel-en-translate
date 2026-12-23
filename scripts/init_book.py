@@ -179,7 +179,7 @@ def main():
         "channel": ch,
         "quality": "Normal",
         "de_ai_level": "edit",
-        "words_per_chapter": [1200, 1800],
+        "words_per_chapter": [1500, 2000],  # what WebNovel's editors call ideal; one chapter a day then also covers MGS
         "narrator": a.narrator or "Narrator (I)",
         "paths": {
             "chapters": "chapters",

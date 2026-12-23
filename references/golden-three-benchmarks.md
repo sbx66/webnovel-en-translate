@@ -1,6 +1,7 @@
 # Webnovel《黄金三章连续转化指南》（Golden Three Funnel & Chart Benchmarks）
 
 > **先看清哪些有依据：**
+> - **官方数据**：大约三分之一的新读者读完第 1 章，只有 4.48% 读完前三章；平均读 131 秒，超过 57% 的人五分钟内离开；官方建议重点打磨**开头 500 词**（[前三章 5 个建议](https://inkstone.webnovel.com/academy/article/73047996148831301)，2025-11-03）。
 > - **有来源**：Power Ranking 可按发书时间（30 天内、31–90 天等）和 Power Stone 投票时段筛选（[榜单页](https://www.webnovel.com/ranking/power)）；*Shadow Slave* 的出版方称其为 Webnovel 阅读量第一的连载（[Simon & Schuster](https://www.simonandschuster.com/authors/Guiltythree/263563333)）；*My Vampire System* 主角被霸凌、靠父母遗留的书获得系统（[Simon & Schuster](https://www.simonandschuster.co.uk/books/My-Vampire-System-Book-1/JKSmanga/My-Vampire-System/9781638495215)）。
 > - **经验归纳，未经验证**：流失悬崖的位置、各项阈值、100 分体检表，以及“第几章写什么”的拆解。Webnovel 没有公开推荐算法和编辑的打分方式，真实数据以你 Inkstone 后台的留存和收藏为准。
 > - 引用具体作品前，请自己打开原书前三章核对。
@@ -8,6 +9,22 @@
 **前三章（约 3,600–5,000 英文词）不能当成三章独立正文写，而是一套严丝合缝的「加书架转化漏斗（Add-to-Library Conversion Funnel）」**。
 
 无论是 **Potential Starlet（新人潜力榜）**、**New Novel（新书榜）**、**Power Ranking（战力榜）** 还是 **Golden Ticket（月票畅销榜）**，都建议盯住两个数：**Ch.1 → Ch.3 连续完读率与第 3 章末加书架率**（经验判断，平台没有公布权重）。
+
+---
+
+## 〇、先对官方要求
+
+这几条来自作家学院的文章，整理在 [official-rules.md](./official-rules.md) 第三节。写完前三章先对这张表，再看后面的经验归纳。
+
+- [ ] 第 1 章开头就有冲突或危机，并且给一点满足感：弱者翻身、报仇、马上要打脸的承诺
+- [ ] 简介里的主线在第 1 章启动；没看过简介的人也看得懂
+- [ ] 不堆设定，不写长描写和大段内心独白，一段不要占满手机一屏
+- [ ] 卖点在前三章里真的用上一次，不藏着
+- [ ] 女频：男主前三章出场，出场本身是一次小高潮，在场的人有反应
+- [ ] 至少到第 10 章都保持快节奏：隔不久埋一次期待，隔不久满足一次
+- [ ] 每章 1,500–2,000 词，长度稳定
+
+爽点怎么设计、怎么挑，见 [payoff-engine.md](./payoff-engine.md)。
 
 ---
 

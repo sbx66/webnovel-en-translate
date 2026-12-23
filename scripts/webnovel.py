@@ -1,9 +1,13 @@
 #!/usr/bin/env python3
 """Webnovel EN Unified CLI & Interactive Menu:
-  menu (default), init, doctor, check, golden3, analyze, cards, titles, context, dashboard, contract.
+  menu (default), auto, thrills, submit, init, doctor, check, golden3, analyze, cards, titles, context, dashboard, contract,
+  continuity, payouts, impact, data, compare.
 
 Usage:
   python3 scripts/webnovel.py [menu] [book_dir] [--choice 1..9] [--list]
+  python3 scripts/webnovel.py auto <book_dir> [--chapters 3 | --until-words 12000 [--submit] | --chapter 5 [--fix 1,3] [--ask "..."]] [--quick] [--solo] [--status]
+  python3 scripts/webnovel.py thrills <book_dir> [--template] [--json]
+  python3 scripts/webnovel.py submit <book_dir>
   python3 scripts/webnovel.py init "Book Title" --channel ml [--mode original|translate] [--dir PATH | --bind PATH]
   python3 scripts/webnovel.py doctor <book_dir> [--json]
   python3 scripts/webnovel.py check <book_dir> [--published 0] [--paywall 35] [--strict] [--json]
@@ -14,6 +18,7 @@ Usage:
   python3 scripts/webnovel.py context <book_dir> --chapter 16 [--out task_ch16.md]
   python3 scripts/webnovel.py dashboard <book_dir> [--out dashboard.html]
   python3 scripts/webnovel.py contract <book_dir> [--out contract_audit.md]
+  continuity, payouts, impact, data, compare: see `webnovel.py <command> --help`
 
 Supports both standard English scaffolds (chapters/, story-bible.md, outline.md, glossary.json)
 and Chinese/hybrid project folders (正文/, 设定/, 大纲/, 设定/术语表.md) automatically.
@@ -27,7 +32,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-VERSION = "3.7"
+VERSION = "4.0"
 # MGS (minimum guarantee) counts words per DAY; words_per_chapter is the per-chapter quality range
 MGS_DAILY_WORDS = 1500
 SCRIPT_DIR = Path(__file__).resolve().parent
@@ -84,6 +89,14 @@ def resolve_project(book_dir: Path):
     }
 
 
+def point_of_view(proj):
+    """For writers and editors. "Narrator (I)" is only the label voice_check uses when no name is set."""
+    name = proj["narrator"]
+    if name and name != "Narrator (I)":
+        return f"first person, told by {name}"
+    return "not set for this book; follow the style notes and the earlier chapters"
+
+
 def detect_narrator(cards_dir):
     """First name of the card marked as first-person narrator (第一人称 / 叙述者 / first-person / narrator)."""
     if not cards_dir or not cards_dir.is_dir():
@@ -126,9 +139,9 @@ def run_doctor(proj):
 
     nums = []
     for f in ch_files:
-        m = re.search(r"(\d+)", f.stem)
-        if m:
-            nums.append(int(m.group(1)))
+        n = align_check.chapter_no(f)
+        if n is not None:
+            nums.append(n)
     if nums:
         dups = sorted({n for n in nums if nums.count(n) > 1})
         if dups:
@@ -428,7 +441,7 @@ def build_context_pack(proj, chapter_no: int) -> str:
         "",
         "## 1. Hard Targets",
         f"- Mode: `{proj['mode']}` | Channel: `{proj['channel']}` | Word Range: `{lo}–{hi}` English words",
-        f"- Point of view: `{proj['narrator']}`",
+        f"- Point of view: {point_of_view(proj)}",
         "- Before you finish: check every amount and every 'who knows what' below against your draft.",
         "- Ending Rule: Land a clear hook (question / danger / reveal / arrival / system) in the final 50-150 words; avoid repeating the previous chapter's hook type.",
         "",
@@ -598,63 +611,92 @@ def proj_range_str(wc_vals):
 
 
 def build_contract_audit(report) -> str:
-    """Build objective pre-flight metrics for the 100-Point Inkstone Contract Evaluation."""
+    """Contract risk checklist: WebNovel's published rejection reasons, each with what the scripts can say about it.
+
+    No score and no guessed verdict: WebNovel signs roughly one book in ten and does not publish how editors decide.
+    """
     qa_items = list(report["qa"].items())
     first3 = qa_items[:3]
     tw = report["total_words"]
-    window = ("READY (20k-30k+ sweet spot)" if tw >= 20000 else
-              "UNLOCKED (12k+, recommend building to 20k)" if tw >= 12000 else
-              f"NOT YET ({12000 - tw:,} words to 12k unlock)")
+    window = "READY to apply (12,000 words is the official minimum)" if tw >= 12000 else f"NOT YET ({12000 - tw:,} words to the 12,000 minimum)"
+    sg = report["story_graph"] or {}
+    sc = report["schedule"] or {}
+
+    def flagged(key):
+        return [f for f, r in qa_items if r["issues"].get(key)]
+    weak = [f for f, r in first3 if r["hook_type"] in ("none", "unclear")]
     lines = [
-        f"# Inkstone Contract Pre-Flight Audit: {report['title']}",
+        f"# Contract Risk Checklist: {report['title']}",
         "",
         f"- **Channel / Mode**: `{report['channel']}` / `{report['mode']}`",
         f"- **Written Volume**: `{report['chapters_count']}` chapters, `{tw:,}` words -> **{window}**",
-        f"- **Prose Naturalness**: Avg AI-Tell Score `{report['avg_ai_score']}/100` (a hint: over 25, look at the flagged lines)",
-        f"- **Reader Appeal**: Avg `{report['avg_reader_appeal']}/100` (a hint, not reader data)",
+        "- **Not a verdict**: WebNovel signs about one book in ten. The lines below show where to look, not what the editor will say.",
         "",
-        "## Golden Three Chapters (25% of Editorial Weight)",
+        "## 1. The opening does not grab (Golden Three Chapters)",
     ]
     for fname, r in first3:
         lines.append(
-            f"- **{fname}**: `{r['word_count']}`w | AI `{r['ai_score']}/100` | "
-            f"Appeal `{r['appeal']['score']}/100 [{r['appeal']['grade']}]` | Dialogue `{r['dialogue_ratio']:.0%}` | Hook `{r['hook_type']}`"
+            f"- **{fname}**: `{r['word_count']}`w | Appeal `{r['appeal']['score']}/100 [{r['appeal']['grade']}]` | "
+            f"Dialogue `{r['dialogue_ratio']:.0%}` | Hook `{r['hook_type']}`"
         )
-    sg = report["story_graph"] or {}
-    sc = report["schedule"] or {}
     lines += [
+        f"- Endings to look at: `{weak or 'None'}`",
+        "- [ ] Somebody who knows nothing about the book read Ch.1-3 from the start and wants Ch.4 (`webnovel.py auto <book> --chapter 1 --chapters 3` asks simulated readers; a real one is better)",
         "",
-        "## Continuity & Serialization Sustainability",
-        f"- **Buffer**: `{sc.get('buffer_chapters', 0)}` chapters (`{sc.get('buffer_days', 0)}` days{'' if report['published_known'] else ', assuming nothing is live yet'}, target `>= 7` before applying, `>= 30` before Premium Privilege)",
+        "## 2. Pace of the first 10-30 chapters",
+        f"- **Foreshadowing Health**: `{sg.get('foreshadowing_open', 0)}` open, `{len(sg.get('overdue_foreshadowing', []))}` overdue, `{len(sg.get('dry_streaks', []))}` pacing dry streaks",
+        "- [ ] No three chapters in a row without a payoff (`webnovel.py thrills <book>`)",
+        "",
+        "## 3. Commercial potential",
+        "- [ ] Genre and selling point fit in one sentence, and readers of that genre know the setup",
+        f"- [ ] `{report['channel']}` is the right channel for this lead (a wrong one is a listed reason for rejection)",
+        "",
+        "## 4. Suspected AI",
+        f"- **Lines that read like AI**: avg `{report['avg_ai_score']}/100` (a hint for the author, not a detector)",
+        "- [ ] The author has read every chapter from start to end and rewritten what is not theirs. WebNovel does not sign books that are almost entirely AI-generated with little human editing",
+        "- [ ] The application form says the truth about AI",
+        "",
+        "## 5. Language",
+        f"- [{'x' if first3 and all(r['pass'] for _, r in first3) else ' '}] Ch.1-3 have no hard errors",
+        f"- Chinese characters left over: `{flagged('cjk_fullwidth') or 'None'}` | leftover assistant text: `{flagged('prompt_leftover') or 'None'}`",
+        "",
+        "## 6. Rules and form",
+        f"- [{'x' if tw >= 12000 else ' '}] Minimum 12,000 words reached",
+        f"- [{' ' if report['duplicate_chapters'] else 'x'}] No chapter repeats another chapter's text: `{[d['file'] for d in report['duplicate_chapters']] or 'None'}`",
+        "- [ ] No fan fiction, real people, minors in sexual content or other red lines",
+        "- [ ] Synopsis, outline box, characters and cover: `webnovel.py submit <book>` checks and packs them",
+        "",
+        "## After applying",
+        f"- **Buffer**: `{sc.get('buffer_chapters', 0)}` chapters (`{sc.get('buffer_days', 0)}` days{'' if report['published_known'] else ', assuming nothing is live yet'}); an update at least every two days is expected while the application is open, and `>= 30` chapters help before Premium Privilege",
         f"- **MGS daily words** ({report['chapters_per_day']} chapter(s)/day, 1,500 words a day needed after the paywall): "
         + (f"short on Ch. `{sc['chapters_below_daily_floor']}`" if sc.get("chapters_below_daily_floor") else "`OK`"),
-        f"- **Repeated / duplicate text**: `{[d['file'] for d in report['duplicate_chapters']] or 'None'}`",
-        f"- **Foreshadowing Health**: `{sg.get('foreshadowing_open', 0)}` open, `{len(sg.get('overdue_foreshadowing', []))}` overdue, `{len(sg.get('dry_streaks', []))}` pacing dry streaks",
         "",
-        "## Submission Gate Checklist",
-        f"- [{'x' if tw >= 12000 else ' '}] Minimum 12,000 words reached",
-        f"- [{'x' if tw >= 20000 else ' '}] Recommended 20,000+ words reached",
-        f"- [{' ' if report['duplicate_chapters'] else 'x'}] No chapter repeats another chapter's text",
-        f"- [{'x' if first3 and all(r['pass'] for _, r in first3) else ' '}] Ch.1-3 have no hard errors",
-        "- [ ] Ch.1-3 read start to finish by someone who did not write them (blind-compare rewrites with `webnovel.py compare`)",
-        "- [ ] Cover passes 100px thumbnail check (3:4, 600x800)",
-        "- [ ] Synopsis 1,000-1,500 chars, hook in first 3 lines, distinct from Story Outline",
-        "- [ ] Application form uses real character names (no MC/FL), <= 4 characters, 3rd-person present Outline",
+        "Sources and dates: references/official-rules.md",
     ]
     return "\n".join(lines) + "\n"
 
 
 MENU_ITEMS = [
     ("1", "New / Bind Book Project", "Create a new Webnovel scaffold or bind an existing folder"),
-    ("2", "Next-Chapter Context Task-Book", "Pack outline + active character cards + due hooks + neighbor ending"),
+    ("2", "Auto-Write the Next Chapter", "Plan, draft, four reviewers, revise, a new reader, report (resumes where it stopped)"),
     ("3", "Golden Three Funnel Audit (Ch.1-3)", "Opening-structure checklist for Ch.1-3"),
     ("4", "1..N Binge-Read & Subagent Analyzer", "Retention heartbeat, drop-off radar & Map-Reduce window plan"),
     ("5", "Full Quality & De-AI Gate", "Run QA + Story Bible + Foreshadowing + Voice + Buffer check"),
     ("6", "Book & Chapter Title Audit", "0-100 title score, 42-char mobile preview, anti-spoiler/AI cliché"),
     ("7", "Auto Character Cards Discovery", "Preview/create missing living character cards with quotes"),
-    ("8", "Inkstone 100-Pt Contract Pre-Flight", "Contract window, Golden Three metrics & submission checklist"),
+    ("8", "Contract Risks & Submission Pack", "Checks against the published rejection reasons; `submit` builds the paste-ready pack"),
     ("9", "Visual HTML Dashboard", "Generate standalone SVG quality & continuity dashboard.html"),
 ]
+
+
+# Commands that live in their own script and take their own options
+OWN_SCRIPT = {"auto": "auto_write.py", "thrills": "thrills.py", "submit": "submit_pack.py"}
+
+
+def auto_running(book_dir):
+    """True while an automatic writing run is unfinished."""
+    f = book_dir / "_auto" / "state.json"
+    return f.is_file() and json.loads(f.read_text(encoding="utf-8")).get("active", False)
 
 
 def run_menu(book_dir: Path, choice: str = None, list_only: bool = False) -> int:
@@ -691,6 +733,7 @@ def run_menu(book_dir: Path, choice: str = None, list_only: bool = False) -> int
     if not sel or sel.lower() in ("q", "quit", "exit"):
         return 0
 
+    sys.stdout.flush()  # the command below writes to the same place; the menu has to come first
     self_cmd = [sys.executable, str(Path(__file__).resolve())]
     if sel == "1":
         title = input("Book title: ").strip() if choice is None else "New Webnovel"
@@ -701,7 +744,7 @@ def run_menu(book_dir: Path, choice: str = None, list_only: bool = False) -> int
         return 2
 
     dispatch = {
-        "2": ["context", str(book_dir), "--chapter", str(next_ch)],
+        "2": ["auto", str(book_dir), *([] if auto_running(book_dir) else ["--chapters", "1"])],
         "3": ["golden3", str(book_dir)],
         "4": ["analyze", str(book_dir)],
         "5": ["check", str(book_dir)],
@@ -719,6 +762,8 @@ def run_menu(book_dir: Path, choice: str = None, list_only: bool = False) -> int
 def main():
     known_cmds = {"menu", "init", "doctor", "check", "context", "dashboard", "contract", "titles", "cards", "golden3", "analyze", "continuity", "compare", "payouts", "impact", "data", "-h", "--help"}
     argv = sys.argv[1:]
+    if argv and argv[0] in OWN_SCRIPT:
+        return subprocess.call([sys.executable, str(SCRIPT_DIR / OWN_SCRIPT[argv[0]]), *argv[1:]])
     if not argv or (argv[0] not in known_cmds):
         argv = ["menu", *argv]
 
@@ -729,6 +774,10 @@ def main():
     p_menu.add_argument("book_dir", type=Path, nargs="?", default=Path.cwd())
     p_menu.add_argument("--choice", default=None, help="directly run menu option 1-9")
     p_menu.add_argument("--list", action="store_true", help="print feature menu and exit")
+
+    sub.add_parser("auto", help="write, review, revise and test-read chapters automatically (auto --help for options)")
+    sub.add_parser("thrills", help="ledger of what readers are waiting for and what each chapter paid (爽点台账)")
+    sub.add_parser("submit", help="build the submission pack: Inkstone text, synopsis, application form, checklist")
 
     p_init = sub.add_parser("init", help="create new book scaffold or bind existing project")
     p_init.add_argument("title")
@@ -758,7 +807,7 @@ def main():
     p_dash.add_argument("book_dir", type=Path)
     p_dash.add_argument("--out", type=Path, default=None)
 
-    p_con = sub.add_parser("contract", help="generate Inkstone contract pre-flight readiness audit")
+    p_con = sub.add_parser("contract", help="contract risk checklist against the published rejection reasons")
     p_con.add_argument("book_dir", type=Path)
     p_con.add_argument("--out", type=Path, default=None)
 
@@ -905,7 +954,7 @@ def main():
         audit = build_contract_audit(r)
         if a.out:
             a.out.write_text(audit, encoding="utf-8")
-            print(f"Wrote contract pre-flight audit -> {a.out}")
+            print(f"Wrote contract risk checklist -> {a.out}")
         else:
             print(audit)
         return 0

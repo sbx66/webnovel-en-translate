@@ -1,6 +1,6 @@
 # Before / After 对照与样章文风提取
 
-4 组对照，覆盖男频系统、修仙战斗、女频狼人追妻、代词修正。每组只示范方法，剧情可替换。
+6 组对照，覆盖男频系统、修仙战斗、女频狼人追妻、代词修正、情绪写法、删解释。每组只示范方法，剧情可替换。对话的对照在 [dialogue.md](./dialogue.md)。
 
 ---
 
@@ -78,7 +78,31 @@
 
 ---
 
-## 5. 样章文风提取模板（Style Preset）
+## 5. 情绪：别让身体替他害怕
+
+**Before（AI 最爱的写法：一串身体反应加一个气味）**
+> Owen's chest tightened. His breath caught in his throat, and a cold sweat broke out along his spine. The smell of dust and old metal filled the shop.
+
+**After**
+> He was scared. He put his hands in his pockets so nobody would see them.
+
+**改了什么**：三个身体反应和气味全删；先直说一句，再给一个有原因的小动作。为什么可以直说，见 [de-ai-rules.md](./de-ai-rules.md) 第八节第 4 层。
+
+---
+
+## 6. 删掉替读者总结的句子
+
+**Before**
+> She left the key on the table. It was more than a key. It was the end of everything they had built together, and for the first time in years, she felt free.
+
+**After**
+> She left the key on the table and took the good umbrella.
+
+**改了什么**：后两句在解释第一句，删掉；多出来的那个小动作自己会说话。
+
+---
+
+## 7. 样章文风提取模板（Style Preset）
 
 用户给出 1 章自己满意的英文样章时，只提取节奏和口语感，**不抄剧情、不抄句子**：
 

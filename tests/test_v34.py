@@ -171,10 +171,10 @@ class TranslateProject(unittest.TestCase):
 class Version(unittest.TestCase):
     def test_one_version_everywhere(self):
         skill = (ROOT / "SKILL.md").read_text(encoding="utf-8")
-        self.assertEqual(set(re.findall(r"v(3\.\d+)", skill)), {webnovel.VERSION})
+        self.assertEqual(set(re.findall(r"v(\d+\.\d+)", skill)), {webnovel.VERSION})
         self.assertIn(f"**v{webnovel.VERSION}**", (ROOT / "README.md").read_text(encoding="utf-8"))
         for f in (ROOT / "scripts").glob("*.py"):
-            self.assertNotRegex(f.read_text(encoding="utf-8"), r"v[23]\.\d", f.name)
+            self.assertNotRegex(f.read_text(encoding="utf-8"), r"v[234]\.\d", f.name)
 
 
 if __name__ == "__main__":

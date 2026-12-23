@@ -2,6 +2,8 @@
 
 直接用于 Inkstone 建书与签约申请表，严格区分 **给读者的 Synopsis** 和 **给编辑的 Story Outline**。
 
+写进书的 `pitch-pack.md`，然后跑 `webnovel.py submit <书>`：它会逐项查字数、占位符、和大纲重复，合格后打包成可以直接复制的投稿包。官方编辑说过认得出没改过的 AI 文案，所以**简介和申请表都要用自己的话改一遍再贴**（出处见 [official-rules.md](./official-rules.md)）。
+
 ---
 
 ## 一、爆款英文书名公式（都市系统 / 神豪 / 爽文）
@@ -22,7 +24,7 @@
 
 ## 二、3 段式 Synopsis（简介）填空模板 — 给读者看
 
-> 电梯演讲（Elevator Pitch），控制在 **120–200 英文词**，短段落，绝不剧透结局。
+> 电梯演讲（Elevator Pitch），**1,000–1,500 字符**（大约 170–260 个英文词，官方要求），短段落，绝不剧透结局。
 
 ```text
 [Hook / Predicament — 1–2 句抛出主角惨状、背叛或屈辱]
@@ -47,9 +49,9 @@ When the people who trampled on him come crawling back, [MC Name] only smiles: "
 > 2. **`Story outline`**（上限 3,500 字符）
 > 3. **`Main character`**（上限 3,500 字符）
 > 4. **`Book's wow-factor`**（上限 3,500 字符）
-> 5. **`Release frequency`**（下拉框，推荐选 `Updates 7 days a week`）
-> 6. **`Estimated length`**（下拉框，推荐选 `101-300 chapters` 或以上）
-> 7. **`Have you posted it on other platforms?`**（单选，独家签约选 `no`）
+> 5. **`Release frequency`**（下拉框，选你真能做到的；官方建议每天更新）
+> 6. **`Estimated length`**（下拉框，选你真打算写的长度；官方说成功的书多半超过 500 章）
+> 7. **`Have you posted it on other platforms?`**（单选，**照实选**；签的是独家，发过别处就先弄清楚能不能下架）
 >
 > **编辑硬性要求**：
 > 1. **严禁把 Synopsis 复制粘贴到 `Story outline` 栏**。
@@ -80,19 +82,19 @@ Chronological Plot Arcs (Full Spoilers for Editors):
 ### Field 4: Book's wow-factor (Max 3,500 chars)
 - Hook & Fresh Twist: [Proven trope + fresh twist in 1–2 punchy sentences.]
 - Retention Engine: [How rewards, relationships, and face-slapping escalate without getting repetitive.]
-- Update Commitment: [e.g., Daily 2 chapters (1,200–1,800 words/chapter), full multi-volume outline ready.]
+- Update Commitment: [e.g., one chapter a day (1,500–2,000 words), outline of the first two volumes ready. Only promise what you can keep.]
 
 ### Field 5–7: Dropdowns & Radio
-- Release frequency: Updates 7 days a week
-- Estimated length: 101-300 chapters
-- Have you posted it on other platforms?: no
+- Release frequency: [what you can really keep up]
+- Estimated length: [what you really plan]
+- Have you posted it on other platforms?: [the truth]
 ```
 
 ---
 
 ## 四、Inkstone 签约申请表“满分填写” 6 条铁律
 
-1. **最佳申请时机（20,000–30,000 词）**：虽然满 12,000 词即解锁按钮，但攒到 **20,000–30,000 词（15–20 章）** 再提交过签率更高；**审核期间（通常约 7 个工作日，最长 2 周）绝不能断更**，停更主页会被直接扣分或拒签。
+1. **什么时候申请**：官方门槛是满 **12,000 词**，只写三四章别交。多攒几章再申更稳（经验，没有官方数据），因为**审核期间（7 个工作日到两周）至少每两天要更新一次**，断更会影响结果。
 2. **大纲绝不对编辑藏剧透**：不要像简介一样卖关子，必须把核心反转、系统升级路线、每卷 Boss 和结局方向全部摊开，证明故事不会写到 20 章就卡壳。
 3. **主角写“动机 + 缺陷 + 主动性”**：不水身高体重和流水账履历，也不写被动挨打的苦情受害者；写清主角最迫切的目标、真实弱点，以及金手指如何驱动他主动出击。
 4. **Wow Factor 当 30 秒投资路演写**：严禁留白或写空话（如 *"My book is interesting with good grammar"*），必须用 **「爆款老套路 + 反差新玩法」** 一句话打穿卖点。
@@ -113,7 +115,7 @@ Chronological Plot Arcs (Full Spoilers for Editors):
 
 ## 六、简介（Synopsis）官方规格
 
-- 长度 **1,000–1,500 字符**（约 140–380 词）。
+- 长度 **1,000–1,500 字符**（大约 170–260 词），正文摘录不算。
 - **折叠前 3 行**决定点击，最抓人的放最前面。
 - 开头写 **"一个人 + 一个具体困境"**，禁止 `In a world where...` 式开头。
 - 删营销泡沫词：`epic`, `thrilling`, `unforgettable journey`, `must-read`。
