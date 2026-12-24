@@ -24,7 +24,7 @@
 
 **念设定**
 
-> "As you know, Marcus, our father left the company to both of us in his will three years ago," said Elena.
+> "As you know, Felix, our father left the company to both of us in his will three years ago," said Elena.
 
 > "Half," Elena said. "He left me half, and you've had three years to get used to it."
 

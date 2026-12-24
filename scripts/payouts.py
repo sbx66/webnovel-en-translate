@@ -4,10 +4,10 @@
   python3 scripts/payouts.py <book_dir or chapters_dir> [--json] [--strict]
 
 Understands panels such as
-  [Tip: $20.00. Source: own money.]
-  [Tier: Silver (1,000x). Pending: $20,000.00.]
-  [Funds delivered.]
-  [Pending: $60,318.00. Delivered on deposit.]
+  [Spent: $20.00. Source: own money.]
+  [Tier: Low Tide (100x). Pending: $2,000.00.]
+  [Rebate credited.]
+  [Pending: $2,040.00. Released on signing.]
 
 Reports FAIL when spend x multiplier is not the pending amount, and REVIEW for money that never arrives, a pending
 amount that changes on the way, or two panel wordings for the same thing. It only covers the system's money: rent,
@@ -28,7 +28,7 @@ PANEL = re.compile(r"\[([^\[\]\n]{2,400})\](?!\()")
 AMOUNT = r"\$\s?(\d[\d,]*(?:\.\d+)?)"
 SPEND = re.compile(r"^(Tip|Amount|Spent|Spend|Spending|Purchase|Expense|Cost)\s*:\s*" + AMOUNT, re.I)
 # Must open the panel or a sentence in it; "$12.50 × 10,000" is the sum being done, not its result.
-# "Payout" is left out on purpose: delivery and job panels use it for ordinary pay.
+# "Payout" is left out on purpose: job panels use it for ordinary pay.
 PENDING = re.compile(r"(?:^|[.;]\s*)((?:Total |Current )?(?:Pending|Rebate|Cashback|Return))\s*:\s*" + AMOUNT + r"(?![\d.,]*\s*[x×*]\s*\d)", re.I)
 TIER = re.compile(r"\bTier\s*:\s*([A-Z][\w' -]*?)\s*(?:\(\s*([\d,]+)\s*[x×]\s*\)|[.\]]|$)", re.I)
 TIER_LINE = re.compile(r"^([A-Z][\w' ]+?)\s*(?:[—–-]\s*|\()\s*([\d,]+)\s*[x×]", re.I)
@@ -232,7 +232,7 @@ def main():
     if a.json:
         print(json.dumps(t, ensure_ascii=False, indent=2))
     else:
-        print("\n".join(report_lines(t) or ["No payout panels found (looked for lines such as [Tip: $20.00.] and [Pending: $20,000.00.])"]))
+        print("\n".join(report_lines(t) or ["No payout panels found (looked for lines such as [Spent: $20.00.] and [Pending: $2,000.00.])"]))
     return 1 if a.strict and t["errors"] else 0
 
 

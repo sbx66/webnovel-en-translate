@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Webnovel EN Unified CLI & Interactive Menu:
   menu (default), auto, thrills, submit, init, doctor, check, golden3, analyze, cards, titles, context, dashboard, contract,
-  continuity, payouts, impact, data, compare.
+  continuity, payouts, impact, data, peers, compare.
 
 Usage:
   python3 scripts/webnovel.py [menu] [book_dir] [--choice 1..9] [--list]
@@ -18,7 +18,7 @@ Usage:
   python3 scripts/webnovel.py context <book_dir> --chapter 16 [--out task_ch16.md]
   python3 scripts/webnovel.py dashboard <book_dir> [--out dashboard.html]
   python3 scripts/webnovel.py contract <book_dir> [--out contract_audit.md]
-  continuity, payouts, impact, data, compare: see `webnovel.py <command> --help`
+  continuity, payouts, impact, data, peers, compare: see `webnovel.py <command> --help`
 
 Supports both standard English scaffolds (chapters/, story-bible.md, outline.md, glossary.json)
 and Chinese/hybrid project folders (正文/, 设定/, 大纲/, 设定/术语表.md) automatically.
@@ -32,7 +32,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-VERSION = "4.0"
+VERSION = "4.1"
 # MGS (minimum guarantee) counts words per DAY; words_per_chapter is the per-chapter quality range
 MGS_DAILY_WORDS = 1500
 SCRIPT_DIR = Path(__file__).resolve().parent
@@ -77,7 +77,8 @@ def resolve_project(book_dir: Path):
         "published": cfg.get("published"),
         "paywall": cfg.get("paywall"),
         "chapters_per_day": max(1, int(cfg.get("chapters_per_day", 1))),
-        "words_per_chapter": tuple(cfg.get("words_per_chapter", [qa_check.WC_MIN, qa_check.WC_MAX])),
+        "words_per_chapter": tuple(cfg.get("words_per_chapter", [qa_check.WC_MIN, qa_check.WC_MAX])),  # what a finished chapter is held to
+        "words_to_write": tuple(cfg.get("words_per_chapter", qa_check.WC_IDEAL)),                       # what a new one aims for
         "narrator": narrator,
         "chapters": pick("chapters"),
         "bible": pick("bible"),
@@ -111,13 +112,21 @@ def detect_narrator(cards_dir):
     return None
 
 
-def chapter_range(proj, chapter_no):
-    """English word range for one chapter: its own outline first, then the book default."""
+def outline_range(proj, chapter_no):
+    """English word range written in the chapter's own outline, or None."""
     if proj.get("outline") and proj["outline"].exists():
-        found = qa_check.parse_word_target(find_chapter_outline(proj["outline"], chapter_no))
-        if found:
-            return found
-    return proj["words_per_chapter"]
+        return qa_check.parse_word_target(find_chapter_outline(proj["outline"], chapter_no))
+    return None
+
+
+def chapter_range(proj, chapter_no):
+    """Word range a finished chapter is checked against: its own outline first, then the book's setting."""
+    return outline_range(proj, chapter_no) or proj["words_per_chapter"]
+
+
+def writing_range(proj, chapter_no):
+    """Word range a new draft aims for. Without a setting of the author's own it is higher than what a check insists on."""
+    return outline_range(proj, chapter_no) or proj["words_to_write"]
 
 
 def thread_texts(proj):
@@ -326,7 +335,7 @@ def print_blockers(r):
     for label, test in (("over the word target", lambda q: q["word_count_status"] == "LONG"),
                         (f"AI-tell signals above {qa_check.AI_PASS}", lambda q: q["ai_score"] > qa_check.AI_PASS),
                         ("ending closes the scene", lambda q: q["hook_type"] == "none"),
-                        ("read the ending, a script cannot tell if it hooks", lambda q: q["hook_type"] == "unclear"),
+                        ("read the ending yourself; no hook word, which is common on the charts too", lambda q: q["hook_type"] == "unclear"),
                         ("no blank lines between paragraphs", lambda q: q["issues"]["missing_blank_lines"])):
         hit = [n for n, q in items if test(q)]
         if hit:
@@ -384,6 +393,16 @@ def select_active_cards(cards_dir: Path, reference_text: str, narrator: str = No
     return selected[:10]
 
 
+# From reading charting openings (references/chart-craft.md). Original drafting only: a translation keeps its plot.
+OPENING_TARGETS = {
+    1: ["- Opening: the first line is something already happening, no weather or world history. Give the exact amount they have, the gap, and the date it is due.",
+        "- Earn it: one decent or gutsy act before (or while) the cheat arrives."],
+    2: ["- Cheat: panels of 1-3 lines, one idea each; follow the rule with a worked sum, including a losing one. Doubt it, verify it, then enjoy it."],
+    3: ["- Library Decision: finish one full loop of what this book is about, then leave one thing undone. It does not have to be a new threat."],
+    4: ["- Optional: one short scene away from the lead (rival, ex, family) showing the effect of Ch.1-3."],
+}
+
+
 def build_context_pack(proj, chapter_no: int) -> str:
     """Compile a token-budgeted Context Task-Book for writing or translating Chapter N."""
     ch_files = bible_check.chapter_files(proj["chapters"]) if (proj["chapters"] and proj["chapters"].exists()) else []
@@ -434,7 +453,7 @@ def build_context_pack(proj, chapter_no: int) -> str:
     neighbor_str = "\n\n".join(neighbor)
     active_cards = select_active_cards(proj["cards"], "\n".join([ch_outline, neighbor_str, src_text, *used.values()]), proj["narrator"])
 
-    lo, hi = chapter_range(proj, chapter_no)
+    lo, hi = writing_range(proj, chapter_no)
     notes = continuity.notes_for_chapter(proj, chapter_no, ch_outline)
     lines = [
         f"# Writing Task-Book: {proj['title']} — Chapter {chapter_no}",
@@ -443,7 +462,10 @@ def build_context_pack(proj, chapter_no: int) -> str:
         f"- Mode: `{proj['mode']}` | Channel: `{proj['channel']}` | Word Range: `{lo}–{hi}` English words",
         f"- Point of view: {point_of_view(proj)}",
         "- Before you finish: check every amount and every 'who knows what' below against your draft.",
-        "- Ending Rule: Land a clear hook (question / danger / reveal / arrival / system) in the final 50-150 words; avoid repeating the previous chapter's hook type.",
+        "- Ending Rule: stop on one of seven: next step (a concrete decision or bet), payoff (a reward or rule just revealed), aftertaste (one line that shifts a relationship), threat, question, reveal, twist. Not the previous chapter's type, and not danger every time.",
+        "- Comment Lines: plant 2-3 lines readers will want to comment on (an exact reward or price, a reversal, a loophole closed, an unexpected kindness or comeback), one of them in the last 10%.",
+        "- Objection: name the obvious 'why don't they just...' and close it in two or three sentences.",
+        *(OPENING_TARGETS[chapter_no] if chapter_no in OPENING_TARGETS and proj["mode"] != "translate" else []),
         "",
         "## 2. Style & Glossary Lock",
         style_block,
@@ -607,7 +629,7 @@ def build_dashboard_html(report) -> str:
 
 
 def proj_range_str(wc_vals):
-    return f"avg {int(sum(wc_vals)/len(wc_vals))}w" if wc_vals else "1,200-1,800w"
+    return f"avg {int(sum(wc_vals)/len(wc_vals))}w" if wc_vals else "no chapters yet"
 
 
 def build_contract_audit(report) -> str:
@@ -682,7 +704,7 @@ MENU_ITEMS = [
     ("3", "Golden Three Funnel Audit (Ch.1-3)", "Opening-structure checklist for Ch.1-3"),
     ("4", "1..N Binge-Read & Subagent Analyzer", "Retention heartbeat, drop-off radar & Map-Reduce window plan"),
     ("5", "Full Quality & De-AI Gate", "Run QA + Story Bible + Foreshadowing + Voice + Buffer check"),
-    ("6", "Book & Chapter Title Audit", "0-100 title score, 42-char mobile preview, anti-spoiler/AI cliché"),
+    ("6", "Book & Chapter Title Audit", "42-char mobile preview, anti-spoiler/AI cliché checks, score as a hint"),
     ("7", "Auto Character Cards Discovery", "Preview/create missing living character cards with quotes"),
     ("8", "Contract Risks & Submission Pack", "Checks against the published rejection reasons; `submit` builds the paste-ready pack"),
     ("9", "Visual HTML Dashboard", "Generate standalone SVG quality & continuity dashboard.html"),
@@ -760,7 +782,7 @@ def run_menu(book_dir: Path, choice: str = None, list_only: bool = False) -> int
 
 
 def main():
-    known_cmds = {"menu", "init", "doctor", "check", "context", "dashboard", "contract", "titles", "cards", "golden3", "analyze", "continuity", "compare", "payouts", "impact", "data", "-h", "--help"}
+    known_cmds = {"menu", "init", "doctor", "check", "context", "dashboard", "contract", "titles", "cards", "golden3", "analyze", "continuity", "compare", "payouts", "impact", "data", "peers", "-h", "--help"}
     argv = sys.argv[1:]
     if argv and argv[0] in OWN_SCRIPT:
         return subprocess.call([sys.executable, str(SCRIPT_DIR / OWN_SCRIPT[argv[0]]), *argv[1:]])
@@ -860,6 +882,13 @@ def main():
     p_dat.add_argument("--paywall", type=int, default=None)
     p_dat.add_argument("--template", action="store_true")
     p_dat.add_argument("--json", action="store_true")
+
+    p_peer = sub.add_parser("peers", help="compare opening, pace, paywall & titles with similar books on Webnovel")
+    p_peer.add_argument("book_dir", type=Path)
+    p_peer.add_argument("--book-title", default=None)
+    p_peer.add_argument("--per-day", type=int, default=None)
+    p_peer.add_argument("--paywall", type=int, default=None)
+    p_peer.add_argument("--json", action="store_true")
 
     p_cmp = sub.add_parser("compare", help="blind comparison of two drafts of one chapter")
     p_cmp.add_argument("old", type=Path)
@@ -996,6 +1025,13 @@ def main():
             cmd += ["--chapter", str(a.chapter)]
         if a.old:
             cmd += ["--old", a.old]
+        return subprocess.call(cmd + (["--json"] if a.json else []))
+
+    if a.cmd == "peers":
+        cmd = [sys.executable, str(SCRIPT_DIR / "peers.py"), str(a.book_dir)]
+        for flag, v in (("--book-title", a.book_title), ("--per-day", a.per_day), ("--paywall", a.paywall)):
+            if v:
+                cmd += [flag, str(v)]
         return subprocess.call(cmd + (["--json"] if a.json else []))
 
     if a.cmd == "data":

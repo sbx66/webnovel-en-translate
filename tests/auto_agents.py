@@ -20,26 +20,26 @@ BIBLE = """# Story Bible
 ## GENDER LOCK
 | Character | Gender | Pronouns | Notes |
 | :--- | :--- | :--- | :--- |
-| Nate Cole | male | he/him | lead |
-| Ivy Tran | female | she/her | roommate |
-| Kyle Brandt | male | he/him | manager |
+| Owen Cole | male | he/him | lead |
+| Tess Novak | female | she/her | half-sister |
+| Dale Mercer | male | he/him | manager |
 
 ## World & System Rules
-The system pays back ten times what Nate spends on other people. It never pays for himself.
+The system pays back ten times what Owen spends on other people. It never pays for himself.
 """
-OUTLINE = "# Outline\n\n## Logline\nA fired courier gets back ten times whatever he spends on other people. SECRET-OUTLINE.\n\n## Beat Sheets\n" + "\n".join(
-    f"### Ch.{i}\n- Goal: Nate wants to pay the rent before Friday and keep Ivy from finding out\n"
-    f"- Obstacle: Kyle froze his last paycheck and laughs at him in front of the crew\n- Ending: Kyle calls\n" for i in range(1, 9))
+OUTLINE = "# Outline\n\n## Logline\nA fired boat mechanic gets paid back tenfold for whatever he does for other people. SECRET-OUTLINE.\n\n## Beat Sheets\n" + "\n".join(
+    f"### Ch.{i}\n- Goal: Owen wants to pay the rent before Friday and keep Tess from finding out\n"
+    f"- Obstacle: Dale froze his last paycheck and laughs at him in front of the crew\n- Ending: Dale calls\n" for i in range(1, 9))
 ENDING = '"There are two of you," the panel said. Who was the other one?'
 PLAN = {
-    "title": "Ten Times the Rent", "opening": "Kyle counts Nate's drops out loud in front of the crew",
-    "payoffs": [{"id": "A", "type": "windfall", "what": "The refund lands while Kyle is watching", "answers": "new", "witness": "the crew", "next_want": "to see Kyle beg"},
-                {"id": "B", "type": "face_slap", "what": "Kyle's boss signs for the order", "answers": "new", "witness": "crew", "next_want": "revenge"},
-                {"id": "C", "type": "rescue", "what": "Nate pays Ivy's clinic bill", "answers": "new", "witness": "Ivy", "next_want": "her trust"}],
-    "pick": "A", "why": "最想看", "before": "Nate has nine dollars and no job", "after": "Nate has the rent but Kyle saw the balance",
-    "new_risk": "Kyle wants a cut", "scenes": ["Kyle fires Nate", "Nate buys Ivy soup", "The refund lands"],
-    "endings": [{"id": "1", "type": "emotional", "what": "Ivy finds the notice", "question": "Will she leave?"},
-                {"id": "2", "type": "physical", "what": "Kyle blocks the van", "question": "Will he get out?"},
+    "title": "Ten Times the Rent", "opening": "Dale counts Owen's drops out loud in front of the crew",
+    "payoffs": [{"id": "A", "type": "windfall", "what": "The refund lands while Dale is watching", "answers": "new", "witness": "the crew", "next_want": "to see Dale beg"},
+                {"id": "B", "type": "face_slap", "what": "Dale's boss signs for the order", "answers": "new", "witness": "crew", "next_want": "revenge"},
+                {"id": "C", "type": "rescue", "what": "Owen pays Tess's clinic bill", "answers": "new", "witness": "Tess", "next_want": "her trust"}],
+    "pick": "A", "why": "最想看", "before": "Owen has nine dollars and no job", "after": "Owen has the rent but Dale saw the balance",
+    "new_risk": "Dale wants a cut", "scenes": ["Dale fires Owen", "Owen buys Tess soup", "The refund lands"],
+    "endings": [{"id": "1", "type": "emotional", "what": "Tess finds the notice", "question": "Will she leave?"},
+                {"id": "2", "type": "physical", "what": "Dale blocks the van", "question": "Will he get out?"},
                 {"id": "3", "type": "narrative", "what": "The panel shows a second user", "question": "Who is it?"}],
     "end_pick": "3", "wants": "先埋着"}
 
@@ -116,12 +116,12 @@ class Agents:
         ps = self.paras(text)
         return {"issues": [] if self.options.get("clean") else [
             {"severity": "major", "code": "info_dump", "quote": words_of(ps[6]), "problem": "停下来讲设定", "fix": "删掉"},
-            {"severity": "major", "code": "no_change", "quote": "", "problem": "结尾和开头一样", "fix": "让凯尔拿走一样东西"}]}
+            {"severity": "major", "code": "no_change", "quote": "", "problem": "结尾和开头一样", "fix": "让戴尔拿走一样东西"}]}
 
     def facts(self, text):
         ps = self.paras(text)
         return "```json\n" + json.dumps({"issues": [] if self.options.get("clean") else [
-            {"severity": "hard", "code": "money", "quote": words_of(ps[9]), "against": "pays back ten times what Nate spends", "source": "settings", "problem": "倍数不对", "fix": "改成十倍"},
+            {"severity": "hard", "code": "money", "quote": words_of(ps[9]), "against": "pays back ten times what Owen spends", "source": "settings", "problem": "倍数不对", "fix": "改成十倍"},
             {"severity": "hard", "code": "time", "quote": words_of(ps[10]), "against": "this line exists nowhere at all in the book", "source": "Ch.9", "problem": "编的", "fix": "编的"}]},
             ensure_ascii=False) + "\n```"
 
@@ -143,7 +143,7 @@ class Agents:
                 continue
             used.add(m.group(1))
             thing = ["ladder", "kettle", "crate", "radio", "bucket", "stapler"][len(used) % 6]
-            out.append(f"=== REPLACE P{m.group(1)} | fixes: {i}\nwhy: 改紧\n---\nKyle took the {thing} and did not give it back, whatever number {i} said.")
+            out.append(f"=== REPLACE P{m.group(1)} | fixes: {i}\nwhy: 改紧\n---\nDale took the {thing} and did not give it back, whatever number {i} said.")
         return "\n".join(out)
 
     def vote(self, text):
@@ -161,24 +161,24 @@ class Agents:
         gone = self.options.get("leave", 0) > 0
         if gone:
             self.options["leave"] -= 1
-        return {"knew_before": "", "about": "一个快递员", "stop": {"quote": words_of(last), "why": "看不下去"} if gone else {}, "kick": {"quote": words_of(last), "why": "爽"},
-                "wants": [{"want": "看凯尔求饶", "why": "他太坏"}], "tired_of": ["搬箱子"], "confusing": [], "next": "no" if gone else "yes",
+        return {"knew_before": "", "about": "一个修船工", "stop": {"quote": words_of(last), "why": "看不下去"} if gone else {}, "kick": {"quote": words_of(last), "why": "爽"},
+                "wants": [{"want": "看戴尔求饶", "why": "他太坏"}], "tired_of": ["搬箱子"], "confusing": [], "next": "no" if gone else "yes",
                 "next_why": "想知道另一个人是谁", "tell_author": "快一点"}
 
     def close(self, text):
         n = self.number(text)
         final = Path(re.search(r"The text is final: (/.+)", text).group(1)).read_text(encoding="utf-8")
         waiting = re.findall(r"^  - (E\d+):", text, re.M)
-        return {"summary": "内特拿到了房租", "change": {"before": "没钱", "after": "有钱但被盯上"},
+        return {"summary": "欧文拿到了房租", "change": {"before": "没钱", "after": "有钱但被盯上"},
                 "payoff": {"type": "windfall" if n % 2 else "rescue", "size": "medium", "what": "到账", "quote": words_of(aw.split_heading(final)[1][7])},
                 "hook": {"type": "narrative" if n % 2 else "emotional", "question": "另一个人是谁", "quote": "Who was the other one?"},
                 "expectations": {"paid": waiting[:1] if n > 1 else [], "pressed": waiting[1:2], "opened": [{"what": f"另一个用户是谁{n}", "type": "truth", "by": n + 4}]},
-                "state": ["周五早上"], "money": ["内特剩 900 美元"], "knows": ["凯尔看到了余额"], "planted": [], "new_names": []}
+                "state": ["周五早上"], "money": ["欧文剩 900 美元"], "knows": ["戴尔看到了余额"], "planted": [], "new_names": []}
 
     def ledger(self, text):
         ns = [aw.align_check.chapter_no(Path(x)) for x in re.findall(r"^- (/.+\.md)$", text, re.M)]
         return {"chapters": [{"n": n, "type": "windfall", "size": "small", "what": "到账", "before": "没钱", "after": "有钱", "hook": "physical", "question": "谁"} for n in ns],
-                "waiting": [{"what": "凯尔什么时候倒霉", "type": "revenge", "planted": ns[0], "by": ns[-1] + 6}]}
+                "waiting": [{"what": "戴尔什么时候倒霉", "type": "revenge", "planted": ns[0], "by": ns[-1] + 6}]}
 
 
 def call(book, *args):

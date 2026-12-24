@@ -36,7 +36,7 @@ def run_cli(*args):
 
 class TitleCheckTests(unittest.TestCase):
     def test_strong_ml_and_fl_book_titles(self):
-        ml = title_check.score_book_title("10,000x Tip Rebate: Every Dollar Comes Back", "ML")
+        ml = title_check.score_book_title("100x Crit Fishing System: Every Cast Comes Back", "ML")
         fl = title_check.score_book_title("Rejected by the Alpha, Claimed by the Lycan King", "FL")
         self.assertGreaterEqual(ml["score"], 85)
         self.assertEqual(ml["verdict"], "STRONG")
@@ -49,7 +49,7 @@ class TitleCheckTests(unittest.TestCase):
         self.assertEqual(bad["verdict"], "REWORK")
 
     def test_title_case_rules(self):
-        self.assertEqual(title_check.check_title_case("Eleven Dollars and Thirty-Eight Cents"), [])
+        self.assertEqual(title_check.check_title_case("Nine Keys and Twenty-Two Doors"), [])
         issues = title_check.check_title_case("Return Of The broken King")
         self.assertTrue(any("Of" in x for x in issues))
         self.assertTrue(any("broken" in x for x in issues))
@@ -59,7 +59,7 @@ class TitleCheckTests(unittest.TestCase):
             p = Path(d)
             samples = [
                 ("ch1.md", "# Chapter 1: A New Beginning\n\nBody."),
-                ("ch2.md", "# Chapter 2: Kyle Gets Fired\n\nBody."),
+                ("ch2.md", "# Chapter 2: Dale Gets Fired\n\nBody."),
                 ("ch3.md", "# Chapter 3: The Car\n\nBody."),
                 ("ch4.md", "# Chapter 4: The Shop\n\nBody."),
                 ("ch5.md", "# Chapter 5: The Deal\n\nBody."),
@@ -83,8 +83,8 @@ class StoryGraphTests(unittest.TestCase):
 ## GENDER LOCK
 | Character | Gender | Pronouns | Notes |
 | :--- | :--- | :--- | :--- |
-| Nate | Male | he/him | lead |
-| Dev | Male | he/him | singer |
+| Owen | Male | he/him | lead |
+| Ravi | Male | he/him | singer |
 
 ## Foreshadowing
 | ID | Priority | Setup | Planted | Payoff target | Status |
@@ -97,10 +97,10 @@ class StoryGraphTests(unittest.TestCase):
     def test_overdue_due_soon_and_cooling(self):
         flat = "It was a quiet afternoon in the room. Nothing much happened at the table."
         chapters = [
-            ("ch1.md", flat + " Nate Dev."),
-            ("ch2.md", flat + " Nate Dev."),
-            ("ch3.md", flat + " Nate."),
-            ("ch4.md", flat + " Nate."),
+            ("ch1.md", flat + " Owen Ravi."),
+            ("ch2.md", flat + " Owen Ravi."),
+            ("ch3.md", flat + " Owen."),
+            ("ch4.md", flat + " Owen."),
         ]
         r = story_graph.analyze(self.BIBLE_WITH_THREADS, chapters)
         self.assertEqual([t["id"] for t in r["overdue_foreshadowing"]], ["F-01"])
@@ -112,27 +112,27 @@ class StoryGraphTests(unittest.TestCase):
 ## GENDER LOCK
 | Character | Gender | Pronouns | Notes |
 | :--- | :--- | :--- | :--- |
-| Nate | Male | he/him | lead |
-| Dev | Male | he/him | singer |
+| Owen | Male | he/him | lead |
+| Ravi | Male | he/him | singer |
 """
         outline = """## 本卷伏笔
 | 编号 | 伏笔 | 埋在第几章 | 预计第几章收 |
 |---|---|---|---|
-| F001 | 母亲旧名片 | 第1章 | 第2卷 |
-| F002 | 假账线索 | 第1章 | 第13章 |
+| F001 | 灯塔的旧钥匙 | 第1章 | 第2卷 |
+| F002 | 少了一页的航海日志 | 第1章 | 第13章 |
 """
-        chapters = [(f"ch{i}.md", f"Nate worked hard in chapter {i}." + (" Dev sang." if i <= 2 else ""))
+        chapters = [(f"ch{i}.md", f"Owen worked hard in chapter {i}." + (" Ravi sang." if i <= 2 else ""))
                     for i in range(1, 14)]
         r = story_graph.analyze(bible_only_chars, chapters, [outline])
         # Volume-level '第2卷' must not false-trigger overdue at Ch.13
         self.assertEqual(r["overdue_foreshadowing"], [])
         self.assertEqual([t["id"] for t in r["due_soon_foreshadowing"]], ["F002"])
-        self.assertEqual(r["dormant_characters"][0]["character"], "Dev")
+        self.assertEqual(r["dormant_characters"][0]["character"], "Ravi")
 
 
 class CoreUpgradesV3Tests(unittest.TestCase):
     def test_restrained_hooks_align_with_appeal(self):
-        ch = '"We have a problem," Nate said, counting $50.\n\nAnd Queens Operations meant one guy.\n\nKyle Brandt.'
+        ch = '"We have a problem," Owen said, counting $50.\n\nAnd the night office meant one guy.\n\nDale Mercer.'
         r = qa_check.check(ch)
         self.assertEqual(r["hook_type"], "reveal")
         self.assertEqual(r["appeal"]["parts"]["ending"], 25)
@@ -152,14 +152,14 @@ class CoreUpgradesV3Tests(unittest.TestCase):
 
     def test_voice_first_person_and_no_fake_speakers(self):
         text = "\n\n".join([
-            '"Get out of my kitchen," Mrs. Tran said.',
+            '"Get out of my kitchen," Mrs. Novak said.',
             '"On my way," I said.',
             'My hands were cold. "Still raining."',
             'Never mind the noise. "Sure," I told her.',
         ] * 3)
-        r = voice_check.check([text], min_lines=3, narrator="Nate")
-        self.assertIn("Nate", r["profiles"])
-        self.assertIn("Mrs. Tran", r["profiles"])
+        r = voice_check.check([text], min_lines=3, narrator="Owen")
+        self.assertIn("Owen", r["profiles"])
+        self.assertIn("Mrs. Novak", r["profiles"])
         self.assertNotIn("My", r["profiles"])
         self.assertNotIn("Never", r["too_few_lines"])
 
@@ -168,31 +168,31 @@ class CoreUpgradesV3Tests(unittest.TestCase):
             bdir = Path(d, "设定")
             (bdir / "角色").mkdir(parents=True)
             (bdir / "角色" / "Arthur.md").write_text("姓名：Arthur Pendelton\n性别：男\n状态：已死亡\n", encoding="utf-8")
-            (bdir / "角色" / "Ivy.md").write_text("姓名：Ivy Lam\n性别：女\n", encoding="utf-8")
+            (bdir / "角色" / "Tess.md").write_text("姓名：Tess Novak\n性别：女\n", encoding="utf-8")
             btxt = bible_check.load_bible_text(bdir)
-            r = bible_check.check(btxt, [("ch5.md", "Ivy opened the cart. Arthur walked down the street.")])
+            r = bible_check.check(btxt, [("ch5.md", "Tess opened the kiosk. Arthur walked down the street.")])
             self.assertEqual(r["dead_reappearances"][0]["character"], "Arthur Pendelton")
 
     def test_format_inkstone_keep_italic_and_delta_word_ok(self):
-        src = "# Ch 1\n\nHe flew Delta Airlines. *Your mother was a regular.*\n"
+        src = "# Ch 1\n\nHe flew Delta Airlines. *The boat was never sold.*\n"
         kept = format_inkstone.fmt(src, keep_italic=True)
         stripped = format_inkstone.fmt(src, keep_italic=False)
-        self.assertIn("*Your mother was a regular.*", kept)
-        self.assertNotIn("*Your mother", stripped)
+        self.assertIn("*The boat was never sold.*", kept)
+        self.assertNotIn("*The boat", stripped)
         self.assertEqual(format_inkstone.warnings(kept), [])
 
 
 class UnifiedCliTests(unittest.TestCase):
     def test_end_to_end_cli_pipeline_and_bind(self):
         with tempfile.TemporaryDirectory() as d:
-            p = run_cli("init", "Infinite Tip System", "--channel", "ml", "--dir", d)
+            p = run_cli("init", "Infinite Refund System", "--channel", "ml", "--dir", d)
             self.assertEqual(p.returncode, 0, p.stderr)
-            book = Path(d, "infinite-tip-system")
+            book = Path(d, "infinite-refund-system")
             body = CLEAN.split("\n", 1)[1]
-            (book / "chapters" / "ch1.md").write_text("# Chapter 1: Eleven Dollars\n\n" + "\n\n".join([body] * 7), encoding="utf-8")
+            (book / "chapters" / "ch1.md").write_text("# Chapter 1: Nine Dollars\n\n" + "\n\n".join([body] * 7), encoding="utf-8")
             (book / "story-bible.md").write_text(
                 "# Story Bible\n## GENDER LOCK\n| Character | Gender | Pronouns | Notes |\n|---|---|---|---|\n"
-                "| Nate Ruiz | M | he/him | lead |\n| Ivy | F | she/her | lead |\n",
+                "| Owen Ruiz | M | he/him | lead |\n| Tess | F | she/her | lead |\n",
                 encoding="utf-8",
             )
 
@@ -236,43 +236,42 @@ class CharacterCardsTests(unittest.TestCase):
             cards_dir = root / "characters"
             ch_dir.mkdir()
             cards_dir.mkdir()
-            # Existing handwritten card mentioning alias 'Nathaniel'
-            handwritten = "# Character Card: Nate\n- **Name**: Nate (Nathaniel)\n- **Role**: Handwritten Lead\n"
-            (cards_dir / "Nate.md").write_text(handwritten, encoding="utf-8")
+            # Existing handwritten card mentioning alias 'Edmund'
+            handwritten = "# Character Card: Ned\n- **Name**: Ned (Edmund)\n- **Role**: Handwritten Lead\n"
+            (cards_dir / "Ned.md").write_text(handwritten, encoding="utf-8")
 
             sample = (
-                '# Chapter 1: Prince Street\n\n'
-                '"Those are your drivers," Mrs. Tran said. She wiped the counter. Tran sighed.\n\n'
-                'Casio calculators sat on Prince Street. Casio was cheap. Casio worked. Velo Fleet drove past Velo Fleet.\n\n'
-                '"Everybody got one," Jae said. He folded the paper. Jae nodded at Nate. Nathaniel nodded back.\n\n'
-                'Mrs. Tran shook her head. "Come back tomorrow," Mrs. Tran told Jae.\n'
+                '# Chapter 1: Larch Street\n\n'
+                '"Two sugars, and you pay first," Mrs. Novak said. She locked the drawer. Novak sighed.\n\n'
+                'Timex watches hung in a window on Larch Street. Timex was cheap. Timex worked. Orbit Fleet drove past Orbit Fleet.\n\n'
+                '"The ferry left early," Omar said. He folded the map. Omar nodded at Ned. Edmund nodded back.\n\n'
+                'Mrs. Novak shook her head. "Come back tomorrow," Mrs. Novak told Omar.\n'
             )
             (ch_dir / "ch1.md").write_text(sample, encoding="utf-8")
 
-            r = character_cards.sync_cards(ch_dir, None, cards_dir, min_mentions=3, narrator="Nate", write=True)
+            r = character_cards.sync_cards(ch_dir, None, cards_dir, min_mentions=3, narrator="Ned", write=True)
             found_names = [c["name"] for c in r["characters"]]
-            self.assertIn("Mrs. Tran", found_names)
-            self.assertIn("Jae", found_names)
-            # Merged 'Tran' into 'Mrs. Tran', skipped 'Casio', 'Prince', 'Velo', and alias 'Nathaniel'
-            self.assertNotIn("Tran", found_names)
-            self.assertNotIn("Casio", found_names)
-            self.assertNotIn("Prince", found_names)
-            self.assertNotIn("Nathaniel", found_names)
-            self.assertTrue((cards_dir / "Mrs. Tran.md").exists())
-            self.assertTrue((cards_dir / "Jae.md").exists())
+            self.assertIn("Mrs. Novak", found_names)
+            self.assertIn("Omar", found_names)
+            # Merged 'Novak' into 'Mrs. Novak', skipped 'Timex', 'Larch', 'Orbit', and alias 'Edmund'
+            self.assertNotIn("Novak", found_names)
+            for wrong in ("Timex", "Larch", "Orbit", "Edmund"):
+                self.assertNotIn(wrong, found_names)
+            self.assertTrue((cards_dir / "Mrs. Novak.md").exists())
+            self.assertTrue((cards_dir / "Omar.md").exists())
             # Never overwrite existing handwritten card
-            self.assertEqual((cards_dir / "Nate.md").read_text(encoding="utf-8"), handwritten)
+            self.assertEqual((cards_dir / "Ned.md").read_text(encoding="utf-8"), handwritten)
             # Running a second time finds 0 missing cards
-            r2 = character_cards.sync_cards(ch_dir, None, cards_dir, min_mentions=3, narrator="Nate", write=False)
+            r2 = character_cards.sync_cards(ch_dir, None, cards_dir, min_mentions=3, narrator="Ned", write=False)
             self.assertEqual(r2["discovered_count"], 0)
 
 
 class GoldenThreeAndAnalyzeTests(unittest.TestCase):
     def test_golden_three_strong_vs_weak_funnel(self):
         body = CLEAN.split("\n", 1)[1]
-        strong_c1 = "# Ch 1\n\n" + body + "\n\n" + story(1, 1100, "[Tip Jar System bound.]")
-        strong_c2 = '# Ch 2\n\n"$113,800 hit my account," Nate said, staring at the locked tier penalty.\n\n' + story(2, 1250, "Who sent the threat?")
-        strong_c3 = '# Ch 3\n\n"Pay the rent fine," Nate told him.\n\n' + story(3, 1250, "Kyle Brandt deactivated his account.")
+        strong_c1 = "# Ch 1\n\n" + body + "\n\n" + story(1, 1100, "[Harbor Ledger System bound.]")
+        strong_c2 = '# Ch 2\n\n"$91,000 hit my account," Owen said, staring at the locked tier penalty.\n\n' + story(2, 1250, "Who sent the threat?")
+        strong_c3 = '# Ch 3\n\n"Pay the rent fine," Owen told him.\n\n' + story(3, 1250, "Dale Mercer deactivated his account.")
         triples_strong = [
             (1, "ch1.md", strong_c1, qa_check.check(strong_c1)),
             (2, "ch2.md", strong_c2, qa_check.check(strong_c2)),

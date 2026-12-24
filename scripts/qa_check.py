@@ -7,7 +7,7 @@ Usage:
   python3 scripts/qa_check.py chapters/ --glossary glossary.json --json
   python3 scripts/qa_check.py chapter.md --strict   # exit 1 if any chapter fails
 
-Checks: word count (1,200-1,800) + cumulative milestone tracker, CJK / full-width
+Checks: word count (floor 1,200, aim 1,500-2,000) + cumulative milestone tracker, CJK / full-width
 residue, dash density (>3 per 1k words), AI buzzwords, contrast framing,
 trailing -ing clauses, literal mistranslation traps, sentence-length stdev,
 fake-punchy narration fragment runs (excluding dialogue), filter words, text walls,
@@ -30,7 +30,8 @@ import statistics
 import sys
 from pathlib import Path
 
-WC_MIN, WC_MAX = 1200, 1800
+WC_MIN, WC_MAX = 1200, 2000  # a finished chapter below the first number fails; above the second it gets a remark
+WC_IDEAL = (1500, 2000)      # what a new chapter aims for: ideal by WebNovel's own guide, and one chapter a day then covers MGS
 AI_PASS, AI_EDIT = 25, 35
 DASH_FREE_PER_K = 3.0  # <= 3 dashes per 1,000 words allowed without penalty
 DASH_MIN_COUNT = 3     # never flag fewer than 3 dashes (short texts inflate density)
@@ -385,7 +386,7 @@ def is_dialogue_sentence(s: str) -> bool:
 
 # Hook Classifier: aligned with reader_appeal ending check & restrained modern serial hooks
 HOOK_TYPES = [
-    ("system", r"\[[^\]]+\]\s*$"),
+    ("system", r"\[[^\]]+\]\s*$|\b\d{1,2}:\d{2}:\d{2}\W*$"),
     ("question", r"\?[\"”']?\s*$|\bwho are you\b"),
     ("danger", r"\b(?:blood|dead|kill\w*|gun|knife|scream\w*|attack\w*|behind (?:him|her|them)|"
                r"vanished|impossible|(?<!nothing )(?<!nothing was )(?<!nothing's )(?<!anything )wrong|trap|siren\w*|arrest\w*|evict\w*|deactivat\w*|banned)\b"),
@@ -411,6 +412,10 @@ def hook_type(paras):
     if (re.search(CALM_ENDING, final, re.I) and not re.search(r"[?!\]][\"”']?\s*$", final)
             and not any(re.search(pat, final, re.I) for _, pat in HOOK_TYPES)):
         return "none"
+    # A panel followed only by a beat of reaction ("[Reward: ...]" / "...") still ends on the panel
+    for k in (2, 3):
+        if len(paras) >= k and re.fullmatch(r"\[[^\]]+\]", paras[-k].strip()) and len(words(" ".join(paras[-k + 1:]))) <= 6:
+            return "system"
     for name, pat in HOOK_TYPES[:2]:  # a system panel or a question at the very end is the clearest signal
         if re.search(pat, tail, re.I):
             return name
@@ -425,14 +430,14 @@ def hook_type(paras):
     # Money is a hook only when the very last sentence reveals it and nobody is simply paying a bill
     if re.search(r"\$\s?\d", final) and not re.search(r"\b(?:paid|pays?|spent|cost|bought|tipped|handed)\b", final, re.I):
         return "reveal"
-    # Restrained proper-name / sharp punchline drop on final short paragraph (e.g. "Kyle Brandt.")
+    # Restrained proper-name / sharp punchline drop on final short paragraph (e.g. "Dale Mercer.")
     last_p = paras[-1].strip()
     last_words = words(last_p)
     if 1 <= len(last_words) <= 5 and re.match(r"^[A-Z][a-z]+(?:\s+[A-Z][a-z]+)+\.?$", last_p):
         return "reveal"
     if last_p.endswith(("!", '!"', "!”")):
         return "danger"
-    # No keyword matched. Quiet hooks ("Jae: what tips") are real, so leave the call to a reader
+    # No keyword matched. Quiet hooks ("Omar: what key") are real, so leave the call to a reader
     return "unclear"
 
 
@@ -666,7 +671,7 @@ def check(text, exact_terms=None, banned_terms=None, wc_range=None, channel="ML"
     if ht == "none":
         r["review"].append("the ending closes the scene; check for a hook")
     elif ht == "unclear":
-        r["review"].append("read the ending: a script cannot tell whether it hooks")
+        r["review"].append("read the ending: no hook word found, which is common (19 of 24 charting chapters)")
     return r
 
 
@@ -685,8 +690,9 @@ def reader_appeal(paras, wc, dialogue_ratio, walls, flat_ending, ht="none", chan
         pts["ending"] = 0
         notes.append("Ending: flat summary line; cut it and end on an open threat, reveal or question")
     elif ht == "unclear":
-        pts["ending"] = 18
-        notes.append("Ending: no obvious hook word; read it and decide (quiet hooks are fine)")
+        # Not a fault: by the same test 19 of 24 charting chapters had no hook word (references/peers/signals.csv)
+        pts["ending"] = 25
+        notes.append("Ending: no obvious hook word; read it and name its type (next step, payoff, aftertaste, threat, question, reveal, twist)")
     elif ht != "none":
         pts["ending"] = 25
     else:
@@ -696,13 +702,17 @@ def reader_appeal(paras, wc, dialogue_ratio, walls, flat_ending, ht="none", chan
     payoff_pat = PAYOFF_COMMON + "|" + (PAYOFF_FL if channel == "FL" else PAYOFF_ML)
     hits = len(re.findall(payoff_pat, " ".join(paras), re.I))
     per_k = round(hits / max(wc / 1000, 0.2), 2)
-    pts["payoff"] = 20 if per_k >= 3 else (12 if per_k >= 1 else 4)
+    # Charting chapters: median 5.3 per 1k in system books, 1.3 in books without a system
+    goal = 3 if channel == "FL" or any(p.startswith("[") for p in paras) else 1
+    pts["payoff"] = 20 if per_k >= goal else (12 if per_k >= goal / 3 else 4)
     if pts["payoff"] < 20:
-        notes.append(f"Payoff ({channel}): {per_k:.1f} payoff beats per 1k words; aim for 3+ (reward, reaction, status/emotional flip)")
+        notes.append(f"Payoff ({channel}): {per_k:.1f} payoff beats per 1k words; aim for {goal}+ (reward, reaction, status/emotional flip)")
 
-    pts["dialogue"] = 15 if 0.25 <= dialogue_ratio <= 0.6 else (8 if 0.15 <= dialogue_ratio <= 0.7 else 3)
+    # Male-lead band from 24 charting chapters (0-70%, median 18%). Female-lead books were not sampled, so theirs is unchanged.
+    lo, hi, lo2, hi2 = (0.25, 0.6, 0.15, 0.7) if channel == "FL" else (0.10, 0.7, 0.03, 0.8)
+    pts["dialogue"] = 15 if lo <= dialogue_ratio <= hi else (8 if lo2 <= dialogue_ratio <= hi2 else 3)
     if pts["dialogue"] < 15:
-        notes.append(f"Dialogue: {dialogue_ratio:.0%} of words; 25-60% keeps mobile readers scrolling")
+        notes.append(f"Dialogue: {dialogue_ratio:.0%} of words; {lo:.0%}-{hi:.0%} is the usual range")
 
     avg_para = wc / max(len(paras), 1)
     pts["mobile"] = 20 - min(12, len(walls) * 4) - (8 if avg_para > 45 else 0)

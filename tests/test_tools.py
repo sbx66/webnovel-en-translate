@@ -95,8 +95,8 @@ class Schedule(unittest.TestCase):
 
 class VoiceCheck(unittest.TestCase):
     def test_attribution(self):
-        self.assertEqual(voice_check.speaker_of('"Go," Ivy said.'), "Ivy")
-        self.assertEqual(voice_check.speaker_of('"Go," said Nate.'), "Nate")
+        self.assertEqual(voice_check.speaker_of('"Go," Tess said.'), "Tess")
+        self.assertEqual(voice_check.speaker_of('"Go," said Owen.'), "Owen")
         self.assertIsNone(voice_check.speaker_of('"Go," he said.'))
 
     def test_similar_voices_flagged(self):

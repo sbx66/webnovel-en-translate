@@ -232,7 +232,8 @@ def build(proj, files, pitch, total, note):
              "- [x] 每章没有中文残留、AI 对话残留、大段重复，章号连续",
              f"- [x] 简介 {len(pitch['synopsis']):,} 字符（官方要求 {SYNOPSIS[0]:,}-{SYNOPSIS[1]:,}，不算摘录）",
              f"- [x] 申请表三栏都没超过 {BOX:,} 字符，人物 {len(people(pitch['people']))} 个（最多 {MAX_PEOPLE} 个），没用 MC/ML/FL 代称"]
-    check += [f"- [{'x' if score['score'] >= 70 else ' '}] 书名打分 {score['score']}/100（脚本估的，只当参考）", *reader_lines(proj, files), f"- [{'x' if cover else ' '}] 封面图" + (f"：{cover}" if cover else "：还没有，用申请表最后那段提示词生成，3:4 竖图，600×800"), *[f"- [ ] {x}" for x in note], "",
+    check += [f"- 书名打分 {score['score']}/100，只当参考：拿 60 本上榜书对过，这个分跟收藏和票数没关系", *reader_lines(proj, files),
+              f"- [{'x' if cover else ' '}] 封面图" + (f"：{cover}" if cover else "：还没有，用申请表最后那段提示词生成，3:4 竖图，600×800"), *[f"- [ ] {x}" for x in note], "",
               "## 只能你自己做", "",
               "- [ ] **从头到尾读一遍，把不像你写的地方改掉。** 官方编辑公开说过：几乎全由 AI 生成、很少人工修改的书不予签约。表里问到 AI 就照实填",
               "- [ ] 登录 Inkstone，建书，按 `建书和申请表.md` 填，传封面",

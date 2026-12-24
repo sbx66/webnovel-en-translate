@@ -1,20 +1,20 @@
 # Chapter 1: Clean Sample
 
-Rain hit the awning outside the dumpling cart in steady sheets. Nate Ruiz leaned his bike against the wet brick wall and checked his phone. Eleven dollars and thirty-eight cents in checking. Rent was due on Friday.
+Rain had been coming down on the harbor since four, and the bait kiosk had one dry stool. Owen Ruiz took it. He had nine dollars and ten cents, a wet phone, and until Friday to pay the marina.
 
-"You're late," Ivy said without looking up from the steamer.
+"You're dripping on my worms," Tess said. She did not turn around.
 
-"Traffic on Main Street," Nate told her, shaking water off his sleeves. "And DashDrop docked me six bucks for a canceled lobster order."
+"Dale cut my shift." Owen wrung his cap out over the drain. "Then he charged me for the uniform."
 
-She slid a paper cup of hot tea across the steel counter. "Drink it before you catch something."
+She pushed a mug across the counter. "That's yesterday's. It's hot, at least."
 
-Nate wrapped both hands around the cup. Steam fogged his glasses, and for a second he forgot the eviction notice folded inside his jacket pocket. Behind the cart, a city inspector stepped out of a white sedan with a clipboard tucked under his arm.
+Owen drank it anyway. On the far side of the dock a man in a county jacket was going from door to door with a stack of pink slips, and the stack was getting thinner.
 
-"That's not good," Nate muttered.
+"He's coming here," Owen said.
 
-Ivy froze, tongs hovering over the tray. "If he writes another ticket, I'm done for the month."
+Tess put down her knife. "Then I'm closed by Monday. I owe them for two months."
 
-Nate reached into his jeans, pulled out every bill and coin he had left, and dropped the whole wad into her dented tip jar. Eleven dollars and thirty-eight cents.
+Owen turned out his pocket over the coffee can she kept for the lifeboat fund. Nine dollars and ten cents. It sounded like less.
 
-[Tip Jar System bound.]
-[Tier: Last Dollar (10,000x). Pending: $113,800.00.]
+[Harbor Ledger System bound.]
+[Tier: Low Tide (100x). Pending: $910.00.]

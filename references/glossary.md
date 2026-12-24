@@ -21,7 +21,7 @@
 | 刷新 | brush new | **Refresh** / **Respawn** | 商店刷新用 Refresh，怪物刷新用 Respawn |
 | 爆率 | explode rate | **Drop Rate** | 掉落概率 |
 | 氪金 | krypton gold | **Pay-to-Win (P2W)** / **Top-up** / **Whaling** | 充值消费 |
-| 返现 / 返利 | return cash | **Cashback** / **Rebate** / **Multiplier Return** | 都市神豪/小费万倍返核心词 |
+| 返现 / 返利 | return cash | **Cashback** / **Rebate** / **Multiplier Return** | 都市神豪、返现流的核心词 |
 
 ---
 

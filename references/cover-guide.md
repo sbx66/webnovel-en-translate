@@ -33,7 +33,7 @@
 
 **男频 ML**
 ```text
-Vertical book cover, 3:4 aspect ratio. A young man in [outfit, e.g., a worn delivery jacket] standing on a rain-soaked New York street at night, [key prop, e.g., glowing golden system interface floating beside him], confident half-smile, cinematic lighting, dark blue background with gold accents, single focal point, clean composition, empty space at the top for a large bold title. No text.
+Vertical book cover, 3:4 aspect ratio. A young man in [outfit, e.g., a worn mechanic's jacket] standing on a rain-soaked New York street at night, [key prop, e.g., glowing golden system interface floating beside him], confident half-smile, cinematic lighting, dark blue background with gold accents, single focal point, clean composition, empty space at the top for a large bold title. No text.
 ```
 
 **女频 FL**

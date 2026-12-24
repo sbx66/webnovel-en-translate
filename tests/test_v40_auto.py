@@ -10,8 +10,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from auto_agents import PLAN, Agents, Book, aw, call, chapter, make_book, run, tasks_in, words_of  # noqa: E402
 
-PARAS = ['"You owe me for the kettle," Kyle said.', "Nate counted nine dollars on the hood of the van, twice, and it stayed nine.",
-         "The crew stopped loading to watch him do it.", "Nobody laughed until Kyle did.", "Then the panel opened over the windshield."]
+PARAS = ['"You owe me for the kettle," Dale said.', "Owen counted nine dollars on the hood of the van, twice, and it stayed nine.",
+         "The crew stopped loading to watch him do it.", "Nobody laughed until Dale did.", "Then the panel opened over the windshield."]
 
 
 def issue(who, code, at, severity="major", **more):
@@ -21,14 +21,14 @@ def issue(who, code, at, severity="major", **more):
 class Quotes(unittest.TestCase):
     def test_real_quotes_are_found(self):
         self.assertEqual(aw.locate("counted nine dollars on the hood", PARAS), 2)
-        self.assertEqual(aw.locate("“You owe me for the kettle,” Kyle said", PARAS), 1)
-        self.assertEqual(aw.locate("'You owe me for the kettle,' Kyle said.", PARAS), 1, "JSON answers use ' for speech")
-        self.assertEqual(aw.locate("Nate counted nine dollars ... and it stayed nine", PARAS), 2)
+        self.assertEqual(aw.locate("“You owe me for the kettle,” Dale said", PARAS), 1)
+        self.assertEqual(aw.locate("'You owe me for the kettle,' Dale said.", PARAS), 1, "JSON answers use ' for speech")
+        self.assertEqual(aw.locate("Owen counted nine dollars ... and it stayed nine", PARAS), 2)
         self.assertEqual(aw.locate("The crew stopped loading to watch him do this.", PARAS), 3, "one wrong word")
-        self.assertEqual(aw.locate("to watch him do it. Nobody laughed until Kyle did", PARAS), 3, "runs over a paragraph break")
+        self.assertEqual(aw.locate("to watch him do it. Nobody laughed until Dale did", PARAS), 3, "runs over a paragraph break")
 
     def test_invented_quotes_are_not(self):
-        for q in ("Nate threw the kettle through the window of the van", "", "   ", "the", "He was nine and nobody owed him a van or a kettle"):
+        for q in ("Owen threw the kettle through the window of the van", "", "   ", "the", "He was nine and nobody owed him a van or a kettle"):
             self.assertIsNone(aw.locate(q, PARAS), q)
 
 
@@ -75,10 +75,10 @@ class Edits(unittest.TestCase):
         return aw.parse_edits(raw, PARAS, self.MUST)
 
     def test_all_four_kinds(self):
-        edits, skipped, bad = self.parse("=== REPLACE P2-P3 | fixes: I1\nwhy: 快一点\n---\n[P2] Nate had nine dollars.\n\nThe crew watched.\n=== AFTER P5 | fixes: I1\nwhy: x\n---\n"
+        edits, skipped, bad = self.parse("=== REPLACE P2-P3 | fixes: I1\nwhy: 快一点\n---\n[P2] Owen had nine dollars.\n\nThe crew watched.\n=== AFTER P5 | fixes: I1\nwhy: x\n---\n"
                                          "It said ten.\n=== DELETE P4 | fixes: I1\nwhy: x\n=== SKIP I2\nwhy: 不对")
         self.assertEqual((bad, skipped), ([], {"I2": "不对"}))
-        self.assertEqual(aw.apply_edits(PARAS, edits), [PARAS[0], "Nate had nine dollars.", "The crew watched.", PARAS[4], "It said ten."])
+        self.assertEqual(aw.apply_edits(PARAS, edits), [PARAS[0], "Owen had nine dollars.", "The crew watched.", PARAS[4], "It said ten."])
 
     def test_what_a_reader_is_shown(self):
         edits = [{"op": "REPLACE", "from": 2, "to": 3, "fixes": ["I1"], "text": "New two.\n\nNew three."}, {"op": "AFTER", "from": 3, "to": 3, "fixes": ["I2"], "text": "Added."},
@@ -118,9 +118,9 @@ class OneChapter(Book):
         self.assertTrue(final.startswith("# Chapter 1: Ten Times the Rent 1\n"))
         self.assertEqual(final.count("did not give it back"), 3)
         self.assertIn("3 个会点下一章", report)
-        self.assertIn("要求 1：看凯尔求饶", report)
+        self.assertIn("要求 1：看戴尔求饶", report)
         self.assertIn("有 2 条意见引用对不上原文", report)
-        self.assertIn("让凯尔拿走一样东西（只有一个人提，没动）", report)
+        self.assertIn("让戴尔拿走一样东西（只有一个人提，没动）", report)
         self.assertIn("## Ch.1", self.read("tracking/auto-notes.md"))
         self.assertIn("| 1 | 到账 | 中 |", self.read("tracking/thrills.md"))
         self.assertIn("report.md", text)
@@ -142,7 +142,7 @@ class OneChapter(Book):
 
     def test_an_item_fixed_in_one_place_and_not_in_another(self):
         said = lambda who, at: lambda t: {"next": "yes", "issues": [{"severity": "major", "code": "slow", "quote": words_of(Agents.paras(t)[i]), "problem": f"{who}{i}", "fix": "f"} for i in at]}
-        two = lambda t: "\n".join(f"=== REPLACE P{p} | fixes: I1\nwhy: x\n---\nKyle did not give it back, not even part {p}." for p in re.findall(r"^I1 \[[^\]]+\] P(\d+)-P(\d+)", t, re.M)[0])
+        two = lambda t: "\n".join(f"=== REPLACE P{p} | fixes: I1\nwhy: x\n---\nDale did not give it back, not even part {p}." for p in re.findall(r"^I1 \[[^\]]+\] P(\d+)-P(\d+)", t, re.M)[0])
         a = Agents(clean=True, reader=said("r", [4]), story=said("s", [6]), revise=two, prefer={1: "new", 2: "old"})
         run(self.book, a)
         left = self.state()["left"]
@@ -233,7 +233,7 @@ class OneChapter(Book):
         self.assertIn("step 2/7 draft", first[0])
 
     def test_a_bad_draft_is_sent_back_and_then_a_person_is_called(self):
-        a = Agents(draft=lambda t: "# Chapter 1: Short\n\nNate left.\n")
+        a = Agents(draft=lambda t: "# Chapter 1: Short\n\nOwen left.\n")
         for t in tasks_in(call(self.book)[0]):
             a.do(t)
         for t in tasks_in(call(self.book)[0]):
@@ -243,7 +243,7 @@ class OneChapter(Book):
             text, code = call(self.book)
             self.assertEqual((code, call(self.book)[1]), (0, 0), "the same draft again is the same attempt")
             self.assertIn("at least 1200 are needed", text)
-            draft.write_text(f"# Chapter 1: Short\n\nNate left {i} times.\n", encoding="utf-8")
+            draft.write_text(f"# Chapter 1: Short\n\nOwen left {i} times.\n", encoding="utf-8")
         text, code = call(self.book)
         self.assertEqual(code, 1)
         self.assertIn("STATE: BLOCKED", text)
@@ -283,7 +283,7 @@ class Blindness(Book):
     def test_who_sees_what(self):
         a = Agents()
         run(self.book, a, "--chapters", "2")
-        plan_words = ("The refund lands while Kyle is watching", "Kyle's boss signs", "her trust")
+        plan_words = ("The refund lands while Dale is watching", "Dale's boss signs", "her trust")
         for name in ("reader", "story", "facts", "english", "vote", "newreader"):
             for path, text in a.tasks[name]:
                 for secret in plan_words:
@@ -298,7 +298,7 @@ class Blindness(Book):
         path, text = a.tasks["newreader"][-1]
         folder = Path(path).parent.name
         self.assertTrue(re.fullmatch(r"[0-9a-f]{8}", folder), folder)
-        for secret in ("Refund King", "SECRET-OUTLINE", "roommate", "Goal:", "review", "revis", "draft", " AI ", "outline", "GENDER"):
+        for secret in ("Refund King", "SECRET-OUTLINE", "half-sister", "Goal:", "review", "revis", "draft", " AI ", "outline", "GENDER"):
             self.assertNotIn(secret, text.split("====================")[0] + text.split("====================")[2], secret)
         self.assertIn("Chapter 1: Ten Times the Rent 1", text)
         self.assertIn("Chapter 2: Ten Times the Rent 2", text)
@@ -325,7 +325,7 @@ class Blindness(Book):
     def test_requests_reach_the_next_plan(self):
         a = Agents()
         run(self.book, a, "--chapters", "2")
-        self.assertIn("想看：看凯尔求饶", a.tasks["plan"][1][1])
+        self.assertIn("想看：看戴尔求饶", a.tasks["plan"][1][1])
         self.assertIn("看腻了：搬箱子", a.tasks["plan"][1][1])
 
     def test_a_long_book_is_read_from_a_later_chapter(self):

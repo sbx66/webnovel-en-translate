@@ -2,13 +2,13 @@
 """Character voice check: do your characters sound different from each other?
 
 Usage:
-  python3 scripts/voice_check.py chapters/ [--narrator Nate] [--min-lines 5] [--json]
+  python3 scripts/voice_check.py chapters/ [--narrator Owen] [--min-lines 5] [--json]
 
 Upgrades in:
   - Supports first-person narrator attribution ("..." I said -> --narrator or 'Narrator (I)')
   - Two-pass attribution eliminates sentence-initial non-character false positives
     (My, Swallowed, Thick, Same, Never, etc.)
-  - Supports titled names (Mrs. Tran, Mr. Feld, Dr. Chen) and natural chapter ordering
+  - Supports titled names (Mrs. Novak, Mr. Baxter, Dr. Weiss) and natural chapter ordering
   - Active-dimension distance + sentence-length variance avoids false similarity explosions
     when neither character swears or uses exclamation marks
 """
@@ -63,7 +63,7 @@ def canon_name(raw: str):
 
 
 def explicit_speaker(para, narrator_label="Narrator (I)"):
-    """Pass-1 attribution: only explicit dialogue tags ("..." Ivy said / said Nate / I said)."""
+    """Pass-1 attribution: only explicit dialogue tags ("..." Tess said / said Owen / I said)."""
     if FIRST_PERSON_TAG.search(para):
         return narrator_label
     for pat in (

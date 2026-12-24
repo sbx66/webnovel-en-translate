@@ -6,10 +6,10 @@ Usage:
 
 Design principles:
   1. Living-person evidence required: only extracts names with explicit dialogue attribution
-     ("..." Jae said), person honorifics (Mrs. Tran, Mr. Halvorsen, Dr. Chen), or repeated human
-     agency verbs (nodded, smiled, sighed, handed, looked at...) — never brands/places (Casio, Mets, Prince Street).
-  2. Alias & existing-card deduplication: merges bare surnames into titled names (Tran -> Mrs. Tran),
-     checks existing card filenames, headers, and card body text (so Nathaniel won't duplicate Nate's card),
+     ("..." Omar said), person honorifics (Mrs. Novak, Mr. Baxter, Dr. Weiss), or repeated human
+     agency verbs (nodded, smiled, sighed, handed, looked at...) — never brands/places (Timex, Larch Street).
+  2. Alias & existing-card deduplication: merges bare surnames into titled names (Novak -> Mrs. Novak),
+     checks existing card filenames, headers, and card body text (so Edmund won't duplicate Ned's card),
      and NEVER overwrites existing character cards.
   3. Evidence-only draft cards: fills verified facts (inferred gender/pronouns, first appearance,
      chapter list, 2-3 verbatim dialogue/action samples) and marks role/motivation as TBD draft.
@@ -116,7 +116,7 @@ def discover_characters(chapters, bible_path=None, cards_dir=None, min_mentions=
             known_tokens.add(p.lower())
 
     # Collect person evidence
-    titled_map = {}  # surname_lower -> full titled name (e.g. 'tran' -> 'Mrs. Tran')
+    titled_map = {}  # surname_lower -> full titled name (e.g. 'novak' -> 'Mrs. Novak')
     dialogue_quotes = {}  # canon_name -> [(ch_label, quote)]
     action_hits = {}      # canon_name -> count
     non_person_hits = {}  # token -> count of Street/Bank/Fleet suffixes
@@ -154,7 +154,7 @@ def discover_characters(chapters, bible_path=None, cards_dir=None, min_mentions=
                 continue
             action_hits[cand] = action_hits.get(cand, 0) + 1
 
-    # Merge bare names into titled names (e.g. 'Tran' -> 'Mrs. Tran') and filter
+    # Merge bare names into titled names (e.g. 'Novak' -> 'Mrs. Novak') and filter
     candidates = set(dialogue_quotes.keys()) | set(action_hits.keys())
     merged = {}
     for c in candidates:

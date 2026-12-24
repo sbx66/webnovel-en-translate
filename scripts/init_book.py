@@ -3,7 +3,7 @@
 
 Usage:
   python3 scripts/init_book.py "Book Title" --mode translate|original --channel ml|fl [--dir PATH]
-  python3 scripts/init_book.py "Book Title" --channel ml --bind /path/to/existing_book [--narrator Nate]
+  python3 scripts/init_book.py "Book Title" --channel ml --bind /path/to/existing_book [--narrator Owen]
 """
 
 import argparse
@@ -153,7 +153,6 @@ def main():
             "channel": ch,
             "quality": "Normal",
             "de_ai_level": "edit",
-            "words_per_chapter": [1200, 1800],
             "narrator": a.narrator or "Narrator (I)",
             "paths": detect_existing_paths(root),
             "created": date.today().isoformat(),
@@ -161,6 +160,7 @@ def main():
         cfg_file.write_text(json.dumps(config, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         print(f"Bound existing project at {root} -> {cfg_file}")
         print(json.dumps(config["paths"], ensure_ascii=False, indent=2))
+        print('Words per chapter: new ones aim for 1,500-2,000, finished ones need 1,200. To change that, add "words_per_chapter": [low, high].')
         return 0
 
     root = (a.dir or Path.cwd()) / slug(a.title)

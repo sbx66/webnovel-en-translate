@@ -1,7 +1,7 @@
 ---
 name: webnovel-en-translate
 description: >-
-  Webnovel 英文网文出海与原创全流程技能 v4.0（仅限英文/出海网文，不用于纯中文去AI味）：
+  Webnovel 英文网文出海与原创全流程技能 v4.1（仅限英文/出海网文，不用于纯中文去AI味）：
   全自动写一章或一路写到投稿（定爽点 → 写 → 四个智能体同时审 → 改 → 盲比 → 零参考新读者试读 → 交稿），
   中文网文英译（Translate）与英文原创（Original）、男频 ML / 女频 FL、爽点台账、黄金三章检查、
   1~N 章连读诊断与后续剧情推演、英文去 AI 味、书名与章节标题、角色卡、Story Bible 防吃书、
@@ -11,7 +11,7 @@ description: >-
   "能不能签约""做投稿包""起英文书名""数据分析/哪一章掉读者"时使用。
 ---
 
-# Webnovel EN v4.0：自动写审改 × 译写双模式 × 男女双频道
+# Webnovel EN v4.1：自动写审改 × 译写双模式 × 男女双频道
 
 ## 一、入口：直接做，还是给菜单
 
@@ -19,7 +19,7 @@ description: >-
 - 用户只是打开了本 Skill，或者意思不明 → 先看当前目录有没有小说项目（`chapters/`、`正文/`、`book_config.json`），有就附一行状态（书名、章数、总词数），再给菜单，让他回数字或大白话：
 
 ```text
-📖 Webnovel 英文网文工作台 v4.0 —— 回复数字 [1-9]：
+📖 Webnovel 英文网文工作台 v4.1 —— 回复数字 [1-9]：
 
   [1] 🆕 开新书            定男频/女频 → 拆同类热门书 → 书名、简介、大纲 → 建目录
   [2] ✍️ 自动写下一章       写 → 四个智能体同时审 → 改 → 新读者试读 → 给你看（想一步步来、翻译中文稿也选这个）
@@ -55,7 +55,7 @@ python3 scripts/webnovel.py auto <书> --chapter 5                  # 已有的�
 python3 scripts/webnovel.py auto <书> --chapter 5 --fix 1,3        # 用户回“改 1、3”；自由要求用 --ask "……"
 ```
 
-1. 跑命令 → 把“告诉用户”那句转述 → 照 `DO NOW` 做 → 再跑同一条命令，直到 `STATE: DONE`。`BLOCKED` 就把原因告诉用户。
+1. 跑命令 → 把“告诉用户”那句转述 → 照 `DO NOW` 做 → 再跑同一条命令，直到 `STATE: DONE`。`BLOCKED` 就把原因告诉用户。`--stop` 停下后，不带参数再跑就接着写；想从头写这一章加 `--rewrite`。
 2. 审稿、盲比、新读者**必须是新开的智能体，同一批同时开**，只给它命令里那一行，不加提示、不透露计划。绝不自己代填答案。宿主没有子智能体才加 `--solo`。
 3. 写正文和改稿用最强的模型；审稿人用标出的轻量或中档模型。
 4. 做完读 `_auto/chNNN/report.md`，用大白话说：新读者会不会点下一章、他的要求、改了哪几处、要用户决定什么，再把正文给他看。
@@ -65,15 +65,15 @@ python3 scripts/webnovel.py auto <书> --chapter 5 --fix 1,3        # 用户回�
 
 ## 四、手动流程
 
-**开新书**（菜单 `[1]`）：定频道 → 拆 1–2 本同类热门书（[deconstruct.md](./references/deconstruct.md)，只记结构）→ 定卖点、书名（`title_check.py` ≥ 80 分）、简介、大纲（[outline-guide.md](./references/outline-guide.md)、[pitch-templates.md](./references/pitch-templates.md)）→ `webnovel.py init`。
+**开新书**（菜单 `[1]`）：定频道 → 拆 1–2 本同类热门书（[deconstruct.md](./references/deconstruct.md)，只记结构）→ 定卖点、书名（`title_check.py` 只当检查清单，分数和票数没关系）、简介、大纲（[outline-guide.md](./references/outline-guide.md)、[pitch-templates.md](./references/pitch-templates.md)）→ `webnovel.py init`；男频再跑 `webnovel.py peers <书>`，和同类上榜书比开头长度、更新速度、收费章。
 
-**原创一章**：`webnovel.py context <书> --chapter N` 拿任务书 → 细纲（爽点、局面变化、代价、结尾，见 [payoff-engine.md](./references/payoff-engine.md)）→ 直接用英语思维写 1,500–2,000 词，以 `book_config.json` 或细纲写的词数为准，**不要先想中文再翻** → 对话过一遍 [dialogue.md](./references/dialogue.md)。
+**原创一章**：`webnovel.py context <书> --chapter N` 拿任务书 → 细纲（爽点、局面变化、代价、结尾，见 [payoff-engine.md](./references/payoff-engine.md)；第 1–10 章先答 [chart-craft.md](./references/chart-craft.md) 第七节的六问，写明 2–3 个段评点）→ 直接用英语思维写 1,500–2,000 词，以 `book_config.json` 或细纲写的词数为准，**不要先想中文再翻** → 对话过一遍 [dialogue.md](./references/dialogue.md)。
 
 **翻译一章**：任务书自带中文原文、数字和术语 → 按 [localization.md](./references/localization.md) 去水、脱敏 → 第一遍译准意思，第二遍丢掉中文语序重写 → 中文省略主语的句子逐句确认 he / she / they → 跑 `align_check.py`，漏了数字或术语先补。`❓ 未决` 的事实不准脑补。
 
 **写完以后**
 - 交付顺序：干净的英文正文（标题不剧透，可直接粘贴）→ 本章状态变化，写进 `追踪/` 或 `tracking/` 的手记，标题带“第N章”或“Ch.N” → 审稿结果。
-- 跑 `webnovel.py check <书>`：`[FAIL]` 必须修，`[REVIEW]` 逐条看。**分数只是线索，不决定能不能发，不要为了分数改稿。**
+- 跑 `webnovel.py check <书>`：`[FAIL]` 必须修，`[REVIEW]` 逐条看。章末标 `unclear` 不是毛病（实测 24 章上榜书有 19 章也这样标），自己读一遍，说出它停在七种里的哪一种。**分数只是线索，不决定能不能发，不要为了分数改稿。**
 - 跑 `webnovel.py continuity <书> --chapter N`，逐条对照金额和谁知道什么；矛盾要两边各引一句原文才算。
 - 按 [webnovel-review.md](./references/webnovel-review.md) 第十节请四个智能体审，规矩和自动流程一样：互相看不到、引原句、不打分。结论写“可发 / 改哪几处（附可替换的句子）/ 重写”。
 - 每 10 章压缩一次手记（[story-bible.md](./references/story-bible.md) 第十一节），跑一次 `voice_check.py`。
@@ -106,9 +106,10 @@ python3 scripts/webnovel.py auto <书> --chapter 5 --fix 1,3        # 用户回�
 | `compare 旧.md 新.md --out 目录` | 整章盲比；结果用 `blind_compare.py reveal` 揭晓 |
 | `cards <书> [--write]` / `titles <书>` | 角色草稿卡 / 书名和章节标题 |
 | `contract <书>` / `data <书>` | 签约风险清单 / 后台数据 |
+| `peers <书> [--per-day N] [--paywall N]` | 和男频上榜书比开头、节奏、收费章、书名 |
 | `dashboard <书>` / `doctor <书>` / `menu` | 可视化看板 / 目录体检 / 终端菜单 |
 
-单独的脚本：`qa_check.py`、`align_check.py`、`bible_check.py`、`story_graph.py`、`voice_check.py`、`title_check.py`、`character_cards.py`、`manuscript_analyze.py`、`reader_data.py`、`format_inkstone.py`（转纯文本）、`schedule.py`（存稿天数）、`build_exports.py`（给网页版 AI 用的打包）。
+单独的脚本：`qa_check.py`、`align_check.py`、`bible_check.py`、`story_graph.py`、`voice_check.py`、`title_check.py`、`peers.py`、`character_cards.py`、`manuscript_analyze.py`、`reader_data.py`、`format_inkstone.py`（转纯文本）、`schedule.py`（存稿天数）、`build_exports.py`（给网页版 AI 用的打包）。
 
 ## 七、参考文件（用到再读，不要一次全读）
 
@@ -117,6 +118,7 @@ python3 scripts/webnovel.py auto <书> --chapter 5 --fix 1,3        # 用户回�
 | [official-rules.md](./references/official-rules.md) | 涉及门槛、签约、AI 规定、前三章、简介时。**和别的文件冲突时按它来** |
 | [auto-write.md](./references/auto-write.md) | 第一次用自动写作；写完投稿 |
 | [payoff-engine.md](./references/payoff-engine.md) | 设计爽点、钩子，排接下来几章 |
+| [chart-craft.md](./references/chart-craft.md) | 写第 1–10 章：上榜书怎么开场、放系统、收尾、引评论 |
 | [channels.md](./references/channels.md) | 每次开工：男女频的爽点、文风、雷区 |
 | [de-ai-rules.md](./references/de-ai-rules.md)、[dialogue.md](./references/dialogue.md)、[examples.md](./references/examples.md) | 去 AI 味、改对话、看改前改后 |
 | [localization.md](./references/localization.md)、[glossary.md](./references/glossary.md) | 翻译模式、术语 |
@@ -130,7 +132,7 @@ python3 scripts/webnovel.py auto <书> --chapter 5 --fix 1,3        # 用户回�
 - 不增删原文的事实、数字和信息差；不改作者的人设和剧情走向。想改走向，先列出来问。
 - **改稿前必须备份**（自动流程会备份；手动先复制进 `chapters/_old/` 或 `正文/_旧版/`，改完跑 `impact`）。用户只要意见时，不动正文文件。
 - 别的章节碰巧用了同一个金额不算错，不要批量替换。
-- 章节标题不剧透；结尾停在动作或问题上，不写总结。
+- 章节标题不剧透；结尾停在七种写法之一（下一步、收获、余味、威胁、问题、揭露、反转），不连用三章同一种，不写总结。
 - 不替用户登录、过人机验证、勾选条款；**点“发布”“提交”之前一定先问**。申请表照实填，不教人隐瞒用了 AI。
 - 拆书只记结构，不存原文、不抄句子。
 - 模拟读者、分数、风险清单都不等于真实读者和编辑。有后台数据就以数据为准。

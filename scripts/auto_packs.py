@@ -41,8 +41,9 @@ Then run the same command again. A script checks the plan before you write.
    small payoff on the way.
 3. `before` / `after`: the lead's situation in the first scene and in the last. If they read the same, nothing happened.
 4. `new_risk`: what is closer, harder or more expensive after this chapter than before it.
-5. `endings`: three candidate last scenes, each with `type` (emotional, physical or narrative), `what` happens and the
-   `question` it leaves. Then `end_pick`. The ending is cut at the moment the reader needs the next page, not after it.
+5. `endings`: three candidate last scenes, each with `type` (emotional, physical or narrative), `form` (from the list
+   below), `what` happens and the `question` it leaves. Then `end_pick`. The ending is cut at the moment the reader needs
+   the next page, not after it. It does not have to be danger: of 21 endings in charting books one was a threat.
 6. `opening`: what is happening in the first 100 words. It picks up the last chapter's ending at once.
 7. `scenes`: 3 to 6 lines. Each one: who wants what, who or what is in the way, how it turns.
 8. `wants`: which request in section B this chapter moves on, or why it waits. Requests are a signal, not an order:
@@ -50,6 +51,8 @@ Then run the same command again. A script checks the plan before you write.
 9. `title`: short, concrete, and it does not give the outcome away.
 <<limits>>
 Payoff types: <<types>>
+
+Ending forms: <<forms>>
 
 ```json
 {
@@ -67,9 +70,9 @@ Payoff types: <<types>>
   "new_risk": "",
   "scenes": ["", "", ""],
   "endings": [
-    {"id": "1", "type": "emotional", "what": "", "question": ""},
-    {"id": "2", "type": "physical", "what": "", "question": ""},
-    {"id": "3", "type": "narrative", "what": "", "question": ""}
+    {"id": "1", "type": "emotional", "form": "", "what": "", "question": ""},
+    {"id": "2", "type": "physical", "form": "", "what": "", "question": ""},
+    {"id": "3", "type": "narrative", "form": "", "what": "", "question": ""}
   ],
   "end_pick": "",
   "wants": "中文一句"
@@ -429,7 +432,7 @@ Then run the same command again.
   "summary": "中文两三句：这一章发生了什么",
   "change": {"before": "中文：开头时的局面", "after": "中文：结尾时的局面"},
   "payoff": {"type": "<<type>>", "size": "small | medium | big | none", "what": "中文：读者得到了什么", "quote": "the line where it lands"},
-  "hook": {"type": "emotional | physical | narrative", "question": "中文：读者现在想知道什么", "quote": "words from the last three paragraphs"},
+  "hook": {"type": "emotional | physical | narrative", "form": "<<forms>>", "question": "中文：读者现在想知道什么", "quote": "words from the last three paragraphs"},
   "expectations": {
     "paid": ["E1"],
     "pressed": ["E2"],
@@ -455,9 +458,9 @@ LEDGER_SEED = """# Fill in the ledger of what readers are waiting for
 Read these chapters:
 <<files>>
 And this outline, for threads that are still open: <<outline>>
-
+<<known>>
 For each chapter write what the reader really got and how it ended. Then list the things a reader is still waiting for
-at the end of the last chapter (three to eight, the strongest first).
+at the end of the last chapter (<<how_many>>, the strongest first).
 
 Save only this JSON to:
 <<out>>
@@ -465,7 +468,7 @@ Then run the same command again.
 
 {
   "chapters": [
-    {"n": <<first>>, "type": "payoff type", "size": "small | medium | big | none", "what": "中文：读者得到了什么", "before": "中文：开头时的局面", "after": "中文：结尾时的局面", "hook": "emotional | physical | narrative", "question": "中文：结尾让读者想知道什么"}
+    {"n": <<first>>, "type": "payoff type", "size": "small | medium | big | none", "what": "中文：读者得到了什么", "before": "中文：开头时的局面", "after": "中文：结尾时的局面", "hook": "emotional | physical | narrative", "form": "<<forms>>", "question": "中文：结尾让读者想知道什么"<<ids>>}
   ],
   "waiting": [
     {"what": "中文：读者在等什么", "type": "payoff type", "planted": <<first>>, "by": <<by>>}
@@ -476,11 +479,17 @@ Payoff types: <<types>>
 Inside the JSON write ' instead of ".
 """
 
+KNOWN = """
+Already on the list and still open. Do not write these under `waiting` again. When one of the chapters above delivered one,
+put its number in that chapter's `paid`; when a chapter kept it alive or made it worse, in `pressed`:
+<<items>>
+"""
+
 SETUP = """This book is not ready for Chapter <<n>>. Fill in what is missing first:
 <<missing>>
 If the author gave an idea, build on it. If not, write three loglines for the <<channel>> channel, pick the one whose first
 chapter has the clearest want and the quickest payoff, and tell the author which one you picked and why.
-Useful: references/channels.md, references/payoff-engine.md, references/outline-guide.md in the skill folder."""
+Useful: references/channels.md, references/payoff-engine.md, references/chart-craft.md, references/outline-guide.md in the skill folder."""
 
 POSITION = {
     "first": "Chapter 1: the promise in the synopsis starts here, on the first page. Within 150 words someone wants something and is in "

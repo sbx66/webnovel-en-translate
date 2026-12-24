@@ -11,11 +11,11 @@
 原则：**绝不文艺抽象，一眼看懂题材 + 金手指 + 爽点预期**。
 
 - **公式 A（金手指 + 核心机制）**：`[Core Cheat]: [Absurd Multiplier / Trigger]`
-  - 例：`10,000x Tip Rebate: I Became a Trillionaire Overnight`
+  - 例：`100x Crit Fishing: I Reeled In a Dragon on Day One`
 - **公式 B（反差身份 + 逆袭钩子）**：`From [Low Status] to [Apex Status] with [System Name]`
-  - 例：`From Broke Delivery Rider to Hidden Billionaire: The Rebate System`
+  - 例：`From Night Janitor to Archmage with the Cleanup System`
 - **公式 C（极短钩子句）**：`My [System/Cheat] Pays Me [X] Whenever [Action]`
-  - 例：`Every Tip I Give Returns Ten Thousand Times`
+  - 例：`My Landlord System Pays Me Rent Whenever a Monster Moves In`
 
 ### 常用高转化 Tags（按题材选 5–8 个核心标签）
 - 都市系统/神豪：`System`, `Urban`, `Billionaire`, `Face-Slapping`, `Weak to Strong`, `Modern`, `Rags to Riches`, `Overpowered`, `Slice of Life`, `Romance`
@@ -32,12 +32,12 @@ Dumped by his girlfriend for a rich heir and humiliated at a five-star hotel, [M
 
 [Golden Finger / Twist — 2–3 句亮出系统机制与爽点规则]
 Then the [System Name] bound itself to him.
-[Rule 1: e.g., Every dollar he tips or spends on designated targets returns 10,000x to his account.]
-[Rule 2 / Twist or Cost: e.g., The catch? He can only trigger the multiplier on specific people—and the clock is ticking.]
+[Rule 1: e.g., Everything he repairs comes back one grade better than it was new.]
+[Rule 2 / Twist or Cost: e.g., The catch? He never gets to keep the first one, and the owner always finds out.]
 
 [Escalation & Stakes — 2 句拉高期待 + 一句强钩子收尾]
-A $100 tip? Instant million. A luxury car? Pocket change.
-When the people who trampled on him come crawling back, [MC Name] only smiles: "Sorry, my money only buys what I want—not you."
+A cracked phone screen? Fixed by lunch. A cracked empire? Give him a week.
+When the people who trampled on him come crawling back, [MC Name] only smiles: "Sorry. Some things I leave broken."
 ```
 
 ---
@@ -126,9 +126,9 @@ Chronological Plot Arcs (Full Spoilers for Editors):
 ## 七、男 / 女频实榜书名公式与 Tags
 
 **男频**
-- `[Cheat/System]: [Absurd Result]` — e.g. *Infinite Rebate System: Every Tip Returns 10,000x*
-- `I [Unusual Action] and [Huge Payoff]` — e.g. *I Tipped a Beggar and Became a Billionaire*
-- `[Rank] [Class] [Twist]` — e.g. *SSS-Rank Delivery Rider*
+- `[Cheat/System]: [Absurd Result]` — e.g. *Infinite Repair System: Everything I Fix Turns Legendary*
+- `I [Unusual Action] and [Huge Payoff]` — e.g. *I Fixed a Stranger's Watch and Inherited a Bank*
+- `[Rank] [Class] [Twist]` — e.g. *SSS-Rank Janitor*
 - 常用 Tags：`System`, `Urban`, `Billionaire`, `Weak to Strong`, `Face-Slapping`, `Overpowered`, `LitRPG`, `Cultivation`, `No Harem / Harem`
 
 **女频**
@@ -140,11 +140,11 @@ Chronological Plot Arcs (Full Spoilers for Editors):
 ## 八、章节标题公式（不剧透）
 
 - 抛问题：*Who Paid the Bill?*
-- 用物件：*Eleven Dollars and Thirty-Eight Cents*
+- 用物件：*Nine Keys and Twenty-Two Doors*
 - 截一句台词：*"Keep the Change"*
-- 反差：*The Richest Delivery Rider in Queens*
+- 反差：*The Richest Janitor on Pier 9*
 
-禁止在标题里写出本章反转结果（如 *Kyle Gets Fired*）。
+禁止在标题里写出本章反转结果（如 *Dale Gets Fired*）。
 
 ## 九、四件套一致性自检
 
@@ -158,13 +158,13 @@ Chronological Plot Arcs (Full Spoilers for Editors):
 
 **文末 Author's Note（每章 1 句，别长）**
 ```text
-If Nate's 10,000x tip made you grin, toss a Power Stone his way. Tomorrow, the landlord finds out.
+If Owen's bluff made you grin, toss a Power Stone his way. Tomorrow, the landlord finds out.
 ```
 
 **Mass Release（爆更）公告**
 ```text
 MASS RELEASE: 5 chapters tonight!
-We hit [X] Power Stones. As promised, Kyle's downfall starts NOW.
+We hit [X] Power Stones. As promised, Dale's downfall starts NOW.
 Next goal: [Y] stones = another 3 chapters this weekend.
 ```
 
@@ -176,9 +176,9 @@ Every 100 stones this week = 1 bonus chapter.
 
 **TikTok / YouTube Shorts 30 秒推书脚本**
 ```text
-[0–3s 钩子字幕] He gave his last $11 to a stranger.
-[3–10s 困境] Broke delivery rider. Banned by the app. Rent due tomorrow.
-[10–20s 金手指] Then a system pinged: "Tip returned x10,000."
+[0–3s 钩子字幕] He fixed a stranger's watch for free.
+[3–10s 困境] Night-shift janitor. Fired by text. Rent due tomorrow.
+[10–20s 金手指] Then a system pinged: "Repair complete. Grade: Legendary."
 [20–27s 爽点] The landlord who mocked him? Now begging.
 [27–30s CTA] Read [Book Title] on Webnovel. Link in bio.
 ```

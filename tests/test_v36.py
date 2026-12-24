@@ -18,30 +18,30 @@ def msgs(t, level=None):
 class Payouts(unittest.TestCase):
     def test_follows_money_across_chapters(self):
         t = payouts.trace([
-            (1, "[Tip: $20.00. Source: own money.]\n\n[Tier: Mid (1,000x). Pending: $20,000.00.]"),
-            (2, "[Funds delivered.]\n\n[Source: Lottery ticket.]"),
+            (1, "[Spent: $20.00. Source: own money.]\n\n[Tier: Mid (1,000x). Pending: $20,000.00.]"),
+            (2, "[Rebate credited.]\n\n[Source: Raffle prize.]"),
         ])
         self.assertEqual(t["problems"], [])
         self.assertEqual((t["total_delivered"], t["total_pending"]), (20000.0, 0))
-        self.assertEqual((t["payouts"][0]["delivered"], t["payouts"][0]["source"]), (2, "Lottery ticket"))
+        self.assertEqual((t["payouts"][0]["delivered"], t["payouts"][0]["source"]), (2, "Raffle prize"))
 
     def test_wrong_multiplication_fails(self):
-        t = payouts.trace([(1, "[Tip: $20.00.]\n[Tier: Mid (1,000x). Pending: $2,000.00.]")])
+        t = payouts.trace([(1, "[Spent: $20.00.]\n[Tier: Mid (1,000x). Pending: $2,000.00.]")])
         self.assertEqual(len(t["errors"]), 1)
         self.assertIn("$20,000.00", t["errors"][0]["message"])
 
     def test_sum_in_progress_is_not_the_result(self):
-        t = payouts.trace([(1, "[Amount: $12.50]\n[Current tip return: $12.50 × 10,000]\n[Total pending: $125,000.00]")])
+        t = payouts.trace([(1, "[Amount: $6.50]\n[Current return: $6.50 × 10,000]\n[Pending: $65,000.00]")])
         self.assertEqual(t["errors"], [])
-        self.assertEqual(t["payouts"][0]["pending"], 125000.0)
+        self.assertEqual(t["payouts"][0]["pending"], 65000.0)
 
     def test_job_payout_panel_is_not_system_money(self):
-        t = payouts.trace([(1, "[New Order: Diner. Payout: $6.80. Customer Tip: $0.00]")])
+        t = payouts.trace([(1, "[New Job: Diner. Payout: $7.40. Bonus Tip: $0.00]")])
         self.assertEqual((t["payouts"], t["problems"]), ([], []))
 
     def test_changed_pending_needs_the_difference_in_text(self):
         one = (1, "[Tip: $60.00.]\n[Tier: Mid (1,000x). Pending: $60,000.00.]")
-        shown = "[Pending: $60,318.00. Delivered on deposit.]"
+        shown = "[Pending: $60,318.00. Released on signing.]"
         silent = payouts.trace([one, (2, shown)])
         self.assertTrue(any("$318.00" in m for m in msgs(silent, "REVIEW")))
         told = payouts.trace([one, (2, "It came with $318 in interest.\n\n" + shown)])
@@ -53,12 +53,12 @@ class Payouts(unittest.TestCase):
         self.assertTrue(any("still pending" in m for m in msgs(payouts.trace(chapters + [(4, "x")]))))
 
     def test_two_wordings_are_listed(self):
-        t = payouts.trace([(1, "[Tip: $1.00.]\n[Tier: Low (10x). Total pending: $10.00.]\n[Funds delivered.]"),
-                           (2, "[Tip: $1.00.]\n[Tier: Low (10x). Pending: $10.00.]\n[Funds delivered.]")])
+        t = payouts.trace([(1, "[Tip: $1.00.]\n[Tier: Low (10x). Total pending: $10.00.]\n[Rebate credited.]"),
+                           (2, "[Tip: $1.00.]\n[Tier: Low (10x). Pending: $10.00.]\n[Rebate credited.]")])
         self.assertTrue(any("wordings for the pending panel" in m for m in msgs(t)))
 
     def test_state_before_a_chapter(self):
-        chapters = [(1, "[Tip: $5.00.]\n[Tier: Low (10x). Pending: $50.00.]"), (2, "[Funds delivered.]")]
+        chapters = [(1, "[Tip: $5.00.]\n[Tier: Low (10x). Pending: $50.00.]"), (2, "[Rebate credited.]")]
         self.assertIn("still pending: $50.00 from Ch.1", payouts.before(chapters, 2))
         self.assertIn("nothing pending", payouts.before(chapters, 3))
         self.assertEqual(payouts.before([(1, "No panels.")], 2), "")

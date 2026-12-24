@@ -1,0 +1,29 @@
+title,chapter,on_chart,words,ai_score,dialogue_word_percent,payoffs_per_1k,panels,hook_by_script,ending
+Reborn in 2006: From YouTuber to Billionaire,1,1,1882,0,17,1.6,0,unclear,next_step
+Reborn in 2006: From YouTuber to Billionaire,2,1,2099,1,19,1.9,0,unclear,next_step
+Reborn in 2006: From YouTuber to Billionaire,3,1,2186,3,37,1.8,0,unclear,threat
+Reborn in 2006: From YouTuber to Billionaire,4,1,2062,1,24,0,0,unclear,scene_close
+Family Man System: Taking Care Of My Family Makes Me OP,1,1,1125,4,38,1.8,0,unclear,foreshadow
+Family Man System: Taking Care Of My Family Makes Me OP,2,1,1227,13,18,7.3,1,unclear,aftertaste
+Family Man System: Taking Care Of My Family Makes Me OP,3,1,1481,10,16,5.4,1,unclear,payoff
+Family Man System: Taking Care Of My Family Makes Me OP,4,1,1289,8,24,3.1,,unclear,
+Infinite Cashback System,1,1,1331,3,10,7.5,1,unclear,payoff
+Infinite Cashback System,2,1,983,2,0,7.1,1,emotion,next_step
+Infinite Cashback System,3,1,1010,4,3,1,0,unclear,next_step
+Infinite Cashback System,4,1,1079,2,18,0.9,,unclear,
+My Ultimate Father System,1,1,850,4,11,0,0,question,question
+My Ultimate Father System,2,1,1250,6,14,3.2,1,unclear,next_step
+My Ultimate Father System,3,1,1186,3,15,7.6,1,system,payoff
+My Ultimate Father System,4,1,1296,0,16,3.1,,unclear,
+"Investing in Fallen Superheroines Gives 10,000x Rewards!",1,1,1767,1,28,5.1,1,system,payoff
+"Investing in Fallen Superheroines Gives 10,000x Rewards!",2,1,1740,3,20,16.1,1,unclear,next_step
+"Investing in Fallen Superheroines Gives 10,000x Rewards!",3,1,1624,0,26,8.6,1,system,payoff
+"Investing in Fallen Superheroines Gives 10,000x Rewards!",4,1,1260,7,18,12.7,1,unclear,next_step
+My Professor is Trying to Make Me Her Boyfriend,1,1,1329,17,18,0,0,unclear,reveal
+My Professor is Trying to Make Me Her Boyfriend,2,1,1333,14,23,1.5,0,unclear,aftertaste
+My Professor is Trying to Make Me Her Boyfriend,3,1,1282,25,18,0.8,0,unclear,aftertaste
+My Professor is Trying to Make Me Her Boyfriend,4,1,1856,8,70,1.1,0,unclear,aftertaste
+"Cashback System: Spend More, Earn More",1,0,2324,32,23,24.1,0,unclear,threat
+"Cashback System: Spend More, Earn More",2,0,4218,34,28,12.3,0,danger,foreshadow
+"Cashback System: Spend More, Earn More",3,0,4587,31,42,3.3,0,question,threat
+"Cashback System: Spend More, Earn More",4,0,5732,32,39,6.1,0,danger,reveal

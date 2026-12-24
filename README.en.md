@@ -10,7 +10,7 @@ One sentence writes a chapter: plan the payoff, draft, four reviewers at once, r
 
 <br>
 
-![version](https://img.shields.io/badge/version-4.0-4F46E5?style=for-the-badge)
+![version](https://img.shields.io/badge/version-4.1-4F46E5?style=for-the-badge)
 ![python](https://img.shields.io/badge/python-3.9+-3776AB?style=for-the-badge&logo=python&logoColor=white)
 ![deps](https://img.shields.io/badge/dependencies-none-22C55E?style=for-the-badge)
 [![Tests](https://img.shields.io/github/actions/workflow/status/sbx66/webnovel-en-translate/test.yml?branch=main&style=for-the-badge&label=tests)](https://github.com/sbx66/webnovel-en-translate/actions/workflows/test.yml)
@@ -90,7 +90,7 @@ python3 scripts/webnovel.py auto BOOK --chapter 5 --fix 1,3         # carry out 
 
 | Script | What it checks or does | When |
 | :--- | :--- | :--- |
-| **`webnovel.py`** | **Unified CLI & 1–9 Interactive Menu (`auto`, `thrills`, `submit`, `menu`, `init`, `doctor`, `check`, `golden3`, `analyze`, `cards`, `titles`, `context`, `dashboard`, `contract`, `continuity`, `payouts`, `impact`, `data`, `compare`)** | **Primary entry point** |
+| **`webnovel.py`** | **Unified CLI & 1–9 Interactive Menu (`auto`, `thrills`, `submit`, `menu`, `init`, `doctor`, `check`, `golden3`, `analyze`, `cards`, `titles`, `context`, `dashboard`, `contract`, `continuity`, `payouts`, `impact`, `data`, `peers`, `compare`)** | **Primary entry point** |
 | **`auto_write.py`** | **The loop: orders the steps, checks every quote, merges the reviews, runs the blind comparison, rolls back, writes the report** | **Every chapter** |
 | **`thrills.py`** | **Payoff ledger and a plan for the next five chapters** | **Before planning a chapter** |
 | **`submit_pack.py`** | **Checks synopsis and application form, builds the pack** | **Before applying** |
@@ -98,7 +98,7 @@ python3 scripts/webnovel.py auto BOOK --chapter 5 --fix 1,3         # carry out 
 | `init_book.py` | Book scaffold or `--bind` existing English/Chinese project folder | New or existing book |
 | `qa_check.py` | AI tells, channel-aware reader appeal, MATTR, unified hooks, volume report | Every chapter |
 | `character_cards.py` | Auto-discovers unrecorded living characters & writes draft `.md` cards with dialogue samples | New recurring cast |
-| `title_check.py` | Book title 0–100 scorer (42-char mobile preview) & chapter title cliché/spoiler/Title Case linter | Naming & every chapter |
+| `title_check.py` | Book title checks (42-char mobile preview; the score is a hint and did not track votes on 60 charting books) & chapter title cliché/spoiler/Title Case linter | Naming & every chapter |
 | `story_graph.py` | Overdue/due-soon foreshadowing debt, 3-chapter dry-streak cooling, dormant characters | Every chapter / arc |
 | `align_check.py` | Numbers, glossary terms and omissions between Chinese source and English draft | Every translated chapter |
 | `bible_check.py` | Unrecorded names, gender-lock conflicts, dead-character reappearances (file or folder) | Every chapter |
@@ -106,6 +106,8 @@ python3 scripts/webnovel.py auto BOOK --chapter 5 --fix 1,3         # carry out 
 | `payouts.py` | Reads system panels: spend × multiplier = pending → delivered; wrong sums fail, money that never arrives is listed | Every chapter of a system novel |
 | `revision_impact.py` | Compares an edited chapter with its backup, then lists notes, outline and chapters that still use the old amount, time, name or line | After editing an old chapter |
 | `reader_data.py` | Author-backend tables: where readers leave compared with neighbouring chapters, week over week, before and after a change (report is in Chinese) | Weekly, from two weeks after launch |
+| [`chart-craft.md`](references/chart-craft.md) | Craft notes from reading six charting male-lead books: openings, introducing the system, seven chapter endings, lines readers comment on. Feeds the chapter brief (notes are in Chinese) | Outlining and drafting Ch.1–10 |
+| `peers.py` | Compares opening length, first system scene, paywall chapter, pace, titles and tags with a dated sample of charting male-lead books (measurements only, no text; report is in Chinese) | New book, after Ch.3, choosing the paywall |
 | `blind_compare.py` | Two anonymous reader sheets in opposite order, then a cautious verdict | After a big rewrite |
 | `voice_check.py` | Character dialogue distinctiveness (supports 1st-person `--narrator` & titles) | Every 10 chapters |
 | `format_inkstone.py` | Strips Markdown (with optional `--keep-italic`) for pasting into Inkstone | Before publishing |
@@ -126,9 +128,9 @@ It works in four layers (words, sentence skeleton, rhythm, POV) and looks for pa
 | Part | Points | Full marks when |
 | :--- | :---: | :--- |
 | Opening hook | 20 | Conflict, dialogue or a hard number in the first two paragraphs |
-| Ending hook | 25 | The last 60 words land on a threat, reveal, question or system prompt |
-| Payoff density | 20 | 3+ payoff beats per 1,000 words (rewards, reactions, status flips) |
-| Dialogue balance | 15 | 25–60% of words in dialogue |
+| Ending hook | 25 | The scene is left open; an ending the script cannot classify is not marked down, a person reads it |
+| Payoff density | 20 | 3+ payoff beats per 1,000 words in chapters with system panels or female-lead books, 1+ in other male-lead chapters |
+| Dialogue balance | 15 | 10–70% of words in dialogue (male lead), 25–60% (female lead) |
 | Mobile readability | 20 | Short paragraphs, no walls of text |
 
 A ≥ 85 · B ≥ 70 · C ≥ 55 · D < 55.

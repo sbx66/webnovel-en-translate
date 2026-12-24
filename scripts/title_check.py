@@ -3,7 +3,7 @@
 
 Usage:
   python3 scripts/title_check.py chapters/
-  python3 scripts/title_check.py 正文/ --book-title "10,000x Tip Rebate: The Delivery Rider's Counterattack" --channel ml
+  python3 scripts/title_check.py 正文/ --book-title "100x Crit Fishing: The Deckhand's Counterattack" --channel ml
   python3 scripts/title_check.py --book-title "Echoes of Destiny" --channel ml --json
 
 Checks:
@@ -128,14 +128,14 @@ def score_book_title(title: str, channel: str = "ML"):
         notes.append(f"No instant {channel} genre keyword detected; make sure cover & first 3 synopsis lines clarify the subgenre")
 
     # 2. Length & Mobile Truncation safety (25 pts)
-    if 2 <= n_words <= 9 and n_chars <= 55:
+    # 60 charting titles (references/peers, 2026-12): 9 to 70 chars, median 50, and 40 of them over 42. Long is normal.
+    if n_chars <= 70:
         pts["length_mobile"] = 25
-    elif n_words <= 12 and n_chars <= 70:
-        pts["length_mobile"] = 16
-        notes.append(f"Title is {n_chars} chars ({n_words} words); mobile cards truncate around ~42 chars ('{mobile_preview}')")
+        if n_chars > 42:
+            notes.append(f"{n_chars} chars is a normal length, but phone lists may cut it to '{mobile_preview}', so the first half must work alone")
     else:
-        pts["length_mobile"] = 6
-        notes.append(f"Title length ({n_words} words, {n_chars} chars) is outside the 3-9 word Webnovel sweet spot")
+        pts["length_mobile"] = 10
+        notes.append(f"{n_chars} chars is longer than any of the 60 charting titles we sampled (longest: 70)")
 
     # 3. Anti-AI / Specificity (25 pts)
     cliches = [pat for pat in AI_TITLE_CLICHES if re.search(pat, t, re.I)]
@@ -284,7 +284,7 @@ def main():
         print(f"=== Book Title Audit [{bt['channel']}] ===")
         print(f"Title:   {bt['title']}  ({bt['words']} words, {bt['chars']} chars)")
         print(f"Mobile:  {bt['mobile_42_preview']}")
-        print(f"Score:   {bt['score']}/100 [{bt['verdict']}]  (" + ", ".join(f"{k} {v}" for k, v in bt["parts"].items()) + ")")
+        print(f"Score:   {bt['score']}/100 [{bt['verdict']}] - a hint only; on 60 charting books it did not track votes  (" + ", ".join(f"{k} {v}" for k, v in bt["parts"].items()) + ")")
         for n in bt["notes"]:
             print(f"  * {n}")
 

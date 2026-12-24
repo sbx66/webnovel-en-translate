@@ -51,7 +51,7 @@ class FalseFails(unittest.TestCase):
 
     def test_normal_english_is_allowed(self):
         for t in ['"Certainly!" the waiter said.', "The key was integral to the plan.",
-                  "The host poured wine. Nate asked the host for a table.",
+                  "The host poured wine. Owen asked the host for a table.",
                   '"I am speaking as an AI," the robot said.']:
             self.assertEqual(self.hard(t), [], t)
         self.assertEqual(format_inkstone.warnings('"Certainly!" the waiter said.'), [])
@@ -62,7 +62,7 @@ class FalseFails(unittest.TestCase):
             self.assertTrue(self.hard(t), t)
 
     def test_dialogue_is_not_narration_fragments(self):
-        spoken = '"Go. Run. Now. Move. Left. Hurry," Ivy said.'
+        spoken = '"Go. Run. Now. Move. Left. Hurry," Tess said.'
         self.assertEqual(qa_check.check(spoken)["issues"]["fake_punchy_runs"], [])
         self.assertTrue(qa_check.check("He ran. He fell. He rose. He bled.")["issues"]["fake_punchy_runs"])
 
@@ -121,10 +121,10 @@ class StoryAndSchedule(unittest.TestCase):
         self.assertEqual(schedule.plan([600, 600], 0, 1500, 2)["days_below_daily_floor"], [[1, 2, 1200]])
 
     def test_only_a_consistent_mismatch_blocks(self):
-        bible = "## GENDER LOCK\n| Character | Gender | Pronouns |\n|---|---|---|\n| Nate | F | she/her |\n"
-        wrong = bible_check.check(bible, [("c", "Nate took his cup. Nate lost his job. Nate shut his eyes.")])
-        self.assertEqual(wrong["gender_mismatches"][0]["character"], "Nate")
-        fine = bible_check.check(bible, [("c", "Nate gave him the cup. Nate took her coat.")])
+        bible = "## GENDER LOCK\n| Character | Gender | Pronouns |\n|---|---|---|\n| Owen | F | she/her |\n"
+        wrong = bible_check.check(bible, [("c", "Owen took his cup. Owen lost his job. Owen shut his eyes.")])
+        self.assertEqual(wrong["gender_mismatches"][0]["character"], "Owen")
+        fine = bible_check.check(bible, [("c", "Owen gave him the cup. Owen took her coat.")])
         self.assertEqual((len(fine["pronoun_conflicts"]), fine["gender_mismatches"]), (1, []))
 
 
@@ -133,13 +133,13 @@ class TranslateProject(unittest.TestCase):
         root = Path(d)
         for n in ("chapters", "source_zh"):
             (root / n).mkdir()
-        (root / "book_config.json").write_text(json.dumps({"title": "Tip Jar", "mode": "translate", "channel": "ML"}), encoding="utf-8")
+        (root / "book_config.json").write_text(json.dumps({"title": "Lost and Found", "mode": "translate", "channel": "ML"}), encoding="utf-8")
         (root / "glossary.json").write_text(json.dumps({"积分": "Points", "灵气": "Qi"}, ensure_ascii=False), encoding="utf-8")
         (root / "story-bible.md").write_text(
-            "# Story Bible\n## GENDER LOCK\n| Character | Gender | Pronouns | Notes |\n|---|---|---|---|\n| Nate | F | she/her | lead |\n", encoding="utf-8")
+            "# Story Bible\n## GENDER LOCK\n| Character | Gender | Pronouns | Notes |\n|---|---|---|---|\n| Owen | F | she/her | lead |\n", encoding="utf-8")
         (root / "source_zh" / "ch1.md").write_text("他花了五百积分。" * 100, encoding="utf-8")
-        (root / "source_zh" / "ch2.md").write_text("内特拿到二十五积分。", encoding="utf-8")
-        text = "# Chapter 1: Rent\n\n" + story(1, 1250) + "\nNate lost his job. Nate shut his eyes. Nate took his cup.\n\nWho sent you?\n"
+        (root / "source_zh" / "ch2.md").write_text("欧文拿到二十五积分。", encoding="utf-8")
+        text = "# Chapter 1: Rent\n\n" + story(1, 1250) + "\nOwen lost his job. Owen shut his eyes. Owen took his cup.\n\nWho sent you?\n"
         (root / "chapters" / "ch1.md").write_text(text, encoding="utf-8")
         return root
 
@@ -148,7 +148,7 @@ class TranslateProject(unittest.TestCase):
             root = self.make(d)
             out = cli("check", root)
             self.assertEqual(out.returncode, 0, out.stderr)
-            for want in ("Translation alignment: 0/1", "五百", "积分 -> Points", "Nate is locked as she", "NEEDS ATTENTION"):
+            for want in ("Translation alignment: 0/1", "五百", "积分 -> Points", "Owen is locked as she", "NEEDS ATTENTION"):
                 self.assertIn(want, out.stdout)
             self.assertEqual(cli("check", root, "--strict").returncode, 1)
 
@@ -156,7 +156,7 @@ class TranslateProject(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             root = self.make(d)
             out = cli("context", root, "--chapter", 2).stdout
-            for want in ("内特拿到二十五积分。", "积分 -> Points", "二十五", "## 7. Chinese Source", "## 8. Neighbor"):
+            for want in ("欧文拿到二十五积分。", "积分 -> Points", "二十五", "## 7. Chinese Source", "## 8. Neighbor"):
                 self.assertIn(want, out)
             self.assertNotIn("灵气 ->", out)
             self.assertIn("MISSING: no Chinese source", cli("context", root, "--chapter", 9).stdout)

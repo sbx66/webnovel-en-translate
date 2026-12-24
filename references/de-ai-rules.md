@@ -90,7 +90,7 @@
 
 1. **时态/视角乱跳**：过去时里突然冒出现在时；第三人称限知突然知道别人心里想什么。
 2. **假爽短句**：连着三四个碎句硬造气势（"He stood. He smiled. He won."），内容平淡只靠句式撑。
-3. **换词强迫症**：同一个人一段里换四种叫法（Nate / the young man / the rider / our protagonist）。统一用名字或代词。
+3. **换词强迫症**：同一个人一段里换四种叫法（Owen / the young man / the mechanic / our protagonist）。统一用名字或代词。
 4. **意义注水**：给普通动作强行加意义（"a gesture that spoke volumes about the bond they shared"）。删掉。
 
 ## 七、2026 新版 AI 味特征（小说专用，2026-12 网络调研）

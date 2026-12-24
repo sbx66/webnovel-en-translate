@@ -112,17 +112,17 @@ class Patterns2026(unittest.TestCase):
         self.assertTrue(self.issues("Elara walked into Ironhaven.", "ai_names"))
 
     def test_prompt_leftover_hard_fails(self):
-        r = qa_check.check("Certainly! Here is the next chapter.\n\nNate ran.")
+        r = qa_check.check("Certainly! Here is the next chapter.\n\nOwen ran.")
         self.assertTrue(r["issues"]["prompt_leftover"])
         self.assertFalse(r["pass"])
 
     def test_clean_dialogue_question_ok(self):
-        self.assertEqual(self.issues('"The car?" Ivy asked. "Gone."', "contrast_framing"), [])
+        self.assertEqual(self.issues('"The car?" Tess asked. "Gone."', "contrast_framing"), [])
 
 
 class NewChecks(unittest.TestCase):
     def test_flat_ending(self):
-        r = qa_check.check("Nate ran home.\n\nLittle did he know, everything would change.")
+        r = qa_check.check("Owen ran home.\n\nLittle did he know, everything would change.")
         self.assertTrue(r["issues"]["flat_ending"])
         self.assertEqual(r["appeal"]["parts"]["ending"], 0)
 
@@ -131,7 +131,7 @@ class NewChecks(unittest.TestCase):
         self.assertTrue(r["issues"]["repeated_phrases"])
 
     def test_dialogue_ratio(self):
-        r = qa_check.check('"Go home now," Ivy said.')
+        r = qa_check.check('"Go home now," Tess said.')
         self.assertGreater(r["dialogue_ratio"], 0.5)
 
     def test_appeal_hook_vs_flat(self):
@@ -146,23 +146,23 @@ BIBLE = """# Story Bible
 ## GENDER LOCK
 | Character | Gender | Pronouns | Notes |
 | :--- | :--- | :--- | :--- |
-| Nate Ruiz | Male | he/him | lead |
-| Ivy | Female | she/her | cart owner |
+| Owen Ruiz | Male | he/him | lead |
+| Tess | Female | she/her | kiosk owner |
 """
 
 
 class BibleCheck(unittest.TestCase):
     def test_parses_genders(self):
         n = bible_check.bible_names(BIBLE)
-        self.assertEqual(n["Ivy"], "she")
-        self.assertEqual(n["Nate Ruiz"], "he")
+        self.assertEqual(n["Tess"], "she")
+        self.assertEqual(n["Owen Ruiz"], "he")
 
     def test_unrecorded_and_conflict(self):
-        ch = "Then Marco waved. Then Marco left. Later Marco came back. Ivy picked up his bag and shrugged."
+        ch = "Then Marco waved. Then Marco left. Later Marco came back. Tess picked up his bag and shrugged."
         r = bible_check.check(BIBLE, [("ch1.md", ch)])
         self.assertIn("Marco", [w for w, _, _ in r["unrecorded_names"]])
         self.assertTrue(r["pronoun_conflicts"])
-        self.assertIn("Nate Ruiz", r["unused_bible_characters"])
+        self.assertIn("Owen Ruiz", r["unused_bible_characters"])
 
     def test_clean_sample_no_conflict(self):
         r = bible_check.check(BIBLE, [("clean", CLEAN)])

@@ -40,6 +40,16 @@ PAYOFFS = {
 }
 # WebNovel's own three kinds of cliffhanger (Writers Academy, "Cliffhangers", Oct 31 2025)
 HOOKS = {"emotional": "情感", "physical": "动作", "narrative": "叙事"}
+# How endings look on the page, each under one of the three kinds. Counted in charting books, see references/chart-craft.md
+FORMS = {
+    "next_step": ("下一步", "the lead has just decided, bet or accepted something concrete; the reader wants to see it done", "physical"),
+    "payoff": ("收获", "a reward, a panel or a rule just understood, not used yet", "narrative"),
+    "aftertaste": ("余味", "one dry or half-open line that shifts a relationship", "emotional"),
+    "threat": ("威胁", "an enemy, a countdown or a sudden danger closes in", "physical"),
+    "question": ("问题", "an urgent question nobody can answer yet", "narrative"),
+    "reveal": ("揭露", "a truth or an identity comes out", "narrative"),
+    "twist": ("反转", "what looked settled turns over", "narrative"),
+}
 SIZES = {"none": "无", "small": "小", "medium": "中", "big": "大"}
 LEDGER_NAMES = continuity.THRILL_LEDGERS
 
@@ -75,12 +85,26 @@ def payoff_label(key):
     return _label(PAYOFFS, key)
 
 
-def hook_key(text):
-    return _key(HOOKS, text)
+def ending_of(*texts):
+    """(kind, form) of an ending from whatever was written: 'physical', '动作·下一步', 'next step', ('physical', 'next_step').
+
+    The kind is one of WebNovel's three, the form one of the seven in FORMS or ''. A form alone settles the kind.
+    """
+    parts = [p for t in texts for p in re.split(r"[·/|,，、:：()（）]", str(t or ""))]
+    kinds, forms = ({_key(table, p) for p in parts if _key(table, p) in table} for table in (HOOKS, FORMS))
+    kind, form = (found.pop() if len(found) == 1 else "" for found in (kinds, forms))  # a copied list of choices is no choice
+    own = next((str(t).strip() for t in texts if str(t or "").strip()), "")  # a word of the author's own stays as it is
+    return kind or (FORMS[form][2] if form else own), form
 
 
-def hook_label(key):
-    return _label(HOOKS, key)
+def end_word(key):
+    """The Chinese word for one kind or one form."""
+    return _label(HOOKS if key in HOOKS else FORMS, key)
+
+
+def ending_label(row):
+    """'动作·下一步', or only the kind when nobody wrote down the form."""
+    return "·".join(end_word(x) for x in (row["hook"], row.get("form")) if x)
 
 
 def size_key(text):
@@ -136,10 +160,11 @@ def load(path):
             for r in rows:
                 n = _nums(r[0])
                 if n:
+                    kind, form = ending_of(cell(r, r"结尾|ending|hook"))
                     data["chapters"].append({
                         "n": n[0], "type": payoff_key(cell(r, r"爽点|payoff")), "size": size_key(cell(r, r"大小|size")),
                         "what": cell(r, r"兑现了|delivered"), "before": cell(r, r"章前|before"), "after": cell(r, r"章后|after"),
-                        "hook": hook_key(cell(r, r"结尾|ending|hook")), "question": cell(r, r"问题|question")})
+                        "hook": kind, "form": form, "question": cell(r, r"问题|question")})
     data["chapters"].sort(key=lambda c: c["n"])
     return data
 
@@ -163,7 +188,7 @@ def render(data):
               "| 章 | 爽点 | 大小 | 兑现了什么 | 章前 | 章后 | 结尾 | 留下的问题 |", "| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |"]
     for c in data["chapters"]:
         lines.append("| " + " | ".join(_cell(x) for x in (c["n"], payoff_label(c["type"]), SIZES[c["size"]], c["what"], c["before"], c["after"],
-                                                        hook_label(c["hook"]), c["question"])) + " |")
+                                                        ending_label(c), c["question"])) + " |")
     return "\n".join(lines) + "\n"
 
 
@@ -195,32 +220,57 @@ def forget_chapter(data, n):
     data["expectations"] = keep
 
 
+def ids_of(v):
+    """Item numbers from an answer: ["E1", "E2"], "E1, E2", ["E1: who wrote it"] and [{"id": "E1"}] all count."""
+    out = []
+    for x in v if isinstance(v, list) else [v]:
+        t = str((x.get("id") if isinstance(x, dict) else x) or "").strip()
+        out += re.findall(r"(?<![A-Za-z0-9])E\d+(?![A-Za-z0-9])", t) or ([t] if t and t.lower() not in ("none", "null", "无", "-") else [])
+    return list(dict.fromkeys(out))
+
+
+def _plain(text):
+    return re.sub(r"[^\w\u4e00-\u9fff]", "", str(text)).lower()
+
+
+def add_item(data, what, kind="", planted=None, by=None):
+    """Put something new on the waiting list, under a number that was never used. Returns None when the list has it already."""
+    what = re.sub(r"\s+", " ", str(what or "")).strip()
+    if not what or any(_plain(what) == _plain(e["what"]) for e in open_items(data)):
+        return None
+    top = max([int(m.group(1)) for e in data["expectations"] for m in [re.fullmatch(r"E(\d+)", e["id"])] if m] or [0])
+    data["expectations"].append({"id": f"E{top + 1}", "what": what, "type": payoff_key(kind), "planted": planted, "pressed": [], "paid": None, "by": by})
+    return data["expectations"][-1]
+
+
+def _part(wrap, key):
+    """One section of an answer; a plain string where an object belongs counts as missing."""
+    return wrap[key] if isinstance(wrap.get(key), dict) else {}
+
+
 def update(data, n, wrap):
     """Write one finished chapter into the ledger. wrap: see auto_packs.WRAP."""
     forget_chapter(data, n)
-    pay, hook, change, exp = (wrap.get(k) or {} for k in ("payoff", "hook", "change", "expectations"))
+    pay, hook, change, exp = (_part(wrap, k) for k in ("payoff", "hook", "change", "expectations"))
+    kind, form = ending_of(hook.get("type"), hook.get("form"))
     data["chapters"].append({
         "n": n, "type": payoff_key(pay.get("type")), "size": size_key(pay.get("size")), "what": str(pay.get("what") or ""),
         "before": str(change.get("before") or ""), "after": str(change.get("after") or ""),
-        "hook": hook_key(hook.get("type")), "question": str(hook.get("question") or "")})
+        "hook": kind, "form": form, "question": str(hook.get("question") or "")})
     data["chapters"].sort(key=lambda c: c["n"])
-    by_id = {e["id"]: e for e in data["expectations"]}
-    for i in exp.get("paid") or []:
-        if str(i) in by_id:
-            by_id[str(i)]["paid"] = n
-    for i in exp.get("pressed") or []:
-        e = by_id.get(str(i))
+    by_id = {e["id"]: e for e in data["expectations"] if (e["planted"] or 0) <= n}
+    for i in ids_of(exp.get("paid")):
+        if i in by_id:
+            by_id[i]["paid"] = n
+    for i in ids_of(exp.get("pressed")):
+        e = by_id.get(i)
         if e and not e["paid"] and n not in e["pressed"]:
             e["pressed"] = sorted([*e["pressed"], n])
-    top = max([int(m.group(1)) for e in data["expectations"] for m in [re.fullmatch(r"E(\d+)", e["id"])] if m] or [0])
-    for new in exp.get("opened") or []:
-        what = str(new.get("what") if isinstance(new, dict) else new or "").strip()
-        if not what:
-            continue
-        top += 1
-        by = _nums(str(new.get("by") or "")) if isinstance(new, dict) else []
-        data["expectations"].append({"id": f"E{top}", "what": what, "type": payoff_key(new.get("type") if isinstance(new, dict) else ""),
-                                     "planted": n, "pressed": [], "paid": None, "by": by[0] if by and by[0] > n else n + DEFAULT_WAIT})
+    opened = exp.get("opened")
+    for new in opened if isinstance(opened, list) else [opened]:
+        new = new if isinstance(new, dict) else {"what": new}
+        by = _nums(str(new.get("by") or ""))
+        add_item(data, new.get("what"), new.get("type"), n, by[0] if by and by[0] > n else n + DEFAULT_WAIT)
     return data
 
 
@@ -234,12 +284,30 @@ def _run_length(values):
     return k
 
 
+def ending_run(rows):
+    """(how many chapters in a row ended the same way, the form or kind they share).
+
+    Two endings are the same when their forms match. The kind decides only where a form is missing: charting books do use
+    one kind three times running, such as decision, decision, threat (references/peers/signals.csv).
+    """
+    run = []
+    for c in reversed(rows):
+        last = rows[-1]
+        same = c["form"] == last["form"] if c.get("form") and last.get("form") else c["hook"] == last["hook"]
+        if not c["hook"] or not same:
+            break
+        run.append(c)
+    if not run:
+        return 0, None
+    return len(run), run[0]["form"] if all(c.get("form") for c in run) else run[0]["hook"]
+
+
 def blocked_types(data, next_ch):
-    """Payoff and cliffhanger types that would become the third in a row if the next chapter used them again."""
+    """Payoff type and ending (a form, or a kind when no form is known) that would be the third in a row if used again."""
     rows = [c for c in data["chapters"] if c["n"] < next_ch]
-    pay, hook = [c["type"] if c["size"] != "none" else "" for c in rows], [c["hook"] for c in rows]
-    return (pay[-1] if pay and _run_length(pay) >= SAME_LIMIT - 1 else None,
-            hook[-1] if hook and _run_length(hook) >= SAME_LIMIT - 1 else None)
+    pay = [c["type"] if c["size"] != "none" else "" for c in rows]
+    k, ending = ending_run(rows)
+    return pay[-1] if pay and _run_length(pay) >= SAME_LIMIT - 1 else None, ending if k >= SAME_LIMIT - 1 else None
 
 
 def schedule(data, next_ch, count=5):
@@ -276,11 +344,12 @@ def review(data, next_ch):
             dry += 1
         if dry >= DRY_LIMIT:
             tips.append(f"已经连着 {dry} 章没有兑现爽点，下一章该给一次")
-        pay, hook = [c["type"] if c["size"] != "none" else "" for c in rows], [c["hook"] for c in rows]
+        pay = [c["type"] if c["size"] != "none" else "" for c in rows]
         if _run_length(pay) >= SAME_LIMIT:
             tips.append(f"最近 {_run_length(pay)} 章都是“{payoff_label(pay[-1])}”，读者会腻，换一种")
-        if _run_length(hook) >= SAME_LIMIT:
-            tips.append(f"最近 {_run_length(hook)} 章结尾都是“{hook_label(hook[-1])}”类，换一种")
+        k, ending = ending_run(rows)
+        if k >= SAME_LIMIT:
+            tips.append(f"最近 {k} 章结尾都是“{end_word(ending)}”类，换一种")
         flat = [c["n"] for c in rows[-3:] if c["before"] and c["before"] == c["after"]]
         if flat:
             tips.append("第 " + "、".join(map(str, flat)) + " 章前后局面没变，等于没发生事")
@@ -314,7 +383,7 @@ def report_lines(data, next_ch):
         out.append("最近几章：")
         for c in r["recent"]:
             paid = "没有爽点" if c["size"] == "none" else f"{SIZES[c['size']]}·{payoff_label(c['type'])}：{c['what']}"
-            out.append(f"  第 {c['n']} 章 {paid}｜结尾 {hook_label(c['hook']) or '没记'}")
+            out.append(f"  第 {c['n']} 章 {paid}｜结尾 {ending_label(c) or '没记'}")
     out += ["提醒："] + [f"  - {t}" for t in r["tips"]] if r["tips"] else ["提醒：没有"]
     out.append("接下来 5 章可以这样排（只是参考，剧情需要就换）：")
     verb = {"pay": "兑现", "press": "加压"}

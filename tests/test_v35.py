@@ -32,11 +32,11 @@ NOTES = """# 连续性手记
 - 银行约 $71,300
 
 ## 谁知道什么
-- Marcus：不知道系统
+- Felix：不知道系统
 
 ## 第2章
-- F007 行车记录仪装好
-- Ivy 说「You promised me a favor. I need a driver.」
+- F007 灯塔的备用钥匙配好
+- Tess 说「You promised me a favor. Bring the ladder.」
 
 ## 2026-12-22 第5章
 - 只剩 $12，结尾：「So where is the other half of it?」
@@ -56,8 +56,8 @@ def book(d, config=None):
     root = Path(d)
     for n in ("正文", "设定/角色", "大纲", "追踪"):
         (root / n).mkdir(parents=True)
-    (root / "设定/角色/Nate Ruiz.md").write_text("姓名：Nate Ruiz\n性别：男\n角色定位：主角，第一人称叙述者\n", encoding="utf-8")
-    (root / "设定/角色/Ivy Chen.md").write_text("姓名：Ivy Chen\n性别：女\n角色定位：女主角\n", encoding="utf-8")
+    (root / "设定/角色/Owen Ruiz.md").write_text("姓名：Owen Ruiz\n性别：男\n角色定位：主角，第一人称叙述者\n", encoding="utf-8")
+    (root / "设定/角色/Tess Novak.md").write_text("姓名：Tess Novak\n性别：女\n角色定位：女主角\n", encoding="utf-8")
     (root / "设定/术语表.md").write_text("| 中文 | 正文写法 | 说明 |\n|---|---|---|\n| 宿主 | Host（大写，仅弹窗用） | 叙述不说 host |\n", encoding="utf-8")
     (root / "大纲/细纲_第001章.md").write_text("## 细纲（第 1 章）\n- 字数目标：8000 字\n", encoding="utf-8")
     (root / "大纲/细纲_第007章.md").write_text("## 细纲（第 7 章）\n- 字数目标：1,500–1,900 英文词\n- F007\n", encoding="utf-8")
@@ -83,16 +83,16 @@ class NoBlankLines(unittest.TestCase):
         self.assertGreater(format_inkstone.fmt(self.TEXT).count("\n\n"), 10)
 
     def test_hard_wrapped_prose_is_left_alone(self):
-        wrapped = "\n".join(["Nate leaned the bike against a wall that had not", "been painted since the year his mother moved in and"] * 5)
+        wrapped = "\n".join(["Owen leaned the ladder against a wall that had not", "been painted since the year the ferry stopped and"] * 5)
         self.assertFalse(qa_check.needs_blank_lines(wrapped))
 
 
 class HooksAndTargets(unittest.TestCase):
     def test_figure_reveal_and_quiet_hooks(self):
-        self.assertEqual(qa_check.hook_type(["Underneath, in a font trying hard to be exciting: $25,000.", "I read the number four times."]), "reveal")
-        self.assertEqual(qa_check.hook_type(["Me: did they ever pay you tips?", "The dots came back.", "Jae: what tips"]), "unclear")
+        self.assertEqual(qa_check.hook_type(["At the bottom, in letters meant for a birthday card: $31,500.", "I counted the zeros with my thumb."]), "reveal")
+        self.assertEqual(qa_check.hook_type(["Me: did they ever give you a key?", "The dots came back.", "Omar: what key"]), "unclear")
         self.assertEqual(qa_check.hook_type(["He turned off the light and slept well."]), "none")
-        self.assertNotEqual(qa_check.hook_type(["He paid the landlord $8,800."]), "reveal")
+        self.assertNotEqual(qa_check.hook_type(["He paid the landlord $7,400."]), "reveal")
 
     def test_word_target_from_outline(self):
         t = qa_check.parse_word_target
@@ -129,8 +129,8 @@ class Notes(unittest.TestCase):
             root = book(d)
             (root / "正文/第006章_X.md").write_text("# Six\n\n" + story(6, 300), encoding="utf-8")
             pack = webnovel.build_context_pack(webnovel.resolve_project(root), 7)
-        for want in ("1500–1900", "Point of view: first person, told by Nate", "### Nate Ruiz", "只剩 $12", "$48,000 到账", "连读回改",
-                     "$71,300", "不知道系统", "F007 行车记录仪", "Skipped 上下文.md"):
+        for want in ("1500–1900", "Point of view: first person, told by Owen", "### Owen Ruiz", "只剩 $12", "$48,000 到账", "连读回改",
+                     "$71,300", "不知道系统", "F007 灯塔的备用钥匙", "Skipped 上下文.md"):
             self.assertIn(want, pack)
         self.assertNotIn("未来的事", pack)
         self.assertNotIn("$999,999", pack)
@@ -143,7 +143,7 @@ class Notes(unittest.TestCase):
         self.assertIn("Left out to save space", text)
 
     def test_quotes_survive_dialogue_tags_and_cuts_are_reported(self):
-        chapters = [(2, '"You promised me a favor," I said. "I need a driver."'), (5, '"So where," Omar said, "is the other half of it?"'),
+        chapters = [(2, '"You promised me a favor," I said. "Bring the ladder."'), (5, '"So where," Omar said, "is the other half of it?"'),
                     (6, "Nothing here.")]
         with tempfile.TemporaryDirectory() as d:
             c = continuity.check(webnovel.resolve_project(book(d)), chapters)
@@ -169,10 +169,10 @@ class LedgerAndKnowledge(unittest.TestCase):
         self.assertEqual(continuity.check_knowledge([continuity.TEMPLATE], [])[0], 1)
 
     def test_secret_spoken_too_early(self):
-        table = "| 秘密 | 关键词 | 谁知道 |\n|---|---|---|\n| 系统 | the panel, 10x | Nate (第1章)，Ivy（第5章） |\n"
-        early = '"Is it the panel again?" Ivy said.\n\n"Forget the panel," Nate said.\n\n"The panel?" Marcus asked.\n\nThe panel blinked.'
-        n, hits = continuity.check_knowledge([table], [(3, early), (6, '"Show me the panel," Ivy said.')])
-        self.assertEqual((n, [(h["chapter"], h["speaker"]) for h in hits]), (1, [(3, "Ivy"), (3, "Marcus")]))
+        table = "| 秘密 | 关键词 | 谁知道 |\n|---|---|---|\n| 系统 | the panel, 10x | Owen (第1章)，Tess（第5章） |\n"
+        early = '"Is it the panel again?" Tess said.\n\n"Forget the panel," Owen said.\n\n"The panel?" Felix asked.\n\nThe panel blinked.'
+        n, hits = continuity.check_knowledge([table], [(3, early), (6, '"Show me the panel," Tess said.')])
+        self.assertEqual((n, [(h["chapter"], h["speaker"]) for h in hits]), (1, [(3, "Tess"), (3, "Felix")]))
 
     def test_ledger_error_fails_the_whole_check(self):
         with tempfile.TemporaryDirectory() as d:
@@ -195,12 +195,12 @@ class LedgerAndKnowledge(unittest.TestCase):
 
 class TrackingForeshadowing(unittest.TestCase):
     def test_seven_column_table_and_later_resolution(self):
-        outline = "## 本卷伏笔\n| 编号 | 伏笔 | 埋在第几章 | 预计第几章收 |\n|---|---|---|---|\n| F001 | 旧名片 | 第1章 | 第9章 |\n"
+        outline = "## 本卷伏笔\n| 编号 | 伏笔 | 埋在第几章 | 预计第几章收 |\n|---|---|---|---|\n| F001 | 旧船票 | 第1章 | 第9章 |\n"
         track = ("# 伏笔当前状态\n| ID | 内容 | 埋设章 | 计划回收章 | 状态 | 重要度 | 最近变更章 |\n|---|---|---|---|---|---|---|\n"
-                 "| F001 | 旧名片 | 第1章 | — | 已回收 | 高 | 第8章 |\n| F002 | 母亲是护士 | 第1章 | 第12章 | 已埋 | 高 | 第1章 |\n")
+                 "| F001 | 旧船票 | 第1章 | — | 已回收 | 高 | 第8章 |\n| F002 | 哥哥是船长 | 第1章 | 第12章 | 已埋 | 高 | 第1章 |\n")
         one, two = story_graph.parse_foreshadowing([outline, track])
         self.assertTrue(one["resolved"])
-        self.assertEqual((two["setup"], two["planted"], two["target_max"], two["resolved"]), ("母亲是护士", 1, 12, False))
+        self.assertEqual((two["setup"], two["planted"], two["target_max"], two["resolved"]), ("哥哥是船长", 1, 12, False))
 
 
 class BlindCompare(unittest.TestCase):

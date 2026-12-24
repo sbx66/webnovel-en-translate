@@ -1,0 +1,10 @@
+{
+  "date": "2026-12-23",
+  "source": "Public pages on webnovel.com: Power Ranking (weekly, original, male lead, contracted) for three release windows, public chapter lists, and the free first three chapters of seven books",
+  "books": 60,
+  "catalogs": 8,
+  "chapters": 21,
+  "limits": "Titles, tags and counts only; no text is stored. Synopsis length includes authors' notes and bonus-chapter offers. Charts show books that did well, so this says what they do, not what made them do well. Female-lead books are not covered.",
+  "signals": 28,
+  "signals_note": "signals.csv: Ch.1-4 of six charting books and one cashback book outside the sample. Scores come from a simplified in-page copy of qa_check; 'ending' was judged by reading and is blank where the ending was not read."
+}

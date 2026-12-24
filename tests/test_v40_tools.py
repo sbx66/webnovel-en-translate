@@ -41,7 +41,7 @@ class Ledger(unittest.TestCase):
         return "\n".join(thrills.review(self.data, n)["tips"])
 
     def test_opened_pressed_paid(self):
-        self.feed(wrap(opened=[("who wrote the ticket", 4), ("will Kyle pay", None)]), wrap(pressed=["E1"]), wrap(paid=["E1", "E99"]))
+        self.feed(wrap(opened=[("who wrote the ticket", 4), ("will Dale pay", None)]), wrap(pressed=["E1"]), wrap(paid=["E1", "E99"]))
         first, second = self.data["expectations"]
         self.assertEqual((first["planted"], first["pressed"], first["paid"], first["by"]), (1, [2], 3, 4))
         self.assertEqual(second["by"], 1 + thrills.DEFAULT_WAIT)
@@ -108,22 +108,22 @@ class NewChecks(unittest.TestCase):
         self.assertGreaterEqual(len(self.hits(many, "body_reactions")), 5)
 
     def test_smells(self):
-        text = "\n\n".join(["He sold the cart."] * 1 + ["The scent of rain came in.", "It reeked of oil.", "There was a whiff of smoke."])
+        text = "\n\n".join(["He sold the van."] * 1 + ["The scent of rain came in.", "It reeked of oil.", "There was a whiff of smoke."])
         self.assertEqual(len([m for _, m in self.hits(text, "smell_imagery") if m.lower() in ("scent", "reeked", "whiff")]), 3)
 
     def test_the_narrator_explains(self):
         self.assertTrue(self.hits("Maybe that was the point. It was never about the money.", "explains_theme"))
-        self.assertFalse(self.hits('"It was never about the money," Kyle said.', "explains_theme"), "a character may say it")
+        self.assertFalse(self.hits('"It was never about the money," Dale said.', "explains_theme"), "a character may say it")
 
     def test_dialogue(self):
-        self.assertTrue(self.hits('"As you know, the system pays ten to one," Dev said.', "recites_setting"))
+        self.assertTrue(self.hits('"As you know, the system pays ten to one," Ravi said.', "recites_setting"))
         self.assertFalse(self.hits("As you know, rent is due on Friday.", "recites_setting"))
-        talk = "\n\n".join(f'"Listen, Marcus, {w}." Then Marcus left with Marcus Junior and Marcus.' for w in ("sit down", "eat", "wait here", "call her", "go home", "lock up"))
+        talk = "\n\n".join(f'"Listen, Felix, {w}." Then Felix left with Felix Junior and Felix.' for w in ("sit down", "eat", "wait here", "call her", "go home", "lock up"))
         r = qa_check.check("# Chapter 1: Rent\n\n" + talk)
         self.assertGreaterEqual(len(r["issues"]["names_in_dialogue"]), 5)
 
     def test_phrases_that_come_back_every_chapter(self):
-        texts = [(n, f"He set the kettle down {n} times. Nate rubbed the scar on his thumb. Then he left.") for n in range(1, 5)]
+        texts = [(n, f"He set the kettle down {n} times. Owen rubbed the scar on his thumb. Then he left.") for n in range(1, 5)]
         found = qa_check.overused_phrases(texts)
         self.assertTrue(any("scar on his thumb" in p for p, _, _ in found), found)
         self.assertFalse(qa_check.overused_phrases(texts[:2]), "two chapters are not a habit")
@@ -131,18 +131,18 @@ class NewChecks(unittest.TestCase):
 
 PITCH = {
     "Title candidates": "Refund King",
-    "Tags": "system, urban, wealth, face-slapping, courier",
-    "Synopsis": ("Nate Cole has nine dollars, a frozen paycheck and four days before the landlord changes the locks. Then he buys a stranger a bowl of soup, "
+    "Tags": "system, urban, wealth, face-slapping, mechanic",
+    "Synopsis": ("Owen Cole has nine dollars, a frozen paycheck and four days before the landlord changes the locks. Then he buys a stranger a bowl of soup, "
                  "and ten times the price lands in his account. ") + "Every kind thing he pays for comes back tenfold, but only when somebody else gets the benefit, and the count is watched. " * 7
-                 + "Who set the rules, and what happens on the day Nate has nobody left to spend it on?",
-    "Logline": "A fired courier gets back ten times whatever he spends on other people and has to learn who is counting.",
-    "World Background": "Present-day city. The refund pays ten times what Nate spends on others, never on himself, and stops at midnight.",
-    "Main Characters": "- **Nate Cole** - a fired courier who wants the rent paid; too proud to ask for help\n- **Ivy Tran** - his roommate, a nursing student who hides her bills\n"
-                       "- **Kyle Brandt** - the manager who froze his pay and notices the money first",
-    "Story Outline": "Nate loses his job and finds the refund on the same morning. He pays Ivy's clinic bill and wins the first round against Kyle. " * 6
-                     + "In the last arc he meets the second user, learns that the count is a debt, and gives the refund up to clear Ivy's name.",
+                 + "Who set the rules, and what happens on the day Owen has nobody left to spend it on?",
+    "Logline": "A fired boat mechanic gets paid back tenfold for whatever he does for other people and has to learn who is counting.",
+    "World Background": "Present-day city. The refund pays ten times what Owen spends on others, never on himself, and stops at midnight.",
+    "Main Characters": "- **Owen Cole** - a fired boat mechanic who wants the rent paid; too proud to ask for help\n- **Tess Novak** - his half-sister, a ferry deckhand who hides her bills\n"
+                       "- **Dale Mercer** - the manager who froze his pay and notices the money first",
+    "Story Outline": "Owen loses his job and finds the refund on the same morning. He pays Tess's clinic bill and wins the first round against Dale. " * 6
+                     + "In the last arc he meets the second user, learns that the count is a debt, and gives the refund up to clear Tess's name.",
     "Wow Factor": "The lead can only get rich by being useful to somebody else, so every win changes a relationship.",
-    "Cover prompt": "3:4 book cover, a courier in the rain holding a glowing receipt, dark blue, empty space on top, no text",
+    "Cover prompt": "3:4 book cover, a mechanic in the rain holding a glowing receipt, dark blue, empty space on top, no text",
 }
 
 
@@ -176,9 +176,9 @@ class Submission(Book):
         self.assertEqual([t.name[:3] for t in texts], ["001", "002", "003"])
         self.assertNotIn("#", texts[0].read_text(encoding="utf-8").splitlines()[0])
         form, check = self.read("submission/建书和申请表.md"), self.read("submission/清单.md")
-        self.assertNotIn("**Nate Cole**", form, "the form shows Markdown marks as they are")
-        self.assertIn("Nate Cole", form)
-        self.assertIn("Logline: A fired courier", form)
+        self.assertNotIn("**Owen Cole**", form, "the form shows Markdown marks as they are")
+        self.assertIn("Owen Cole", form)
+        self.assertIn("Logline: A fired boat mechanic", form)
         self.assertRegex(check, r"3 章，[\d,]+ 词")
         self.assertIn("几乎全由 AI 生成、很少人工修改的书不予签约", check)
         self.assertIn("前三章还没有让新读者试读过", check)
@@ -194,8 +194,8 @@ class Submission(Book):
         self.assertIn('opens with "In a world"', said(Synopsis="In a world of refunds, " + PITCH["Synopsis"]))
         self.assertIn("empty praise: thrilling", said(Synopsis=PITCH["Synopsis"][:1100] + " A thrilling ride."))
         self.assertIn("uses MC instead of a name", said(Logline="The MC gets rich."))
-        self.assertIn("5 people", said(**{"Main Characters": "\n".join(f"- **{n} Cole** - a courier" for n in ("Nate", "Ivy", "Kyle", "Dev", "Jae"))}))
-        self.assertIn("contains dialogue", said(**{"Story Outline": PITCH["Story Outline"] + ' "You will never see that money," Kyle says.'}))
+        self.assertIn("5 people", said(**{"Main Characters": "\n".join(f"- **{n} Cole** - a mechanic" for n in ("Owen", "Tess", "Dale", "Ravi", "Omar"))}))
+        self.assertIn("contains dialogue", said(**{"Story Outline": PITCH["Story Outline"] + ' "You will never see that money," Dale says.'}))
         self.assertIn("repeats the synopsis", said(**{"Story Outline": PITCH["Synopsis"]}))
         self.assertIn("has Chinese characters in it", said(Tags="系统, urban"))
         self.assertIn("share one box", said(**{"World Background": "The refund stops at midnight and starts again. " * 80}))
@@ -287,8 +287,8 @@ LAYOUT = """# Chapter 1: The Panel
 
 ***
 
-[Tip: $20.00. Source: own money.]
-[Tier: Silver (10x). Pending: $200.00.]
+[Spent: $20.00. Source: own money.]
+[Tier: Low Tide (10x). Pending: $200.00.]
 
 ## Later that night
 
@@ -322,7 +322,7 @@ class Layout(Book):
         self.assertIn("compare", steps)
         after = self.read("chapters/ch1.md")
         self.assertIn("did not give it back", after)
-        for kept in ("# Chapter 1: The Panel\n", "\n***\n", "[Tip: $20.00. Source: own money.]\n[Tier: Silver", "\n## Later that night\n", "\n> Rent is due Friday.\n",
+        for kept in ("# Chapter 1: The Panel\n", "\n***\n", "[Spent: $20.00. Source: own money.]\n[Tier: Low Tide", "\n## Later that night\n", "\n> Rent is due Friday.\n",
                      "\n---\n", "\n- one kettle\n- one ladder\n", "He read it twice.  \nHe folded it."):
             self.assertIn(kept, before)
             self.assertIn(kept, after)
@@ -344,7 +344,7 @@ class Layout(Book):
         out = submit_pack.format_inkstone.fmt(self.chapter_text())
         self.assertTrue(out.startswith("Chapter 1: The Panel\n\n"))
         self.assertEqual(out.count("\n\n* * *\n\n"), 2, "without a mark two scenes run together")
-        for line in ("Later that night", "Rent is due Friday.", "- one kettle", "- one ladder", "He read it twice.", "He folded it.", "[Tip: $20.00. Source: own money.]"):
+        for line in ("Later that night", "Rent is due Friday.", "- one kettle", "- one ladder", "He read it twice.", "He folded it.", "[Spent: $20.00. Source: own money.]"):
             self.assertIn(f"\n\n{line}\n\n", out)
         self.assertNotIn("#", out)
         self.assertEqual(submit_pack.format_inkstone.fmt("# One\n\n***\n\nHe ran.\n\n***\n"), "One\n\nHe ran.\n")
@@ -422,7 +422,7 @@ class Helpers(unittest.TestCase):
         self.assertEqual(aw.changed_part("One line.", "One line."), ("", ""))
 
     def test_hints_from_the_task_sheet_are_not_shown(self):
-        self.assertEqual(aw.text_of("中文一句：内特拿到了房租"), "内特拿到了房租")
+        self.assertEqual(aw.text_of("中文一句：欧文拿到了房租"), "欧文拿到了房租")
         self.assertEqual(aw.text_of("  中文两句: 他走了。\n门开着。"), "他走了。 门开着。")
         self.assertEqual(aw.text_of("中文名还没定"), "中文名还没定")
         self.assertEqual([aw.text_of(x) for x in (None, [], {})], ["", "", ""])
@@ -431,10 +431,10 @@ class Helpers(unittest.TestCase):
         self.assertFalse(continuity.has_content("| 章 | 金额 |\n|---|---|\n"))
         self.assertFalse(continuity.has_content("| 章 | 金额 |\n|---|---|\n|  |  |\n"))
         self.assertTrue(continuity.has_content("| 章 | 金额 |\n|---|---|\n| 1 | $9 |\n"))
-        self.assertTrue(continuity.has_content("Nate has nine dollars."))
+        self.assertTrue(continuity.has_content("Owen has nine dollars."))
 
     def test_point_of_view(self):
-        self.assertEqual(webnovel.point_of_view({"narrator": "Nate"}), "first person, told by Nate")
+        self.assertEqual(webnovel.point_of_view({"narrator": "Owen"}), "first person, told by Owen")
         for unset in (None, "Narrator (I)"):
             self.assertTrue(webnovel.point_of_view({"narrator": unset}).startswith("not set"))
 

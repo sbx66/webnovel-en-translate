@@ -70,7 +70,7 @@ def bible_names_with_meta(text):
         if s.startswith("#"):
             section = s.lower()
             continue
-        # Key-value character card format: 姓名：Benny Ochoa / Name: Benny Ochoa
+        # Key-value character card format: 姓名：Omar Haddad / Name: Omar Haddad
         m_name = re.match(r"^(?:姓名|角色名|Name)\s*[:：]\s*(.+)$", s, re.I)
         if m_name:
             if card_name:
@@ -184,7 +184,7 @@ def check(bible_text, chapters):
                 agree[mentioned[0]] = agree.get(mentioned[0], 0) + 1
             if PRON[other].search(sent) and not PRON[g].search(sent) and '"' not in sent and "“" not in sent:
                 conflicts.append({"file": fname, "character": mentioned[0], "locked": g, "sentence": sent.strip()[:160]})
-    # One stray "her" beside Nate may be somebody else; most sentences disagreeing means the lock or the text is wrong
+    # One stray "her" beside Owen may be somebody else; most sentences disagreeing means the lock or the text is wrong
     tally = {}
     for c in conflicts:
         tally[c["character"]] = tally.get(c["character"], 0) + 1

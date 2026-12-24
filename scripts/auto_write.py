@@ -6,7 +6,7 @@
   python3 scripts/webnovel.py auto <book_dir> --until-words 12000 --submit   # keep going, then build the submission pack
   python3 scripts/webnovel.py auto <book_dir> --chapter 5            # review and revise a chapter that already exists
   python3 scripts/webnovel.py auto <book_dir> --chapter 5 --fix 2,4 --ask "..."   # carry out the author's decisions
-  python3 scripts/webnovel.py auto <book_dir> --status
+  python3 scripts/webnovel.py auto <book_dir> --status               # where it is; --stop puts it down, a plain run picks it up
 
 The script never calls a model. It prints one step, the agent does it and runs the same command again. Answers are checked
 before they count: a quote must exist in the chapter, a factual error needs a quote from both sides, a matter of taste
@@ -108,7 +108,29 @@ def mark(paragraph):
 
 
 def items_of(v):
-    return [x for x in v if x] if isinstance(v, list) else []
+    """The entries of a list. A single value where a list was asked for counts as a list of one."""
+    return [x for x in v if x] if isinstance(v, list) else [v] if v else []
+
+
+def objects(v):
+    """The entries of a list that are JSON objects. Agents sometimes write plain strings where an object was asked for."""
+    return [x for x in v if isinstance(x, dict)] if isinstance(v, list) else []
+
+
+def obj(v):
+    return v if isinstance(v, dict) else {}
+
+
+def number(v):
+    """The first number in 14, "14", "Ch.14" or "14-16"; None when there is none."""
+    m = re.search(r"\d+", str(v if v is not None else ""))
+    return int(m.group(0)) if m else None
+
+
+def picked(plan, key, pick):
+    """The option of a plan that was chosen, or {}."""
+    want = text_of(plan.get(pick)).lower()
+    return next((x for x in objects(plan.get(key)) if want and text_of(x.get("id")).lower() == want), {})
 
 
 # ---------- quotes, paragraphs, edits ----------
@@ -366,6 +388,11 @@ def numbered_files(proj):
     return align_check.numbered(bible_check.chapter_files(d) if d and d.is_dir() else [])[0]
 
 
+def on_disk(files, n):
+    """[file name, fingerprint] of a chapter in the book right now, or None."""
+    return [files[n].name, mark(read(files[n]))] if n in files else None
+
+
 def used_twice(proj):
     """Lines about chapter numbers that two files claim. Guessing which one counts could overwrite the wrong text."""
     d = proj["chapters"]
@@ -431,7 +458,8 @@ class Chapter:
         self.files = numbered_files(proj)
         self.out = []
         f = self.dir / "run.json"
-        self.run = json.loads(read(f)) if f.is_file() else {"chapter": n, "mode": "write", "stage": "start", "round": 1, "tries": {}, "notes": []}
+        mode = "write" if state.get("mode", "write") == "write" else "review"  # nothing that exists is written anew because a folder is gone
+        self.run = json.loads(read(f)) if f.is_file() else {"chapter": n, "mode": mode, "stage": "start", "round": 1, "tries": {}, "notes": []}
         self.zh = thrills.is_zh(proj)
         self.channel = proj["channel"] if proj["channel"] in ("ML", "FL") else "ML"
         self.paywall = proj.get("paywall")
@@ -562,13 +590,14 @@ class Chapter:
         exact, banned = qa_check.load_glossary(gl) if gl and gl.exists() else ([], [])
         return qa_check.check(text, exact, banned, self.web.chapter_range(self.proj, self.n), self.channel, qa_check.host_allowed(gl))
 
-    def hard_errors(self, text):
-        """What a script can be sure of. Each entry is an instruction to the writer."""
+    def hard_errors(self, text, draft=False):
+        """What a script can be sure of. Each entry is an instruction to the writer. Only a new draft is held to the range it was
+        asked for: a finished chapter that is long is the author's choice, and cutting it is not a repair."""
         q, bad = self.checks(text), []
-        lo, hi = q["word_target"]
-        if q["word_count_status"] == "SHORT":
+        lo, hi = self.web.writing_range(self.proj, self.n) if draft else q["word_target"]
+        if q["word_count"] < lo:
             bad.append(f"{q['word_count']} words, at least {lo} are needed. Let the payoff or an exchange play out; do not pad.")
-        elif q["word_count"] > hi * 1.3:
+        elif draft and q["word_count"] > hi * 1.3:
             bad.append(f"{q['word_count']} words, the target is {lo}-{hi}. Cut what the chapter can live without.")
         for key, what in (("cjk_fullwidth", "Chinese characters or full-width marks"), ("mistranslation_traps", "wrong term"), ("prompt_leftover", "leftover assistant text")):
             bad += [f"line {ln}: {what}: {x}" for ln, x in q["issues"][key][:5]]
@@ -593,13 +622,13 @@ class Chapter:
 
     # -- 1 plan --
 
-    def on_disk(self):
-        """(file name, fingerprint) of this chapter in the book right now, or None."""
-        f = self.files.get(self.n)
-        return [f.name, mark(read(f))] if f else None
-
     def do_start(self):
-        self.run["found"] = self.on_disk()
+        found = self.run["found"] = on_disk(self.files, self.n)
+        if self.run["mode"] != "write" and not found:
+            return self.block([f"书里找不到第 {self.n} 章，可能被改名或移走了。放回 {self.proj['chapters']} 再跑一次；不审它了就跑 --stop"])
+        if self.run["mode"] == "write" and found and not self.state.get("rewrite"):
+            return self.block([f"书里已经有第 {self.n} 章（{found[0]}），不去盖掉它。先跑 --stop，再选一条：",
+                               "接着往后写：--chapters 1", f"审一遍这一章：--chapter {self.n}", f"重写这一章：--chapter {self.n} --rewrite"])
         if self.run["mode"] != "write":
             text = qa_check.normalize_paragraphs(read(self.files[self.n]))
             self.run["old_file"] = str(self.files[self.n])
@@ -639,27 +668,37 @@ class Chapter:
         return miss
 
     def seed_ledger(self, gap):
-        out, task = self.root / "ledger_answer.json", self.root / "ledger_task.md"
+        """Chapters the ledger does not know yet, from before this tool or written by hand since, are read and written down first."""
+        out, task, data = self.root / "ledger_answer.json", self.root / "ledger_task.md", self.ledger()
         if out.is_file():
+            seed, rows, why = {}, {}, ""
             try:
-                data, seed = self.ledger(), load_json(out)
-                rows = [c for c in items_of(seed.get("chapters")) if isinstance(c, dict) and int(c.get("n") or 0) in self.files]
-                if not {int(c["n"]) for c in rows} >= set(gap):
-                    raise ValueError(f"chapters {gap} are not all covered")
-                for c in rows:
-                    thrills.update(data, int(c["n"]), {"payoff": c, "change": c, "hook": {"type": c.get("hook"), "question": c.get("question")}})
-                for w in items_of(seed.get("waiting")):
-                    first = int(re.sub(r"\D", "", str(w.get("planted") or "")) or gap[-1])
-                    data["expectations"].append({"id": f"E{len(data['expectations']) + 1}", "what": text_of(w.get("what")), "type": thrills.payoff_key(w.get("type")),
-                                                 "planted": first, "pressed": [], "paid": None, "by": int(re.sub(r"\D", "", str(w.get("by") or "")) or 0) or None})
-                thrills.save(thrills.ledger_path(self.proj), data)
-                out.rename(self.root / f"ledger_answer_ch{self.n:03d}.json")
-                return None
-            except (ValueError, TypeError) as e:
-                return self.ask("plan", "台账没填对，正在重填", [f"{out.name}: {e}. Fix that file."])
+                seed = load_json(out)
+                rows = {number(c.get("n")): c for c in objects(seed.get("chapters")) if number(c.get("n")) in gap}
+                if len(rows) < len(gap):
+                    why = f"\"chapters\" needs one object for each of these chapters, with its number in \"n\": {[k for k in gap if k not in rows]}"
+            except ValueError as e:
+                why = str(e)
+            if why and self.tried("ledger", read(out)) < MAX_TRIES:
+                return self.ask("plan", "台账没填对，正在重填", [f"{out}: {why}. Fix that file."])
+            if why:
+                self.run["notes"].append(f"第 {'、'.join(str(k) for k in gap if k not in rows)} 章没能补进爽点台账，下次再补")
+            for n, c in sorted(rows.items()):
+                hook = obj(c.get("hook")) or {"type": c.get("hook"), "form": c.get("form"), "question": c.get("question")}
+                thrills.update(data, n, {"payoff": c, "change": c, "hook": hook, "expectations": {"paid": c.get("paid"), "pressed": c.get("pressed")}})
+            for w in items_of(seed.get("waiting")):
+                w = w if isinstance(w, dict) else {"what": w}
+                thrills.add_item(data, text_of(w.get("what")), w.get("type"), number(w.get("planted")) or gap[-1], number(w.get("by")))
+            thrills.save(thrills.ledger_path(self.proj), data)
+            out.rename(self.root / f"ledger_answer_ch{self.n:03d}.json")
+            return None
+        known = "\n".join(f"- {e['id']}: {e['what']}（第 {e['planted']} 章埋下）" for e in thrills.open_items(data))
         write(task, packs.fill(packs.LEDGER_SEED, files="\n".join(f"- {self.files[k]}" for k in gap), outline=self.proj["outline"], out=out,
-                               first=gap[0], by=gap[-1] + 6, types=", ".join(thrills.PAYOFFS)))
-        return self.ask("plan", "这本书还没有爽点台账，先让一个智能体读最近几章，记下读者在等什么", self.agents([("mid", task, out)]))
+                               first=gap[0], by=gap[-1] + 6, types=", ".join(thrills.PAYOFFS), forms=" | ".join(thrills.FORMS),
+                               known=packs.fill(packs.KNOWN, items=known) if known else "", ids=', "paid": [], "pressed": []' if known else "",
+                               how_many="only what is new, at most eight" if known else "three to eight"))
+        say = f"第 {'、'.join(map(str, gap))} 章还没记进爽点台账，先让一个智能体补上" if data["chapters"] else "这本书还没有爽点台账，先让一个智能体读最近几章，记下读者在等什么"
+        return self.ask("plan", say, self.agents([("mid", task, out)]))
 
     def brief(self):
         r = thrills.review(self.ledger(), self.n)
@@ -667,7 +706,7 @@ class Chapter:
         out = ["# Context", "", "## A. What readers are waiting for", *(wait or ["- nothing yet: this chapter has to plant the first thing"]), *[f"- 提醒：{t}" for t in r["tips"]]]
         last = self.last_requests()
         out += ["", "## B. What new readers asked for last time", *(last or ["- nothing yet"])]
-        recent = [f"- Ch.{c['n']}: payoff {thrills.payoff_label(c['type']) or '-'} ({c['size']}), ending {c['hook'] or '-'}" for c in r["recent"]]
+        recent = [f"- Ch.{c['n']}: payoff {thrills.payoff_label(c['type']) or '-'} ({c['size']}), ending {'/'.join(x for x in (c['hook'], c['form']) if x) or '-'}" for c in r["recent"]]
         out += ["", "## C. The last chapters (do not repeat their pattern)", *(recent or ["- none"])]
         rules = [packs.POSITION[k] for k, on in (
             ("first", self.n == 1), ("three", self.n <= 3), ("three_fl", self.n <= 3 and self.channel == "FL"), ("ten", self.n <= 10), ("later", self.n > 10),
@@ -693,14 +732,16 @@ class Chapter:
     def do_plan(self):
         task, out = self.dir / "1_plan.md", self.dir / "plan.json"
         if not task.is_file():
-            pay, hook = thrills.blocked_types(self.ledger(), self.n)
+            self.run["outline"] = mark(self.outline())
+            pay, end = thrills.blocked_types(self.ledger(), self.n)
             limits = "".join(f"\n{x}\n" for x in (
                 pay and f"Not allowed this time: payoff type {pay} (the last {thrills.SAME_LIMIT - 1} chapters used it).",
-                hook and f"Not allowed this time: ending type {hook} (the last {thrills.SAME_LIMIT - 1} chapters used it).") if x)
+                end and f"Not allowed this time: ending {'form' if end in thrills.FORMS else 'type'} {end} (the last {thrills.SAME_LIMIT - 1} chapters used it).") if x)
             types = "\n".join(f"- {k}: {v[1]}" for k, v in thrills.PAYOFFS.items() if self.channel in v[2])
+            forms = "\n".join(f"- {k} ({v[2]}): {v[1]}" for k, v in thrills.FORMS.items())
             brief = self.brief()
             write(task, f"# Context for Chapter {self.n}\n\n{brief}" if self.proj["mode"] == "translate"
-                  else packs.fill(packs.PLAN, n=self.n, out=out, limits=limits, types="\n" + types, brief=brief))
+                  else packs.fill(packs.PLAN, n=self.n, out=out, limits=limits, types="\n" + types, forms="\n" + forms, brief=brief))
         if self.proj["mode"] == "translate":
             return "draft"
         if not out.is_file():
@@ -716,9 +757,11 @@ class Chapter:
         return "draft"
 
     def check_plan(self, p):
-        bad, pays, ends = [], items_of(p.get("payoffs")), items_of(p.get("endings"))
-        pay = next((x for x in pays if text_of(x.get("id")) == text_of(p.get("pick"))), None)
-        end = next((x for x in ends if text_of(x.get("id")) == text_of(p.get("end_pick"))), None)
+        bad, pays, ends = [], objects(p.get("payoffs")), objects(p.get("endings"))
+        pay, end = picked(p, "payoffs", "pick"), picked(p, "endings", "end_pick")
+        bad += [f"{k}: write each one as an object with the fields of the task ({fields}), not as plain text" for k, got, fields in (
+            ("payoffs", pays, "id, type, what, answers, witness, next_want"), ("endings", ends, "id, type, form, what, question"))
+            if p.get(k) and len(got) < len(p[k] if isinstance(p[k], list) else [p[k]])]
         if len([x for x in pays if text_of(x.get("what"))]) < 3 or len({text_of(x.get("what")).lower() for x in pays}) < 3:
             bad.append("payoffs: three different options are needed")
         elif len({thrills.payoff_key(x.get("type")) for x in pays}) < 2:
@@ -727,15 +770,15 @@ class Chapter:
             bad.append("pick: name the id of one of the payoffs")
         if len([x for x in ends if text_of(x.get("what")) and text_of(x.get("question"))]) < 3:
             bad.append("endings: three candidates are needed, each with what happens and the question it leaves")
-        elif len({thrills.hook_key(x.get("type")) for x in ends}) < 2:
+        elif len({thrills.ending_of(x.get("type"), x.get("form"))[0] for x in ends}) < 2:
             bad.append("endings: use at least two different types")
         if not end:
             bad.append("end_pick: name the id of one of the endings")
-        no_pay, no_hook = thrills.blocked_types(self.ledger(), self.n)
+        no_pay, no_end = thrills.blocked_types(self.ledger(), self.n)
         if pay and no_pay and thrills.payoff_key(pay.get("type")) == no_pay:
             bad.append(f"pick: {no_pay} would be the third in a row; choose another type")
-        if end and no_hook and thrills.hook_key(end.get("type")) == no_hook:
-            bad.append(f"end_pick: a {no_hook} ending would be the third in a row; choose another type")
+        if end and no_end in thrills.ending_of(end.get("type"), end.get("form")):
+            bad.append(f"end_pick: a {no_end} ending would be the third in a row; choose another {'form' if no_end in thrills.FORMS else 'type'}")
         a, b = text_of(p.get("before")), text_of(p.get("after"))
         if not a or not b or difflib.SequenceMatcher(None, a.lower(), b.lower()).ratio() > 0.9:
             bad.append("before / after: the situation has to change; say how it is at the start and at the end")
@@ -764,28 +807,28 @@ class Chapter:
         task, out = self.dir / "2_draft.md", self.dir / "draft.md"
         p = self.plan()
         if not task.is_file():
-            lo, hi = self.web.chapter_range(self.proj, self.n)
+            lo, hi = self.web.writing_range(self.proj, self.n)
             worn = qa_check.overused_phrases(self.earlier(5))
             used = "- Worn out in the last chapters, find another way: " + "; ".join(f'"{w}" x{c}' for w, c, _ in worn) + "\n" if worn else ""
             common = {"n": self.n, "plan_file": self.dir / "1_plan.md", "lo": lo, "hi": hi, "overused": used, "out": out}
             if self.proj["mode"] == "translate":
                 write(task, packs.fill(packs.DRAFT_TRANSLATE, **common))
             else:
-                pay = next((x for x in items_of(p.get("payoffs")) if text_of(x.get("id")) == text_of(p.get("pick"))), {})
-                end = next((x for x in items_of(p.get("endings")) if text_of(x.get("id")) == text_of(p.get("end_pick"))), {})
+                pay, end = picked(p, "payoffs", "pick"), picked(p, "endings", "end_pick")
+                shape = ", ".join(x for x in thrills.ending_of(end.get("type"), end.get("form")) if x)
                 plan = [f"- Opening: {text_of(p.get('opening'))}", f"- At the start: {text_of(p.get('before'))}", "- Scenes:",
                         *[f"  {i}. {text_of(s)}" for i, s in enumerate(items_of(p.get("scenes")), 1)],
                         f"- Payoff ({pay.get('type', '')}): {text_of(pay.get('what'))}", f"- Who sees it: {text_of(pay.get('witness'))}",
                         f"- What the reader wants next: {text_of(pay.get('next_want'))}", f"- At the end: {text_of(p.get('after'))}", f"- New risk: {text_of(p.get('new_risk'))}",
-                        f"- Ending ({end.get('type', '')}): {text_of(end.get('what'))}", f"- The question it leaves: {text_of(end.get('question'))}"]
+                        f"- Ending ({shape}): {text_of(end.get('what'))}", f"- The question it leaves: {text_of(end.get('question'))}"]
                 write(task, packs.fill(packs.DRAFT, plan="\n".join(plan), title=clean_title(text_of(p.get("title"))), **common))
         if not out.is_file():
             return self.ask("draft", f"第 {self.n} 章：开始写正文", [f'Open "{task}" and do what it says (you, or a fresh agent on your strongest model).'])
         text = qa_check.normalize_paragraphs(read(out))
-        bad = self.hard_errors(text)
+        bad = self.hard_errors(text, draft=True)
         if bad:
             if self.tried("draft", text) >= MAX_TRIES:
-                return self.block([f"初稿改了 {MAX_TRIES} 次还有硬错误：{b}" for b in bad] + [f"稿子在 {out}"])
+                return self.block([f"初稿改了 {MAX_TRIES} 次还有硬错误：{b}" for b in bad] + [f"稿子在 {out}，改好再跑", f"想整章重来：先跑 --stop，再跑 --chapter {self.n} --rewrite"])
             return self.ask("draft", "初稿有硬错误，先修掉再送审", [f"Fix {out}:", *[f"- {b}" for b in bad]])
         habits = self.habits(text)
         if habits and not self.run.get("polished"):
@@ -1005,8 +1048,10 @@ class Chapter:
         raw = read(out)
         edits, skipped, bad = parse_edits(raw, paras, must)
         if not bad:
-            old = set(self.hard_errors(join(head, paras)))
-            bad = [f"after your edits: {b}" for b in self.hard_errors(join(head, apply_edits(paras, edits))) if b not in old]
+            def same(b):  # an old error does not become a new one because its line or its count moved
+                return re.sub(r"^\d+(?: words|%)|line \d+", "", b)
+            old = {same(b) for b in self.hard_errors(join(head, paras))}
+            bad = [f"after your edits: {b}" for b in self.hard_errors(join(head, apply_edits(paras, edits))) if same(b) not in old]
         if bad:
             if self.tried("revise", raw) >= MAX_TRIES:
                 self.run["notes"].append("修改稿三次都没通过检查，这一轮没有改：" + "；".join(bad[:3]))
@@ -1297,7 +1342,7 @@ class Chapter:
             thrills.forget_chapter(led, self.n)
             wait = "\n".join(f"  - {e['id']}: {e['what']}（第 {e['planted']} 章埋下）" for e in thrills.open_items(led, self.n)) or "  - (nothing yet)"
             types = ", ".join(f"{k}（{v[0]}）" for k, v in thrills.PAYOFFS.items() if self.channel in v[2])
-            write(task, packs.fill(packs.WRAP, n=self.n, text_file=self.dir / "final.md", out=out, type="one of the types below, or empty", types=types, waiting=wait, by=self.n + 6))
+            write(task, packs.fill(packs.WRAP, n=self.n, text_file=self.dir / "final.md", out=out, type="one of the types below, or empty", types=types, forms=" | ".join(thrills.FORMS), waiting=wait, by=self.n + 6))
         if not out.is_file():
             return self.ask("close", "定稿了，正在记台账和手记", [f'Open "{task}" and do what it says (you, or an agent on a mid model).'])
         try:
@@ -1317,8 +1362,9 @@ class Chapter:
 
     def check_close(self, w, text):
         _, paras = split_heading(text)
-        pay, hook = w.get("payoff") or {}, w.get("hook") or {}
-        bad = []
+        pay, hook, exp = (obj(w.get(k)) for k in ("payoff", "hook", "expectations"))
+        bad = [f"{k}: write it as an object with the fields of the task, not as plain text" for k in ("change", "payoff", "hook", "expectations")
+               if w.get(k) and not isinstance(w[k], dict)]
         if not text_of(w.get("summary")):
             bad.append("summary is empty")
         size = thrills.size_key(pay.get("size"))
@@ -1326,15 +1372,14 @@ class Chapter:
             bad.append("payoff.quote is not in the chapter; copy the line where it lands, or set size to none")
         if size != "none" and thrills.payoff_key(pay.get("type")) not in thrills.PAYOFFS:
             bad.append("payoff.type must be one of the types in the task")
-        if thrills.hook_key(hook.get("type")) not in thrills.HOOKS:
+        if thrills.ending_of(hook.get("type"), hook.get("form"))[0] not in thrills.HOOKS:
             bad.append("hook.type must be emotional, physical or narrative")
         if not text_of(hook.get("question")):
             bad.append("hook.question is empty")
         if not locate(text_of(hook.get("quote")), paras[-4:]):
             bad.append("hook.quote is not in the last paragraphs of the chapter")
         known = {e["id"] for e in thrills.open_items(self.ledger())} | {e["id"] for e in self.ledger()["expectations"] if e["paid"] == self.n}
-        exp = w.get("expectations") or {}
-        unknown = [str(i) for k in ("paid", "pressed") for i in items_of(exp.get(k)) if str(i) not in known]
+        unknown = [i for k in ("paid", "pressed") for i in thrills.ids_of(exp.get(k)) if i not in known]
         if unknown:
             bad.append(f"expectations: there is no open item {', '.join(unknown)}")
         return bad
@@ -1347,7 +1392,7 @@ class Chapter:
         now, folder = self.files.get(self.n), p["chapters"] / ("_旧版" if self.zh else "_old")
         placed = bool(now) and read(now) == text  # by an earlier try of this step, or by the author
         dest = now if placed else Path(self.run["old_file"]) if self.run.get("old_file") else p["chapters"] / file_name(self.files, self.n, title)
-        if not same and not placed and "found" in self.run and self.on_disk() != self.run["found"] and not self.run.get("backup"):
+        if not same and not placed and "found" in self.run and on_disk(self.files, self.n) != self.run["found"] and not self.run.get("backup"):
             what = f"书里的 {now.name} 在这期间被改过" if now else f"书里原来的 {self.run['found'][0]} 不见了"
             return self.block([f"{what}。为了不盖掉你的改动，书里的文件我没动，新稿放在 {self.dir / 'final.md'}",
                                f"要用新稿：先把书里那份复制进 {folder}，再把新稿存成 {now or dest}，然后再跑一次",
@@ -1386,7 +1431,7 @@ class Chapter:
         body = read(f) if f.is_file() else "# 自动写作手记\n\n> `webnovel.py auto` 每章写一段，下一章开写前会自动读。\n"
         name = f"## 第{self.n}章" if self.zh else f"## Ch.{self.n}"
         body = re.sub(rf"^{re.escape(name)}\b.*?(?=^## |\Z)", "", body, flags=re.M | re.S).rstrip()
-        ch, hook = w.get("change") or {}, w.get("hook") or {}
+        ch, hook = obj(w.get("change")), obj(w.get("hook"))
         lines = [f"{name} {title}".rstrip(), f"- 概要：{text_of(w.get('summary'))}", f"- 局面：{text_of(ch.get('before'))} → {text_of(ch.get('after'))}"]
         for key, label in (("state", "状态"), ("money", "钱"), ("knows", "谁知道了什么"), ("planted", "伏笔"), ("new_names", "新名字")):
             got = [text_of(x) for x in items_of(w.get(key))]
@@ -1506,17 +1551,48 @@ def archive(folder):
         shutil.move(str(folder), str(folder.with_name(f"{folder.name}_{k}")))
 
 
+def last_run(proj, n, finished=False):
+    """What run.json says about the latest run of a chapter, or {}. finished: only a run that reached its report."""
+    root = proj["root"] / "_auto"
+    older = sorted(root.glob(f"ch{n:03d}_*/run.json"), key=lambda f: number(f.parent.name.split("_")[1]) or 0, reverse=True)
+    for f in [root / f"ch{n:03d}" / "run.json", *(older if finished else [])]:
+        run = json.loads(read(f)) if f.is_file() else {}
+        if run and (not finished or run["stage"] == "done"):
+            return run
+    return {}
+
+
+def fits(proj, n, mode, run):
+    """True when a run that was cut off can go on: the same kind of work, and the author changed neither the chapter nor its outline."""
+    import webnovel  # noqa: E402
+    now = on_disk(numbered_files(proj), n)
+    if not run or run["stage"] == "done" or run["mode"] != mode or run.get("found", now) != now:
+        return False
+    return mode != "write" or run.get("outline") in (None, mark(webnovel.find_chapter_outline(proj["outline"], n)))
+
+
+def open_run(proj, n, mode, again=False, **more):
+    """Make the working folder of a chapter ready. What was written before the author stopped is used again; anything else is archived.
+    Returns True when a half-done chapter has to begin anew."""
+    folder, run = proj["root"] / "_auto" / f"ch{n:03d}", last_run(proj, n)
+    if not again and not more and fits(proj, n, mode, run):
+        return False
+    archive(folder)
+    if mode != "write":
+        dump(folder / "run.json", {"chapter": n, "mode": mode, "stage": "start", "round": 1, "tries": {}, "notes": [], **more})
+    return bool(run) and run["stage"] not in ("start", "done")
+
+
 def start(proj, a, cmd):
     """Create the goal for a new run."""
-    files, root = numbered_files(proj), proj["root"] / "_auto"
+    files = numbered_files(proj)
     n = a.chapter or max(files, default=0) + 1
     mode = "write" if n not in files or a.rewrite else "fix" if (a.fix or a.ask) else "review"
     if (a.fix or a.ask) and n not in files:
         raise ValueError(f"--fix and --ask need a chapter that exists; Ch.{n} does not")
-    requests, rest = [], []
+    more = {}
     if mode == "fix":
-        last = root / f"ch{n:03d}" / "run.json"
-        left = json.loads(read(last)).get("left", []) if last.is_file() else []
+        requests, left = [], last_run(proj, n, finished=True).get("left", [])  # the numbers in the report the author has read
         chosen = [int(x) for x in re.findall(r"\d+", a.fix or "")]
         rest = [x for i, x in enumerate(left, 1) if i not in chosen]
         for i in chosen:
@@ -1529,32 +1605,40 @@ def start(proj, a, cmd):
         _, paras = split_heading(read(files[n]))
         for x in requests:
             x["at"] = locate(x["quote"], paras) if x["quote"] else None
-    count = max(1, a.chapters or 1)
-    state = {"active": True, "current": n, "done": [], "until_words": a.until_words, "chapters": None if a.until_words else count,
-             "quick": a.quick, "solo": a.solo, "desk": None, "submit": bool(a.submit), "mode": mode, "cmd": cmd}
-    archive(root / f"ch{n:03d}")
-    if mode != "write":
-        dump(root / f"ch{n:03d}" / "run.json", {"chapter": n, "mode": mode, "stage": "start", "round": 1, "tries": {}, "notes": [], "requests": requests, "left": rest})
-    return state
+        more = {"requests": requests, "left": rest}
+    open_run(proj, n, mode, again=a.rewrite, **more)
+    return {"active": True, "current": n, "done": [], "until_words": a.until_words, "chapters": None if a.until_words else max(1, a.chapters or 1),
+            "quick": a.quick, "solo": a.solo, "desk": None, "submit": bool(a.submit), "mode": mode, "rewrite": bool(a.rewrite), "asked": [a.fix, a.ask], "cmd": cmd}
 
 
 def next_chapter(proj, state):
     """The next chapter number, or None when the goal is reached."""
-    files, n = numbered_files(proj), state["current"]
+    files, n = numbered_files(proj), state["current"] + 1
     if state["mode"] == "fix":
         return None
     if state["until_words"]:
-        return None if total_words(proj) >= state["until_words"] else n + 1
-    if len(state["done"]) >= state["chapters"]:
+        if total_words(proj) >= state["until_words"]:
+            return None
+    elif len(state["done"]) >= state["chapters"] or (state["mode"] == "review" and n not in files):
         return None
-    return n + 1 if state["mode"] == "write" or n + 1 in files else None
+    if state["mode"] == "write" and not (state.get("rewrite") and state["chapters"]):
+        while n in files:  # added by the author in the meantime, or behind the one chapter that was to be written again
+            n += 1
+    return n
 
 
 def is_last(proj, state):
+    """A guess for a chapter that is not written yet: it counts with the fewest words it may have."""
+    import webnovel  # noqa: E402
+    files, n = numbered_files(proj), state["current"]
     if state["until_words"]:
-        lo, _ = proj["words_per_chapter"]
-        return total_words(proj) + lo >= state["until_words"]
-    return len(state["done"]) + 1 >= state["chapters"]
+        return total_words(proj) + (0 if n in files else webnovel.writing_range(proj, n)[0]) >= state["until_words"]
+    return len(state["done"]) + 1 >= state["chapters"] or (state["mode"] == "review" and n + 1 not in files)
+
+
+def stopped(state):
+    """True when the author stopped a run before it was done. (A finished goal has its last chapter in "done".)"""
+    return not state["active"] and bool(state.get("stopped") or (state["mode"] != "pack" and state["current"] not in state["done"]))
 
 
 def drive(book, a):
@@ -1568,10 +1652,11 @@ def drive(book, a):
     if a.status:
         return status_lines(proj, state), 0
     if a.stop:
-        if state:
-            state["active"] = False
-            dump(f, state)
-        return ["已停下。写了一半的那章还留在 _auto/ 里。"], 0
+        if not state or not state["active"]:
+            return ["现在没有正在做的任务，不用停。"], 0
+        state.update(active=False, stopped=True)
+        dump(f, state)
+        return ["已停下。" + ("" if state["mode"] == "pack" else f"第 {state['current']} 章做到一半的东西都留着。") + "想接着做，不加任何选项再跑一次：", f"  {cmd}"], 0
     twice = used_twice(proj)
     if twice:
         return ["=== AUTO · STOPPED ===", "告诉用户：有的章有两份文件，不知道哪份算数，先停下", *[f"  - {x}" for x in twice], "After it is fixed, run again:", f"  {cmd}", "STATE: BLOCKED"], 1
@@ -1579,10 +1664,22 @@ def drive(book, a):
         state, a.submit = None, True
     if state and state["active"] and asked and not same_goal(state, a):
         return [f"还有没做完的：第 {state['current']} 章。先接着做完（{cmd}），或者跑 {cmd} --stop 再开新的。"], 1
+    out, code = [], 0
+    if state and stopped(state) and not asked and not a.submit:
+        state.update(active=True, stopped=False)
+        n = state["current"]
+        if state["mode"] in ("write", "review") and last_run(proj, n).get("stage") != "done" and open_run(proj, n, state["mode"]):
+            out.append(f"告诉用户：停下之后，第 {n} 章的细纲或正文改过，这一章从头做。之前做到一半的还留在 _auto/ 里")
     if not (state and state["active"]):
         if state and not asked and not a.submit:
             return [status_lines(proj, state)[-1], f"接着写：{cmd} --chapters 1（或 --until-words 12000 --submit）"], 0
-        if asked or not a.submit:
+        have = total_words(proj)
+        enough = bool(a.until_words and not a.chapter and have >= a.until_words)
+        if enough:
+            out.append(f"全书已经有 {have:,} 词，到了 {a.until_words:,} 词，没有再写新的。")
+            if not a.submit:
+                return out + [f"想接着写：{cmd} --chapters 1"], 0
+        if not enough and (asked or not a.submit):
             if not proj["chapters"] or not proj["chapters"].is_dir():
                 proj["chapters"].mkdir(parents=True)
             state = start(proj, a, cmd)
@@ -1593,7 +1690,6 @@ def drive(book, a):
     if a.desk:
         a.desk.mkdir(parents=True, exist_ok=True)
         state["desk"] = str(a.desk.resolve())
-    out, code = [], 0
     while state["mode"] != "pack":
         state["last"] = is_last(proj, state)
         ch = Chapter(proj, state, state["current"])
@@ -1609,9 +1705,9 @@ def drive(book, a):
         if nxt is None:
             break
         state["current"], state["skip_missing"] = nxt, False
-        archive(root / f"ch{nxt:03d}")
-        if state["mode"] == "review":
-            dump(root / f"ch{nxt:03d}" / "run.json", {"chapter": nxt, "mode": "review", "stage": "start", "round": 1, "tries": {}, "notes": []})
+        if nxt not in numbered_files(proj):  # everything that exists has been reviewed; from here on it is new chapters
+            state["mode"] = "write"
+        open_run(proj, nxt, state["mode"])
         dump(f, state)
     if state["submit"]:
         import submit_pack  # noqa: E402
@@ -1632,7 +1728,8 @@ def drive(book, a):
 def same_goal(state, a):
     """True when the command repeats the goal that is already running."""
     if a.fix or a.ask or a.rewrite:
-        return state["mode"] in ("fix", "write") and (not a.chapter or a.chapter == state["current"])
+        return (state["mode"] in ("fix", "write") and (not a.chapter or a.chapter == state["current"])
+                and (not (a.fix or a.ask) or state.get("asked", [a.fix, a.ask]) == [a.fix, a.ask]))
     return ((not a.until_words or a.until_words == state["until_words"]) and (not a.chapters or a.chapters == state["chapters"])
             and (not a.chapter or a.chapter in (state["current"], *state["done"])))
 
@@ -1642,14 +1739,13 @@ def status_lines(proj, state):
     if not state:
         return out + ["还没有自动写过。"]
     if state["mode"] == "pack":
-        return out + ([f"正在做：投稿包。接着做：{state['cmd']}"] if state["active"] else ["投稿包已经做好。"])
+        return out + ([f"正在做：投稿包。接着做：{state['cmd']}"] if state["active"] else [f"投稿包做到一半停下了。接着做：{state['cmd']}"] if stopped(state) else ["投稿包已经做好。"])
     n = state["current"]
-    f = proj["root"] / "_auto" / f"ch{n:03d}" / "run.json"
-    stage = json.loads(read(f))["stage"] if f.is_file() else "start"
+    stage = last_run(proj, n).get("stage", "start")
     names = dict(zip(("start", *STEPS, "done"), ("准备", "定爽点", "写正文", "审稿", "修改", "盲比", "新读者试读", "收尾", "完成")))
     goal = f"写到 {state['until_words']:,} 词" if state["until_words"] else f"{state['chapters']} 章"
-    if state["active"]:
-        out.append(f"正在做：第 {n} 章，{names.get(stage, stage)}（目标：{goal}，已完成 {len(state['done'])} 章）")
+    if state["active"] or stopped(state):
+        out.append(f"{'正在做' if state['active'] else '停在'}：第 {n} 章，{names.get(stage, stage)}（目标：{goal}，已完成 {len(state['done'])} 章）")
         out.append(f"接着做：{state['cmd']}")
     else:
         out.append("上一次的任务已经做完：第 " + "、".join(map(str, state["done"])) + " 章")
@@ -1662,7 +1758,7 @@ def add_arguments(ap):
     ap.add_argument("--chapters", type=int, help="how many chapters (default 1)")
     ap.add_argument("--until-words", type=int, help="keep writing until the book has this many words")
     ap.add_argument("--submit", action="store_true", help="build the submission pack at the end")
-    ap.add_argument("--rewrite", action="store_true", help="write an existing chapter again from the plan (the old one is backed up)")
+    ap.add_argument("--rewrite", action="store_true", help="write a chapter again from the plan, also one that was stopped half-way (the old text is backed up)")
     ap.add_argument("--fix", help="numbers from the last report to act on, e.g. 1,3")
     ap.add_argument("--ask", help="a change the author wants, in their own words")
     ap.add_argument("--quick", action="store_true", help="two reviewers, no blind comparison, a new reader only at the end")
@@ -1670,7 +1766,7 @@ def add_arguments(ap):
     ap.add_argument("--desk", type=Path, help="scratch folder for the new readers' files, so that the path does not tell them the title")
     ap.add_argument("--skip-missing", action="store_true", help="go on with the answers that arrived")
     ap.add_argument("--status", action="store_true")
-    ap.add_argument("--stop", action="store_true")
+    ap.add_argument("--stop", action="store_true", help="put the work down; without any option the command picks it up again")
 
 
 def main():

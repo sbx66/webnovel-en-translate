@@ -77,9 +77,9 @@ class ExistingChapters(Book):
         run(self.book, Agents())
         report = self.read("_auto/ch001/report.md")
         self.assertRegex(report, r"1\. 剧情：结尾和开头一样[\s\S]*2\. 读者：不像人话")
-        steps, _ = run(self.book, Agents(), "--chapter", "1", "--fix", "2", "--ask", "Make Kyle meaner")
+        steps, _ = run(self.book, Agents(), "--chapter", "1", "--fix", "2", "--ask", "Make Dale meaner")
         self.assertEqual(steps, ["revise", "close", "STATE: DONE"], "no vote on what the author asked for")
-        self.assertIn("Make Kyle meaner", self.read("_auto/ch001/round1/revise.md"))
+        self.assertIn("Make Dale meaner", self.read("_auto/ch001/round1/revise.md"))
         self.assertIn("1. 剧情：结尾和开头一样", self.read("_auto/ch001/report.md"), "what was not chosen stays open")
         self.assertNotIn("读者：不像人话", self.read("_auto/ch001/report.md"))
         with self.assertRaises(ValueError):
@@ -89,18 +89,18 @@ class ExistingChapters(Book):
         self.put(1, 2, 3)
         steps, _ = run(self.book, Agents(clean=True))
         self.assertEqual(steps[:2], ["plan", "plan"])
-        self.assertIn("凯尔什么时候倒霉", self.read("_auto/ch004/1_plan.md"))
+        self.assertIn("戴尔什么时候倒霉", self.read("_auto/ch004/1_plan.md"))
         self.assertEqual(len(thrills.load(self.book / "tracking/thrills.md")["chapters"]), 4)
 
     def test_later_chapters_that_still_use_an_old_fact_are_listed(self):
         self.put(1, 2)
         f = self.book / "chapters/ch1.md"
         paras = f.read_text(encoding="utf-8").split("\n\n")
-        paras[6] = "Nate signed for $52,300 at the depot counter and kept the pen."
+        paras[6] = "Owen signed for $52,300 at the depot counter and kept the pen."
         f.write_text("\n\n".join(paras), encoding="utf-8")
         g = self.book / "chapters/ch2.md"
-        g.write_text(g.read_text(encoding="utf-8").replace("\n\n", "\n\nThe $52,300 was still in the drawer when Ivy opened it.\n\n", 2), encoding="utf-8")
-        run(self.book, Agents(clean=True, revise=lambda t: "=== REPLACE P6 | fixes: I1\nwhy: 金额改了\n---\nNate signed for $41,000 at the depot counter and kept the pen."),
+        g.write_text(g.read_text(encoding="utf-8").replace("\n\n", "\n\nThe $52,300 was still in the drawer when Tess opened it.\n\n", 2), encoding="utf-8")
+        run(self.book, Agents(clean=True, revise=lambda t: "=== REPLACE P6 | fixes: I1\nwhy: 金额改了\n---\nOwen signed for $41,000 at the depot counter and kept the pen."),
             "--chapter", "1", "--ask", "Change the sum")
         self.assertIn("还在用“$52,300”", self.read("_auto/ch001/report.md"))
 
@@ -113,12 +113,12 @@ class ChineseFolders(unittest.TestCase):
             (book / "正文").mkdir()
             (book / "大纲").mkdir()
             (book / "追踪").mkdir()
-            (book / "设定/角色/Nate Cole.md").write_text("# Nate Cole\n- 性别：男 he/him\n- 声线: short, dry\n", encoding="utf-8")
-            (book / "设定/角色/Ivy Tran.md").write_text("# Ivy Tran\n- 性别：女 she/her\n", encoding="utf-8")
+            (book / "设定/角色/Owen Cole.md").write_text("# Owen Cole\n- 性别：男 he/him\n- 声线: short, dry\n", encoding="utf-8")
+            (book / "设定/角色/Tess Novak.md").write_text("# Tess Novak\n- 性别：女 she/her\n", encoding="utf-8")
             for n in (12, 13):
-                (book / f"大纲/细纲_第{n:03d}章.md").write_text(f"# 第{n}章细纲\n内特要在周五之前交上房租，凯尔当着全队的面扣了他的工资，系统到账，凯尔打来电话。\n", encoding="utf-8")
+                (book / f"大纲/细纲_第{n:03d}章.md").write_text(f"# 第{n}章细纲\n欧文要在周五之前交上房租，戴尔当着全队的面扣了他的工资，系统到账，戴尔打来电话。\n", encoding="utf-8")
             (book / "正文/第012章_The Kettle.md").write_text(chapter(12).replace("# Chapter 12: Ten Times the Rent 12", "# Chapter 12: The Kettle"), encoding="utf-8")
-            (book / "book_config.json").write_text(json.dumps({"title": "Refund King", "mode": "original", "channel": "ML"}), encoding="utf-8")
+            (book / "book_config.json").write_text(json.dumps({"title": "Refund King", "mode": "original", "channel": "ML", "words_per_chapter": [1200, 1800]}), encoding="utf-8")
             a = Agents(clean=True)
             run(book, a)
             self.assertTrue((book / "正文/第013章_Ten Times the Rent 13.md").is_file(), sorted(p.name for p in (book / "正文").iterdir()))
@@ -147,15 +147,15 @@ class Translating(unittest.TestCase):
             (book / "book_config.json").write_text(json.dumps({**cfg, "mode": "translate"}), encoding="utf-8")
             (book / "source_zh").mkdir()
             self.assertIn("the Chinese source of Chapter 1", call(book)[0])
-            source = "第1章 房租\n\n内特数了数，还剩九块钱。" + "凯尔站在车边笑，说工资要到周五才发。全队的人都停下来看着他，没有人说话。" * 45
+            source = "第1章 房租\n\n欧文数了数，还剩九块钱。" + "戴尔站在车边笑，说工资要到周五才发。全队的人都停下来看着他，没有人说话。" * 45
             (book / "source_zh/ch1.md").write_text(source, encoding="utf-8")
-            a = Agents(clean=True, draft=lambda t: chapter(1).replace("\n\n", "\n\nNate counted what was left. Nine dollars.\n\n", 1))
+            a = Agents(clean=True, draft=lambda t: chapter(1).replace("\n\n", "\n\nOwen counted what was left. Nine dollars.\n\n", 1))
             steps, _ = run(book, a)
             self.assertEqual(steps[0], "draft", "the source is the plan")
             self.assertEqual(sorted(set(a.log)), ["close", "draft", "english", "facts", "newreader", "reader"])
-            self.assertIn("内特数了数", a.tasks["facts"][0][1])
+            self.assertIn("欧文数了数", a.tasks["facts"][0][1])
             self.assertIn("mistranslation", a.tasks["facts"][0][1])
-            self.assertNotIn("内特", a.tasks["newreader"][0][1])
+            self.assertNotIn("欧文", a.tasks["newreader"][0][1])
 
 
 if __name__ == "__main__":

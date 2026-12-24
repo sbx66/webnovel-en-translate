@@ -7,16 +7,16 @@
 ## 1. 都市系统（男频 · Translate）
 
 **中文原文**
-> 叮！检测到宿主打赏金额 100 元，触发万倍返还，恭喜宿主获得 1,000,000 元！周围的人全都震惊了，一个个瞪大了眼睛，不敢相信自己看到的一切。
+> 叮！检测到宿主消费金额 100 元，触发百倍返还，恭喜宿主获得 10,000 元！周围的人全都震惊了，一个个瞪大了眼睛，不敢相信自己看到的一切。
 
 **Before（直译 + AI 味）**
-> Ding! The system detected that the host tipped 100 yuan, triggering a ten-thousand-fold return. Congratulations to the host for obtaining 1,000,000 yuan! Everyone around was shocked, their eyes widening, unable to believe what they were witnessing—a testament to the power of fate.
+> Ding! The system detected that the host consumed 100 yuan, triggering a hundredfold return. Congratulations to the host for obtaining 10,000 yuan! Everyone around was shocked, their eyes widening, unable to believe what they were witnessing—a testament to the power of fate.
 
 **After**
-> [Tip detected: $100]
-> [Rebate x10,000: $1,000,000 deposited]
+> [Spent: $100]
+> [Return x100: $10,000 deposited]
 >
-> Nate stared at his banking app. Six zeros.
+> Owen stared at his banking app. Four zeros.
 >
 > The waiter who'd just sneered at him reached for the tray and missed.
 

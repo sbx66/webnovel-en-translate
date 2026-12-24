@@ -10,7 +10,7 @@
 
 <br>
 
-![version](https://img.shields.io/badge/version-4.0-4F46E5?style=for-the-badge)
+![version](https://img.shields.io/badge/version-4.1-4F46E5?style=for-the-badge)
 ![python](https://img.shields.io/badge/python-3.9+-3776AB?style=for-the-badge&logo=python&logoColor=white)
 ![deps](https://img.shields.io/badge/依赖-零-22C55E?style=for-the-badge)
 [![Tests](https://img.shields.io/github/actions/workflow/status/sbx66/webnovel-en-translate/test.yml?branch=main&style=for-the-badge&label=tests)](https://github.com/sbx66/webnovel-en-translate/actions/workflows/test.yml)
@@ -128,7 +128,7 @@ python3 scripts/webnovel.py dashboard ~/Desktop/my-system-novel
 #### 🔍 质检
 - **新旧稿盲比**（`webnovel.py compare`）：同一章两稿匿名、换序各读一次，换了顺序仍被选中才算更好
 - **AI 味评分** + **频道感知读者吸引力评分**（各 0–100）+ **MATTR 词汇丰富度**
-- **书名 & 章节标题审计**：0–100 书名打分（含 42 字符手机截断预览）+ 章节标题防剧透 / 去 AI 套话 / Title Case
+- **书名 & 章节标题审计**：手机截断预览、和榜单书名对比 + 章节标题防剧透 / 去 AI 套话 / Title Case
 - **整卷体检 & 可视化看板**：分数趋势、字数波动、钩子轮换、独立 `dashboard.html`
 - **翻译对账 & 一致性**：数字术语漏译、Story Bible（支持分目录角色卡）、第一人称与配角声线对比
 
@@ -149,6 +149,8 @@ python3 scripts/webnovel.py dashboard ~/Desktop/my-system-novel
 <td width="50%" valign="top">
 
 #### 📈 签约与运营
+- **从上榜书学来的写法**（[chart-craft.md](references/chart-craft.md)）：实读 6 本男频上榜书后提炼的开场、系统登场、七种章末、段评点和动笔前六问，写前 10 章时自动用上
+- **同类书对比**（`webnovel.py peers`）：和 Webnovel 上榜的同类书比开头长短、系统多早出现、从第几章收费、日更几章、书名和标签
 - **数据分析**（`webnovel.py data`）：把后台截图或表格给 AI，用大白话告诉你读者在哪一章走掉、最近是涨是跌、换封面书名有没有用
 - **黄金三章漏斗**（`webnovel.py golden3`）：按四种常见开篇范式检查前三章的抓力、钩子接力和收藏点（经验规则，不是平台数据）
 - **1~N 章子智能体连读总诊 & 后续推演**（`webnovel.py analyze`）：追读心电图 + 并行子智能体精读 + 接下来 3–5 章高留存走法处方
@@ -222,7 +224,7 @@ flowchart LR
 
 | 脚本 | 用途 | 什么时候用 |
 | :--- | :--- | :--- |
-| **`webnovel.py`** | **统一总控 CLI & 1–9 号交互菜单（`auto / thrills / submit / menu / init / doctor / check / golden3 / analyze / cards / titles / context / dashboard / contract / continuity / payouts / impact / data / compare`）** | **日常首选入口** |
+| **`webnovel.py`** | **统一总控 CLI & 1–9 号交互菜单（`auto / thrills / submit / menu / init / doctor / check / golden3 / analyze / cards / titles / context / dashboard / contract / continuity / payouts / impact / data / peers / compare`）** | **日常首选入口** |
 | **`auto_write.py`** | **自动写审改的流程控制：排步骤、核对引用、合并意见、盲比、退回、交稿页** | **写每一章** |
 | **`thrills.py`** | **爽点台账：读者在等什么、过期没还、接下来五章的安排** | **定下一章之前** |
 | **`submit_pack.py`** | **查简介和申请表，打投稿包** | **投稿前** |
@@ -230,7 +232,7 @@ flowchart LR
 | `init_book.py` | 一键开书或 `--bind` 无损绑定已有项目 | 开新书 / 接入旧书 |
 | `qa_check.py` | 质检 + 双评分 + MATTR + 整卷体检 | 每章写完 |
 | `character_cards.py` | 自动发现漏记角色并在 `characters/` 或 `设定/角色/` 生成草稿卡片 | 有新配角出场时 |
-| `title_check.py` | 书名 0–100 打分（手机截断预览）+ 章节标题防剧透/去 AI 腔 | 开书起名 & 每章命名 |
+| `title_check.py` | 书名检查清单（手机截断预览；分数只当参考）+ 章节标题防剧透/去 AI 腔 | 开书起名 & 每章命名 |
 | `story_graph.py` | 伏笔逾期/临期追踪、连续平淡章冷却、常驻角色掉线 | 每章 / 每卷 |
 | `align_check.py` | 中英对账 | 翻译模式每章 |
 | `bible_check.py` | Story Bible 一致性（支持单文件或 `设定/` 目录 + 诈尸检测） | 每章回写 Delta 前 |
@@ -238,6 +240,7 @@ flowchart LR
 | `payouts.py` | 从系统弹窗自动记账，核对倍率和到账 | 系统 / 返现文每章 |
 | `revision_impact.py` | 改完旧章，找出还在用旧说法的地方 | 每次改旧章 |
 | `reader_data.py` | 后台数据分析：哪一章掉读者、周对周涨跌、改动前后 | 上线满 2 周后，每周一次 |
+| `peers.py` | 和 Webnovel 同类上榜书对比 | 开书、写完前 3 章、定收费章时 |
 | `blind_compare.py` | 新旧稿盲比 | 大改之后 |
 | `voice_check.py` | 角色声线对比（支持第一人称 `--narrator` 与称谓） | 每 10 章 |
 | `format_inkstone.py` | 转 Inkstone 纯文本（支持 `--keep-italic`） | 发布前 |
@@ -272,7 +275,7 @@ python3 scripts/webnovel.py auto 书的文件夹 --status                      #
 ```bash
 # 1. 开新书，或无损绑定已有中文/英文小说目录（自动识别 正文/ 设定/ 大纲/）
 python3 scripts/webnovel.py init "My System Novel" --channel ml --dir ~/Desktop
-python3 scripts/webnovel.py init "Tip Jar" --channel ml --bind ~/Desktop/小费万倍返_WebNovel --narrator Nate
+python3 scripts/webnovel.py init "Lost and Found" --channel ml --bind ~/Desktop/我的书 --narrator Owen
 
 # 2. 写/译第 16 章前，一键生成上下文任务书（细纲 + 禁用词 + 到期伏笔 + 前两章结尾）
 python3 scripts/webnovel.py context ~/Desktop/my-system-novel --chapter 16
@@ -284,7 +287,7 @@ python3 scripts/webnovel.py analyze ~/Desktop/my-system-novel --range 1-14
 # 4. 完稿一键全检 + 自动发现/生成缺失的角色卡 + 书名/章节标题检查
 python3 scripts/webnovel.py check ~/Desktop/my-system-novel --paywall 35
 python3 scripts/webnovel.py cards ~/Desktop/my-system-novel --write
-python3 scripts/webnovel.py titles ~/Desktop/my-system-novel --book-title "10,000x Tip Rebate"
+python3 scripts/webnovel.py titles ~/Desktop/my-system-novel --book-title "100x Crit Fishing System"
 
 # 5. 签约风险清单、投稿包 & 零依赖可视化看板 dashboard.html
 python3 scripts/webnovel.py contract ~/Desktop/my-system-novel
@@ -298,8 +301,8 @@ python3 scripts/webnovel.py dashboard ~/Desktop/my-system-novel
 <summary><b>🏷️ title_check.py & story_graph.py</b>：书名/章节名打分 & 伏笔节奏图谱</summary>
 
 ```bash
-# 英文书名 0-100 打分（42 字符手机截断预览 + 题材词 + AI 套话拦截）& 全书章节标题体检
-python3 scripts/title_check.py chapters/ --book-title "Every Tip Returns 10,000x" --channel ml
+# 英文书名检查（42 字符手机截断预览 + 题材词 + AI 套话拦截，分数只是提示）& 全书章节标题体检
+python3 scripts/title_check.py chapters/ --book-title "Every Fish I Catch Comes Back as Gold" --channel ml
 
 # 伏笔逾期/临期追踪 + 连续 3 章平淡预警 + 常驻角色 10 章掉线提醒
 python3 scripts/story_graph.py story-bible.md chapters/ --outline outline.md
@@ -338,8 +341,7 @@ python3 scripts/qa_check.py chapters/ --strict                  # 有不合格�
 Words: 196 [SHORT]  |  AI score: 0/100 [PASS]  |  Dashes/1k: 0.0
 Sentences: 19  mean 10.3  stdev 5.23 (<4.5 = too uniform)
 Dialogue ratio: 18%  |  -ly adverbs/1k: 0.0
-Reader appeal: 93/100 [A]  opening 20  ending 25  payoff 20  dialogue 8  mobile 20
-    * Dialogue: 18% of words; 25-60% keeps mobile readers scrolling
+Reader appeal: 100/100 [A]  opening 20  ending 25  payoff 20  dialogue 15  mobile 20
 RESULT: NEEDS WORK          # 只因为样章太短；分数不影响结果
 ```
 
@@ -411,9 +413,9 @@ python3 scripts/webnovel.py payouts 书的文件夹
 认得这样的弹窗，不用手工填表：
 
 ```text
-[Tip: $20.00. Source: own money.]
-[Tier: Silver (1,000x). Pending: $20,000.00.]
-[Funds delivered.]
+[Spent: $20.00. Source: own money.]
+[Tier: Low Tide (100x). Pending: $2,000.00.]
+[Rebate credited.]
 ```
 
 - 花销 × 倍率和弹窗金额对不上：判不合格
@@ -461,6 +463,28 @@ python3 scripts/webnovel.py data 书的文件夹 --template           # 打印�
 </details>
 
 <details>
+<summary><b>📚 peers.py</b>：和同类书对比</summary>
+
+```bash
+python3 scripts/webnovel.py peers 书的文件夹
+python3 scripts/webnovel.py peers 书的文件夹 --book-title "英文书名" --per-day 2 --paywall 31
+```
+
+自带样本取自 2026-12-23 的 Webnovel 公开页面：60 本男频上榜书的书名和标签、8 本书的目录、7 本书前 3 章的结构数字。**只存数字，不存任何正文。**
+
+| 量了什么 | 同类书的情况 |
+| :--- | :--- |
+| 前 3 章每章词数 | 850–2,186，中间值 1,329 |
+| 从第几章开始收费 | 第 21–93 章，8 本里 7 本在第 21–35 章 |
+| 每天更几章 | 1.1–6.8 章，中间值 2.1 章 |
+| 书名长度 | 9–70 字符，60 本里 40 本超过 42 字符 |
+
+- 样本小，而且只有上榜的书，所以只能说明“大家这么写”，不能说明“这么写就会火”
+- 不含女频；样本超过 120 天会提醒你更新，也可以把自己取的表放进 `对标/同类书/` 替换（取样规则见 [deconstruct.md](references/deconstruct.md)）
+
+</details>
+
+<details>
 <summary><b>⚖️ blind_compare.py</b>：新旧稿盲比</summary>
 
 ```bash
@@ -480,7 +504,7 @@ python3 scripts/blind_compare.py reveal compare_ch5 --votes 1=A 2=B
 python3 scripts/voice_check.py chapters/
 ```
 
-按对话标签（"…" Ivy said）把台词归到角色，统计句长、缩写、问句、感叹、脏话和口头禅，找出说话听起来一样的角色。
+按对话标签（"…" Tess said）把台词归到角色，统计句长、缩写、问句、感叹、脏话和口头禅，找出说话听起来一样的角色。
 
 </details>
 
@@ -558,9 +582,9 @@ python3 -m unittest discover tests
 | 维度 | 满分 | 怎么拿满分 |
 | :--- | :---: | :--- |
 | 开头钩子 | 20 | 前两段出现冲突、对白或具体数字 |
-| 章末钩子 | 25 | 结尾落在威胁、揭秘、反问或系统提示上 |
-| 爽点密度 | 20 | 每千词至少 3 个：奖励、数值上涨、旁人震惊、打脸 |
-| 对白占比 | 15 | 对白占 25%–60% |
+| 章末钩子 | 25 | 没有把场景收死；看不出类型时不扣分，交给人读 |
+| 爽点密度 | 20 | 有系统弹窗的章或女频每千词至少 3 个，其他男频章至少 1 个：奖励、数值上涨、旁人震惊、打脸 |
+| 对白占比 | 15 | 男频 10%–70%，女频 25%–60% |
 | 手机可读性 | 20 | 段落短，没有文字墙 |
 
 **A** ≥ 85 · **B** ≥ 70 · **C** ≥ 55 · **D** < 55
@@ -607,6 +631,7 @@ webnovel-en-translate/
 │   ├── payouts.py              # 从系统弹窗自动记账
 │   ├── revision_impact.py      # 改稿影响检查
 │   ├── reader_data.py          # 后台数据分析
+│   ├── peers.py                # 和同类上榜书对比
 │   ├── blind_compare.py        # 新旧稿盲比
 │   ├── voice_check.py          # 角色声线对比（支持第一人称 --narrator）
 │   ├── format_inkstone.py      # 转 Inkstone 纯文本（支持 --keep-italic）
@@ -622,9 +647,11 @@ webnovel-en-translate/
 │   ├── test_v35.py             # v3.5 真实连载里发现的问题
 │   ├── test_v36.py             # v3.6 自动记账与改稿影响
 │   ├── test_v37.py             # v3.7 数据分析
+│   ├── test_v38.py             # v3.8 同类书对比、按上榜书校准的规则
 │   ├── test_v40_auto.py        # v4.0 自动写作：一章从头到尾、各种意外
 │   ├── test_v40_book.py        # v4.0 连写、旧书接入、按编号改、翻译模式
 │   ├── test_v40_tools.py       # v4.0 台账、新质检项、投稿包、菜单和文档
+│   ├── test_v41.py             # v4.1 答非所问、停下再接、不重号、不覆盖
 │   └── auto_agents.py          # 测试用的假智能体
 └── references/                 # AI 按需读取，不会一次全读
     ├── official-rules.md       # 官方规则一页：门槛、AI、前三章、简介、拒签原因（带链接和日期）
@@ -637,6 +664,7 @@ webnovel-en-translate/
     ├── glossary.md             # 术语表与直译避坑
     ├── localization.md         # 去水、游戏化转译、雷区脱敏、美式排版
     ├── opening-templates.md    # 黄金三章、前 6 章钩子、章末清单
+    ├── chart-craft.md          # 上榜书实读笔记：开场、系统登场、章末、段评点
     ├── golden-three-benchmarks.md # 黄金三章四种开篇范式与加书架漏斗（标明来源与经验）
     ├── outline-guide.md        # 全书大纲、分卷纲、单章 Beat Sheet
     ├── title-naming-guide.md   # 书名公式、手机截断法则、章节标题命名与 5 大死穴
@@ -715,6 +743,7 @@ webnovel-en-translate/
 
 | 版本 | 内容 |
 | :--- | :--- |
+| **v4.1** <sub>2026-12</sub> | **把上榜书的写法并进自动写作，修掉五处卡死**：新增 `peers`（和 60 本男频上榜书比开头、节奏、收费章、书名）和 `chart-craft.md`（24 章实读笔记，只有数字和方法，不含正文）；结尾细分成七种，不再逼着章章有危险；`auto` 遇到格式不对的回答会重试而不是崩溃，审完最后一章能接着写，`--stop` 后不带参数就接着写，不覆盖已有的章；爽点台账不再重号；没写字数配置的书按官方建议 1,500–2,000 词写；删掉一个失效链接 |
 | **v4.0** <sub>2026-12</sub> | **全自动写审改，写完直接打投稿包**：新增 `auto`（定爽点 → 写 → 四个智能体同时盲审 → 改 → 逐处盲比、没变好退回 → 零参考新读者试读 → 交稿页，可连写、可断点续跑、可回“改 1、3”）、`thrills`（爽点台账）、`submit`（投稿包）；新增官方规则、爽点引擎、对话专项、自动写作四份指南；**更正**：Webnovel 有公开的 AI 规定（旧版写“没查到”）；去掉 100 分评估表和模拟录用决定书，改成对照官方拒签原因的风险清单；情绪规则重写（可以直说，少写身体反应和气味）；新增剧情层检查；新书默认每章 1,500–2,000 词；`SKILL.md` 精简；修正导出纯文本时分场符 `***` 和章内小标题丢失、按卷命名的文件（`vol1_ch12`）认错章号 |
 | **v3.7** <sub>2026-12</sub> | **数据分析**：新增 `data`，读后台数据，用大白话说出读者在哪一章走掉（并引出那章结尾）、周对周涨跌、改动前后变化；人太少、章节太新、付费墙都不会误判成写得差 |
 | **v3.6** <sub>2026-12</sub> | **改稿不留尾巴，系统的钱自动记**：新增 `impact`（改完旧章，找出手记、细纲、其他章节里还在用的旧金额、时间、人名和台词）和 `payouts`（从弹窗核对花销 × 倍率 = 到账）；`check` 会报倍率算错，下一章任务书自带系统到账情况 |
@@ -784,7 +813,6 @@ webnovel-en-translate/
 
 - Novelinery、ZenStory、ReadNovaX、MaLiangWriter、PlotWrite
 - [The Write Practice：钩子是两半](https://thewritepractice.com/cliffhanger-meaning/)
-- [Wattpad Creators：冲突与钩子强度](https://creators.wattpad.com/writing-resources/conflict-storycoaster-and-cliffhangers)
 - [MasterClass：Dan Brown / R.L. Stine 的钩子技巧](https://masterclass.com/articles/tips-for-writing-enthralling-cliffhangers)
 - [Indie Author Magazine：连载小说的节奏](https://indieauthormagazine.com/the-intentional-craft-of-successful-serialized-fiction)
 - [World Anvil：如何写连载小说](https://academy.worldanvil.com/blog/how-to-write-serial-fiction)

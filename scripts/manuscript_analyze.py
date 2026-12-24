@@ -125,7 +125,7 @@ def audit_golden_three(ch_triples, channel="ML"):
     h_score = 0
     unread = [f for f, q in ((f1, q1), (f2, q2), (f3, q3)) if q["hook_type"] == "unclear"]
     if unread:
-        notes.append(f"Read these endings yourself, a script cannot tell if they hook: {', '.join(unread)}")
+        notes.append(f"Read these endings yourself (no hook word, common on the charts too): {', '.join(unread)}")
     if q1["hook_type"] != "none":
         h_score += 5
     else:
@@ -156,18 +156,19 @@ def audit_golden_three(ch_triples, channel="ML"):
     avg_dlg = (q1["dialogue_ratio"] + q2["dialogue_ratio"] + q3["dialogue_ratio"]) / 3
     max_payoff = max(q1["appeal"]["payoff_per_1k"], q2["appeal"]["payoff_per_1k"], q3["appeal"]["payoff_per_1k"])
     p_score = 0
-    if 3200 <= total_3w <= 6000:
+    if 3200 <= total_3w <= 6200:  # six charting books: 3,286 to 6,167
         p_score += 6
     else:
-        notes.append(f"Ch.1-3 combined length is {total_3w:,}w (sweet spot is 3,600-5,400w for a 15-min mobile binge)")
+        notes.append(f"Ch.1-3 combined length is {total_3w:,}w (six charting books ran 3,300-6,200w)")
     if avg_ai <= 25:
         p_score += 5
     else:
         notes.append(f"Ch.1-3 average AI-tell score is {avg_ai:.0f}/100 (over 25: look at the flagged lines)")
-    if avg_dlg >= 0.18:
+    dlg_goal = 0.18 if channel == "FL" else 0.10
+    if avg_dlg >= dlg_goal:
         p_score += 4
     else:
-        notes.append(f"Ch.1-3 dialogue ratio averages {avg_dlg:.0%} (aim for 25-55% so mobile pages breathe)")
+        notes.append(f"Ch.1-3 dialogue ratio averages {avg_dlg:.0%} (aim for {dlg_goal:.0%} or more so mobile pages breathe)")
     if max_payoff >= 2.5:
         p_score += 5
     else:

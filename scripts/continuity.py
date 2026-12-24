@@ -33,13 +33,13 @@ TEMPLATE = """## Money Ledger / 账本
 | Chapter | Account | Change | Balance | Source |
 | :--- | :--- | ---: | ---: | :--- |
 | Ch.1 | Cash | +12.50 | 12.50 | start |
-| Ch.1 | Cash | -12.50 | 0.00 | tip to Ivy |
+| Ch.1 | Cash | -12.50 | 0.00 | medicine for Tess |
 
 ## Knowledge / 谁知道什么
 Keywords: words that give the secret away when a character says them out loud, separated by commas.
 | Secret | Keywords | Who knows (since) |
 | :--- | :--- | :--- |
-| The system | system, the panel, 10x | Nate (Ch.1), Ivy (Ch.40) |
+| The system | system, the panel, 100x | Owen (Ch.1), Tess (Ch.40) |
 """
 
 
