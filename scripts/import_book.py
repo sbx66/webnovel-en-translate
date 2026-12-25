@@ -73,6 +73,9 @@ HEADING = re.compile(
     r"|(?P<pre>prologue|楔子|序章)(?=\s*$|\s*[:：\-–—])|(?P<post>epilogue|尾声|终章)(?=\s*$|\s*[:：\-–—])).*$", re.I)
 
 
+VOLUME = re.compile(r"^\s*[#*_ ]*(?:(?:volume|vol\.?|book|part|arc)\s+(?:\d+|[IVXLC]+|" + WORDS + r")(?:\s*[:：\-–—].*)?|第\s*[\d零〇一二两三四五六七八九十百]+\s*[卷部](?:[\s:：·].*)?)[*_ ]*$", re.I)
+
+
 def heading_no(m):
     """Number of a heading; 0 for a prologue, None for an epilogue."""
     if m["pre"]:
@@ -108,6 +111,10 @@ def cut(text):
              for (i, n), end in zip(marks, [*(i for i, _ in marks[1:]), len(lines)])]
     later, front, out = [p[0] for p in parts], ["\n".join(lines[:marks[0][0]])], []
     for k, p in enumerate(parts):
+        head, _, tail = p[2].rstrip().rpartition("\n")
+        if k + 1 < len(parts) and len(tail) <= 60 and VOLUME.match(tail):  # the title of the next volume is not the end of this chapter
+            front.append(f"{tail.strip()}（在 {parts[k + 1][1]} 之前）")
+            p = (*p[:2], head.rstrip())
         if size(p[2]) < 20 and p[0] in later[k + 1:]:
             front.append(p[1] + "\n" + p[2])
         else:

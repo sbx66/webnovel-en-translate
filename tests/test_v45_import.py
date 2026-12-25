@@ -88,6 +88,13 @@ class Cutting(unittest.TestCase):
         self.assertIn("A blurb", front)
         self.assertEqual(sorted((front + " " + " ".join(h + " " + b for _, h, b in parts)).split()), sorted(text.split()))
 
+    def test_a_volume_title_is_not_the_end_of_a_chapter(self):
+        for title in ("第二卷 潮落", "Volume 2: Ebb", "**Part Two**"):
+            front, parts = ib.cut(book_text(2).replace("Chapter 2", title + "\n\nChapter 2"))
+            self.assertTrue(parts[0][2].endswith("waited."), title)
+            self.assertIn(title, front)
+        self.assertTrue(ib.cut(book_text(2).replace("Chapter 2", "Part of her wanted it.\n\nChapter 2"))[1][0][2].endswith("wanted it."))
+
     def test_volumes_that_count_anew(self):
         parts, notes = ib.renumber(ib.cut(book_text(2) + "\n\n" + book_text(2))[1])
         self.assertEqual([n for n, _, _ in parts], [1, 2, 3, 4])
