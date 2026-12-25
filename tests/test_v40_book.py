@@ -17,7 +17,9 @@ class ManyChapters(Book):
         steps, text = run(self.book, Agents(), "--chapters", "2")
         self.assertEqual(steps.count("plan"), 2)
         self.assertIn("第 1、2 章", text)
-        self.assertNotIn("STATE", call(self.book)[0], "running it once more must not start another chapter")
+        again = call(self.book)[0]
+        self.assertIn("STATE: DONE", again)
+        self.assertNotIn("step 1/7", again, "running it once more must not start another chapter")
         self.assertFalse((self.book / "_auto/ch003").exists())
         steps, _ = run(self.book, Agents(clean=True), "--until-words", "3500")
         self.assertEqual(steps.count("plan"), 1)

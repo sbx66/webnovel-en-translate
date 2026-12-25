@@ -330,7 +330,8 @@ def main():
     mode_str = "WROTE" if a.write else "PREVIEW (pass --write to create files)"
     print(f"=== Character Cards [{mode_str}] -> {r['cards_dir']} ===")
     if not r["characters"]:
-        print("All qualifying characters already have cards.")
+        have = [f for f in Path(r["cards_dir"]).glob("*.md") if not f.name.startswith("_")] if Path(r["cards_dir"]).is_dir() else []
+        print(f"Nothing to add: everyone with {a.min_mentions}+ mentions is in the Story Bible or has a card ({len(have)} card file(s)).")
         return 0
     for c in r["characters"]:
         p = "she/her" if c["gender"] == "she" else ("he/him" if c["gender"] == "he" else "TBD")

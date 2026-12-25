@@ -32,7 +32,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-VERSION = "4.3"
+VERSION = "4.4"
 # MGS (minimum guarantee) counts words per DAY; words_per_chapter is the per-chapter quality range
 MGS_DAILY_WORDS = 1500
 SCRIPT_DIR = Path(__file__).resolve().parent
@@ -406,6 +406,14 @@ OPENING_TARGETS = {
 }
 
 
+def opening_targets(n, text):
+    """The targets of an early chapter; advice about a system only when the settings or the outline have one."""
+    filled = "\n".join(ln for ln in text.splitlines() if not re.match(r"\s*#|\s*[-*]?\s*System panel format:", ln))
+    filled = re.sub(r"\b(?:no|not a|without(?: a| any)?)\s+(?:\w+\s+)?(?:system|cheat|panel)s?\b|(?:没有?|无|不用|不是)(?:任何)?(?:系统|面板|金手指)", "", filled, flags=re.I)
+    has_system = re.search(r"\b(?:system|cheats?|rebates?|cashback|panels?)\b|系统|面板|金手指|返现", filled, re.I)
+    return [x for x in OPENING_TARGETS.get(n, []) if has_system or not filled.strip() or not re.search(r"\bcheat\b", x, re.I)]
+
+
 def build_context_pack(proj, chapter_no: int) -> str:
     """Compile a token-budgeted Context Task-Book for writing or translating Chapter N."""
     ch_files = bible_check.chapter_files(proj["chapters"]) if (proj["chapters"] and proj["chapters"].exists()) else []
@@ -432,7 +440,7 @@ def build_context_pack(proj, chapter_no: int) -> str:
             parts.append("Locked terms: " + ", ".join(exact[:30]))
         if banned:
             parts.append("Banned terms (DO NOT USE): " + ", ".join(banned[:30]))
-        gl_summary = "\n".join(parts) or proj["glossary"].name
+        gl_summary = "\n".join(parts) or "No locked or banned terms yet."
 
     # Translate mode: this chapter's Chinese source plus the locked zh -> en terms it uses
     src_file = find_source_chapter(proj["source_zh"], chapter_no)
@@ -468,7 +476,7 @@ def build_context_pack(proj, chapter_no: int) -> str:
         "- Ending Rule: stop on one of seven: next step (a concrete decision or bet), payoff (a reward or rule just revealed), aftertaste (one line that shifts a relationship), threat, question, reveal, twist. Not the previous chapter's type, and not danger every time.",
         "- Comment Lines: plant 2-3 lines readers will want to comment on (an exact reward or price, a reversal, a loophole closed, an unexpected kindness or comeback), one of them in the last 10%.",
         "- Objection: name the obvious 'why don't they just...' and close it in two or three sentences.",
-        *(OPENING_TARGETS[chapter_no] if chapter_no in OPENING_TARGETS and proj["mode"] != "translate" else []),
+        *(opening_targets(chapter_no, "\n".join([btxt, *otxts])) if proj["mode"] != "translate" else []),
         "",
         "## 2. Style & Glossary Lock",
         style_block,
@@ -491,11 +499,13 @@ def build_context_pack(proj, chapter_no: int) -> str:
         "## 5. Foreshadowing & Open Loops",
     ]
     if due:
-        lines.append("**Urgent / Due Now or Overdue:**")
+        lines.append(f"**Overdue, or due by Ch.{chapter_no + 2}:**")
         for t in due:
             lines.append(f"- `{t['id']}` ({t['priority']}, target {t['target_raw']}): {t['setup']}")
-    for t in open_threads[:12]:
-        if t not in due:
+    later = [t for t in open_threads if t not in due][:12]
+    if later:
+        lines += ["", "**Open, not due yet (keep alive, do not settle):**"]
+        for t in later:
             lines.append(f"- `{t['id']}` ({t['priority']}, target {t['target_raw']}): {t['setup']}")
     if not open_threads:
         lines.append("- No open foreshadowing threads recorded yet.")
@@ -702,15 +712,17 @@ def build_contract_audit(report) -> str:
 
 
 MENU_ITEMS = [
-    ("1", "New / Bind Book Project", "Create a new Webnovel scaffold or bind an existing folder"),
-    ("2", "Auto-Write the Next Chapter", "Plan, draft, four reviewers, revise, a new reader, report (resumes where it stopped)"),
-    ("3", "Golden Three Funnel Audit (Ch.1-3)", "Opening-structure checklist for Ch.1-3"),
-    ("4", "1..N Binge-Read & Subagent Analyzer", "Retention heartbeat, drop-off radar & Map-Reduce window plan"),
-    ("5", "Full Quality & De-AI Gate", "Run QA + Story Bible + Foreshadowing + Voice + Buffer check"),
-    ("6", "Book & Chapter Title Audit", "42-char mobile preview, anti-spoiler/AI cliché checks, score as a hint"),
-    ("7", "Auto Character Cards Discovery", "Preview/create missing living character cards with quotes"),
-    ("8", "Contract Risks & Submission Pack", "Checks against the published rejection reasons; `submit` builds the paste-ready pack"),
-    ("9", "Visual HTML Dashboard", "Generate standalone SVG quality & continuity dashboard.html"),
+    # the same numbers as the menu in SKILL.md, section 一
+    ("1", "开新书 New book", "建好书的文件夹"),
+    ("2", "自动写下一章 Write the next chapter", "定爽点、写、四人审、改、新读者试读；上次没做完就接着做"),
+    ("3", "黄金三章检查 First three chapters", "对照开篇清单看第 1-3 章"),
+    ("4", "整本连读 Read the whole book", "逐章曲线、可能掉读者的地方、接下来怎么写"),
+    ("5", "去 AI 味 + 全面检查 De-AI and full check", "AI 味、设定、伏笔、声线、存稿一次查完"),
+    ("6", "书名和章节标题 Titles", "手机上显示多少字、剧透、套话"),
+    ("7", "角色卡 Character cards", "找出还没记下来的角色"),
+    ("8", "投稿 Contract risks", "对照官方拒签原因；打投稿包用 submit"),
+    ("9", "数据和看板 Dashboard", "生成 dashboard.html；后台数据用 data，存稿用 schedule.py，排版用 format_inkstone.py"),
+    ("s", "特殊季节模式 Holiday chapter", "列出节日，让下一章围绕它写"),
 ]
 
 
@@ -743,7 +755,7 @@ def run_menu(book_dir: Path, choice: str = None, list_only: bool = False) -> int
         print(f"  Directory:      {book_dir} (no book detected yet — pick [1] to create/bind)")
     print("------------------------------------------------------------")
     for key, label, desc in MENU_ITEMS:
-        print(f"  [{key}] {label:<36} - {desc}")
+        print(f"  [{key}] {label} - {desc}")
     print("============================================================")
 
     if list_only or (choice is None and not sys.stdin.isatty()):
@@ -752,7 +764,7 @@ def run_menu(book_dir: Path, choice: str = None, list_only: bool = False) -> int
     sel = choice
     if sel is None:
         try:
-            sel = input("Select a feature [1-9, or q to quit]: ").strip()
+            sel = input("输入编号 [1-9 或 s，q 退出]: ").strip()
         except EOFError:
             return 0
     if not sel or sel.lower() in ("q", "quit", "exit"):
@@ -777,9 +789,11 @@ def run_menu(book_dir: Path, choice: str = None, list_only: bool = False) -> int
         "7": ["cards", str(book_dir)],
         "8": ["contract", str(book_dir)],
         "9": ["dashboard", str(book_dir)],
+        "s": ["season", str(book_dir)],
     }
+    sel = sel.lower()
     if sel not in dispatch:
-        print(f"Unknown selection: {sel} (choose 1-9)", file=sys.stderr)
+        print(f"没有这个选项：{sel}（可以选 1-9 或 s）", file=sys.stderr)
         return 2
     return subprocess.call([*self_cmd, *dispatch[sel]])
 

@@ -323,7 +323,8 @@ def schedule(data, next_ch, count=5):
     paid_last = bool(rows) and rows[-1]["size"] != "none"
     out = []
     for ch in range(next_ch, next_ch + count):
-        due = next((e for e in waiting if deadline(e) <= ch), None)
+        # sorted by deadline: the first k + 1 items need k + 1 chapters, so start early enough for all of them
+        due = waiting[0] if any(deadline(e) <= ch + k for k, e in enumerate(waiting)) else None
         if not due and waiting and not paid_last:
             due = waiting[0]
         if due:

@@ -71,6 +71,33 @@ def header_map(cells):
     return cols if "setup" in cols else None
 
 
+def settle_rows(text, n, settled, zh=False):
+    """Write "Resolved (Ch.n)" into the status cell of the settled IDs. A row that Chapter n settled before and
+    no longer does (the chapter was written again) is open again. Returns (new text, IDs whose row changed)."""
+    done, still = (f"已回收（第{n}章）", "未回收") if zh else (f"Resolved (Ch.{n})", "Planned")
+    out, changed, section, cols = [], [], "", None
+    for line in text.splitlines(keepends=True):
+        s = line.strip()
+        if s.startswith("#"):
+            section, cols = s.lower(), None
+        elif s.startswith("|") and not set(s) <= set("|:- ") and (not section or any(k in section for k in ("foreshadow", "open loop", "伏笔", "悬念"))):
+            cells = [c.strip() for c in s.strip("|").split("|")]
+            if cells[0].lower() in ("id", "编号", "#"):
+                cols = header_map(cells)
+            else:
+                fid, at = re.sub(r"[`*]", "", cells[0]).strip(), (cols or {}).get("status", 5 if not cols and len(cells) >= 6 else None)
+                if fid and at is not None and at < len(cells) and "\\|" not in line:
+                    new = done if fid in settled and not is_resolved(cells[at]) else still if fid not in settled and cells[at] == done else None
+                    if new:
+                        changed.append(fid)
+                        raw = line.split("|")  # everything else in the row stays as the author typed it
+                        k = at + 1
+                        raw[k] = f" {new} "
+                        line = "|".join(raw)
+        out.append(line)
+    return "".join(out), changed
+
+
 def parse_foreshadowing(texts):
     """Parse foreshadowing tables from Story Bibles, volume outlines and tracking files.
 

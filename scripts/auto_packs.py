@@ -442,6 +442,7 @@ Then run the same command again.
   "money": ["谁花了或收了多少，现在剩多少"],
   "knows": ["谁在这一章知道了什么"],
   "planted": ["埋下的伏笔"],
+  "settled": [],
   "new_names": ["Name: 中文身份, he 或 she"]
 }
 
@@ -450,6 +451,8 @@ Then run the same command again.
 <<waiting>>
 - `paid` = this chapter delivered it. `pressed` = it moved or got worse, but is not settled. `opened` = a new thing to
   wait for; `by` = the latest chapter it should arrive in. Leave a list empty when nothing fits.
+- `settled`: IDs from the author's foreshadowing table that this chapter answered for the reader. A hint is not an answer.
+<<threads>>
 - Lists you do not need stay empty. Quotes are copied exactly. Inside the JSON write ' instead of ".
 """
 

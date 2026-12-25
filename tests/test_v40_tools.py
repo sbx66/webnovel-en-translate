@@ -233,7 +233,7 @@ class Menu(Book):
         out = cli("--help").stdout
         for c in webnovel.OWN_SCRIPT:
             self.assertRegex(out, rf"(?m)^\s+{c}\s")
-        self.assertIn("[2] Auto-Write the Next Chapter", cli("menu", self.book, "--list").stdout)
+        self.assertIn("[2] 自动写下一章", cli("menu", self.book, "--list").stdout)
 
     def test_contract_lists_reasons_and_gives_no_verdict(self):
         for n in (1, 2, 3):

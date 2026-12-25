@@ -221,7 +221,7 @@ class UnifiedCliTests(unittest.TestCase):
             menu_list = run_cli(book, "--list")
             self.assertEqual(menu_list.returncode, 0, menu_list.stderr)
             self.assertIn("Interactive Feature Menu", menu_list.stdout)
-            self.assertIn("[3] Golden Three Funnel Audit", menu_list.stdout)
+            self.assertIn("[3] 黄金三章检查", menu_list.stdout)
 
             menu_pick = run_cli(book, "--choice", "6")
             self.assertEqual(menu_pick.returncode, 0, menu_pick.stderr)

@@ -10,7 +10,7 @@
 
 <br>
 
-![version](https://img.shields.io/badge/version-4.3-4F46E5?style=for-the-badge)
+![version](https://img.shields.io/badge/version-4.4-4F46E5?style=for-the-badge)
 ![python](https://img.shields.io/badge/python-3.9+-3776AB?style=for-the-badge&logo=python&logoColor=white)
 ![deps](https://img.shields.io/badge/依赖-零-22C55E?style=for-the-badge)
 [![Tests](https://img.shields.io/github/actions/workflow/status/sbx66/webnovel-en-translate/test.yml?branch=main&style=for-the-badge&label=tests)](https://github.com/sbx66/webnovel-en-translate/actions/workflows/test.yml)
@@ -67,10 +67,15 @@ git clone https://github.com/sbx66/webnovel-en-translate.git ~/.gemini/config/sk
 git clone https://github.com/sbx66/webnovel-en-translate.git ~/.claude/skills/webnovel-en-translate
 ```
 
+以后想更新到最新版：进到这个文件夹，运行 `git pull`。你写的书不在里面，不受影响。
+
 **② 开一本书**
 
 ```bash
-cd ~/.gemini/config/skills/webnovel-en-translate
+# 先进到刚才安装的文件夹：用 Claude Code 的是这个
+cd ~/.claude/skills/webnovel-en-translate
+# 用 Gemini CLI 的改成：cd ~/.gemini/config/skills/webnovel-en-translate
+
 python3 scripts/init_book.py "My System Novel" --mode original --channel ml --dir ~/Desktop
 ```
 
@@ -88,8 +93,8 @@ python3 scripts/init_book.py "My System Novel" --mode original --channel ml --di
 # 不带子命令直接运行，打开 1-9 号终端交互式功能菜单
 python3 scripts/webnovel.py ~/Desktop/my-system-novel
 
-# 自动写下一章（它说一步，智能体做一步，再跑同一条命令，直到 STATE: DONE）
-python3 scripts/webnovel.py auto ~/Desktop/my-system-novel
+# 自动写下一章（它说一步，智能体做一步，再跑它给出的命令，直到 STATE: DONE）
+python3 scripts/webnovel.py auto ~/Desktop/my-system-novel --chapters 1
 
 # 自己写：先打包上下文任务书（大纲 + 术语 + 出场角色卡 + 伏笔 + 邻章衔接）
 python3 scripts/webnovel.py context ~/Desktop/my-system-novel --chapter 1
@@ -253,7 +258,7 @@ flowchart LR
 <summary><b>🤖 webnovel.py auto</b>：全自动写、审、改、试读</summary>
 
 ```bash
-python3 scripts/webnovel.py auto 书的文件夹                               # 写下一章
+python3 scripts/webnovel.py auto 书的文件夹 --chapters 1                  # 写下一章
 python3 scripts/webnovel.py auto 书的文件夹 --chapters 3                  # 连写三章
 python3 scripts/webnovel.py auto 书的文件夹 --until-words 12000 --submit  # 写到够申请签约，再打投稿包
 python3 scripts/webnovel.py auto 书的文件夹 --chapter 5                   # 已有的章，审完直接改
@@ -677,6 +682,7 @@ webnovel-en-translate/
 │   ├── test_v41.py             # v4.1 答非所问、停下再接、不重号、不覆盖
 │   ├── test_v42.py             # v4.2 弯引号、误判、重音字母、女频
 │   ├── test_v43_season.py      # v4.3 特殊季节模式
+│   ├── test_v44.py             # v4.4 新用户试用发现的问题
 │   └── auto_agents.py          # 测试用的假智能体
 └── references/                 # AI 按需读取，不会一次全读
     ├── official-rules.md       # 官方规则一页：门槛、AI、前三章、简介、拒签原因（带链接和日期）
@@ -769,6 +775,7 @@ webnovel-en-translate/
 
 | 版本 | 内容 |
 | :--- | :--- |
+| **v4.4** <sub>2026-12</sub> | **从零试用一遍后修的问题**：写完的章会把设定集里揭开的伏笔标成已回收；中文书名各有各的文件夹；`analyze` 写错范围不再报一堆代码，爽点、对白标准和质检一致，结尾用同一套七种名字；两个菜单编号对上，终端菜单改成中文并加上季节模式；节日认得“xmas”“过年”等叫法，打错会提示；爽点排期不再超过期限；改稿时新加的场景会再核对一次；段落太长会说是哪一段；船名、公司名不再当成漏记的人；已经改掉的句子不再问你 |
 | **v4.3** <sub>2026-12</sub> | **特殊季节模式**：新增 `season`，约 40 个节日按日期列表，选一个，下一章就围绕它写（点缀 / 融入主线 / 番外）；方案必须写清故事里是几号、去掉节日会少什么；算出赶不赶得上节日当天发；大节前 14 天提醒一次；写完自动关闭。同时修复：节日名被当成人名、书名里的 Don't 被当成黑帮题材词 |
 | **v4.2** <sub>2026-12</sub> | **修漏报和误判，女频加强**：弯引号（’）的稿子不再漏掉大半 AI 句式；`cleared the copy`、`golden finger`、`return cash`、`workdesk` 这类有歧义的词改为提醒，不再判不合格；章末“危险”不再只看一个词；`José` 这类带重音的名字能认了。女频：爽点不再把 Alpha、Luna、mate、contract 当爽点；新增 [female-lead.md](references/female-lead.md)、两种爽点（挽回代价、立规矩）、感情线停滞和原谅太快的提醒、男主套话检查、大纲里的感情线表；`auto` 的写手和审稿人按女频规则写和审；`peers` 不再拿男频样本评女频书 |
 | **v4.1** <sub>2026-12</sub> | **把上榜书的写法并进自动写作，修掉五处卡死**：新增 `peers`（和 60 本男频上榜书比开头、节奏、收费章、书名）和 `chart-craft.md`（24 章实读笔记，只有数字和方法，不含正文）；结尾细分成七种，不再逼着章章有危险；`auto` 遇到格式不对的回答会重试而不是崩溃，审完最后一章能接着写，`--stop` 后不带参数就接着写，不覆盖已有的章；爽点台账不再重号；没写字数配置的书按官方建议 1,500–2,000 词写；删掉一个失效链接 |

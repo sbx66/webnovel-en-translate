@@ -1,7 +1,7 @@
 ---
 name: webnovel-en-translate
 description: >-
-  Webnovel 英文网文出海与原创全流程技能 v4.3（仅限英文/出海网文，不用于纯中文去AI味）：
+  Webnovel 英文网文出海与原创全流程技能 v4.4（仅限英文/出海网文，不用于纯中文去AI味）：
   全自动写一章或一路写到投稿（定爽点 → 写 → 四个智能体同时审 → 改 → 盲比 → 零参考新读者试读 → 交稿），
   中文网文英译（Translate）与英文原创（Original）、男频 ML / 女频 FL、爽点台账、黄金三章检查、
   1~N 章连读诊断与后续剧情推演、英文去 AI 味、书名与章节标题、角色卡、Story Bible 防吃书、
@@ -11,7 +11,7 @@ description: >-
   "启用特殊季节模式""写一章圣诞节""节日章""能不能签约""做投稿包""起英文书名""数据分析/哪一章掉读者"时使用。
 ---
 
-# Webnovel EN v4.3：自动写审改 × 译写双模式 × 男女双频道
+# Webnovel EN v4.4：自动写审改 × 译写双模式 × 男女双频道
 
 ## 一、入口：直接做，还是给菜单
 
@@ -19,19 +19,18 @@ description: >-
 - 用户只是打开了本 Skill，或者意思不明 → 先看当前目录有没有小说项目（`chapters/`、`正文/`、`book_config.json`），有就附一行状态（书名、章数、总词数），再给菜单，让他回数字或大白话：
 
 ```text
-📖 Webnovel 英文网文工作台 v4.3 —— 回复数字 [1-9]：
+📖 Webnovel 英文网文工作台 v4.4 —— 回复数字 [1-9]：
 
   [1] 🆕 开新书            定男频/女频 → 拆同类热门书 → 书名、简介、大纲 → 建目录
   [2] ✍️ 自动写下一章       写 → 四个智能体同时审 → 改 → 新读者试读 → 给你看（想一步步来、翻译中文稿也选这个）
   [3] ⭐ 黄金三章检查       对照官方要求和开篇清单
   [4] 📚 整本连读 + 接下来怎么写
-  [5] 🧹 英文去 AI 味
+  [5] 🧹 去 AI 味 + 全面检查
   [6] 🏷️ 书名和章节标题
   [7] 🗂️ 角色卡、伏笔、防吃书
   [8] 📝 投稿              签约风险清单 → 简介、申请表、封面提示词 → 投稿包
   [9] 📊 数据分析 / 看板 / 排版 / 存稿
-
-  🎄 说“启用特殊季节模式”：挑一个节日，让下一章围绕它写
+  [s] 🎄 特殊季节模式         挑一个节日，让下一章围绕它写
 ```
 
 给菜单时如果有小说项目，顺手跑一次 `webnovel.py season <书> --remind`，有输出就转述一句（每个大节只提醒一次）。
@@ -52,14 +51,14 @@ description: >-
 完整说明在 [auto-write.md](./references/auto-write.md)，第一次用先读。核心只有一个循环：
 
 ```bash
-python3 scripts/webnovel.py auto <书>                              # 写下一章
+python3 scripts/webnovel.py auto <书> --chapters 1                 # 写下一章
 python3 scripts/webnovel.py auto <书> --chapters 3                 # 连写三章（只说“连写”时最多三章）
 python3 scripts/webnovel.py auto <书> --until-words 12000 --submit # 一路写到 12,000 词，做好投稿包
 python3 scripts/webnovel.py auto <书> --chapter 5                  # 已有的章：审完直接改
 python3 scripts/webnovel.py auto <书> --chapter 5 --fix 1,3        # 用户回“改 1、3”；自由要求用 --ask "……"
 ```
 
-1. 跑命令 → 把“告诉用户”那句转述 → 照 `DO NOW` 做 → 再跑同一条命令，直到 `STATE: DONE`。`BLOCKED` 就把原因告诉用户。`--stop` 停下后，不带参数再跑就接着写；想从头写这一章加 `--rewrite`。
+1. 跑命令 → 把“告诉用户”那句转述 → 照 `DO NOW` 做 → 再跑同一条命令，直到 `STATE: DONE`（中途再跑时照它给的命令，不带参数）。`BLOCKED` 就把原因告诉用户。`--stop` 停下后，不带参数再跑就接着写；想从头写这一章加 `--rewrite`。
 2. 审稿、盲比、新读者**必须是新开的智能体，同一批同时开**，只给它命令里那一行，不加提示、不透露计划。绝不自己代填答案。宿主没有子智能体才加 `--solo`。
 3. 写正文和改稿用最强的模型；审稿人用标出的轻量或中档模型。
 4. 做完读 `_auto/chNNN/report.md`，用大白话说：新读者会不会点下一章、他的要求、改了哪几处、要用户决定什么，再把正文给他看。
@@ -93,7 +92,7 @@ python3 scripts/webnovel.py auto <书> --chapter 5 --fix 1,3        # 用户回�
 
 - **`[3]` 黄金三章**：先对 [golden-three-benchmarks.md](./references/golden-three-benchmarks.md) 开头的官方要求，再跑 `golden3`；自己读完三章再下判断，清单满分不等于好看。想知道陌生读者怎么看，跑 `auto <书> --chapter 1 --chapters 3`。
 - **`[4]` 整本连读**：读 [manuscript-analysis.md](./references/manuscript-analysis.md) → `analyze` 拿曲线和分窗 → 按窗口并行开**只读**子智能体（默认轻量模型）精读原文 → 主智能体汇总：最该改的 3 处、读者正等着什么（对照 `thrills`）、接下来 3–5 章的 2–3 条路线。
-- **`[5]` 去 AI 味**：按 [de-ai-rules.md](./references/de-ai-rules.md)。先查剧情层（讲道理、太顺、没支线、结尾太圆满），再删总结句、解释句，再拆句式，最后换词。档位：`detect` 只标出来 / `edit` 局部改（默认）/ `rewrite` 整章重写但事实不变。
+- **`[5]` 去 AI 味 + 全面检查**：先跑 `check <书>` 看全局，再按 [de-ai-rules.md](./references/de-ai-rules.md)。先查剧情层（讲道理、太顺、没支线、结尾太圆满），再删总结句、解释句，再拆句式，最后换词。档位：`detect` 只标出来 / `edit` 局部改（默认）/ `rewrite` 整章重写但事实不变。
 - **`[6]` 标题**：[title-naming-guide.md](./references/title-naming-guide.md) + `title_check.py`，给 3–5 个备选。
 - **`[7]` 防吃书**：`cards`、`bible_check.py`、`story_graph.py`；发现常驻新角色，问过用户再 `--write`。
 - **`[8]` 投稿**：`contract` 出风险清单（对照官方拒签原因，**不打总分、不模拟录用决定**）→ `submit` 补齐并打包 → 用户自己读改一遍 → 上网页填表的规矩见 [auto-write.md](./references/auto-write.md) 第七节。封面看 [cover-guide.md](./references/cover-guide.md)。
@@ -119,7 +118,7 @@ python3 scripts/webnovel.py auto <书> --chapter 5 --fix 1,3        # 用户回�
 | `cards <书> [--write]` / `titles <书>` | 角色草稿卡 / 书名和章节标题 |
 | `contract <书>` / `data <书>` | 签约风险清单 / 后台数据 |
 | `peers <书> [--per-day N] [--paywall N]` | 和男频上榜书比开头、节奏、收费章、书名 |
-| `dashboard <书>` / `doctor <书>` / `menu` | 可视化看板 / 目录体检 / 终端菜单 |
+| `dashboard <书>` / `doctor <书>` / `menu` | 可视化看板 / 目录体检 / 终端菜单（编号和上面的菜单一样） |
 
 单独的脚本：`qa_check.py`、`align_check.py`、`bible_check.py`、`story_graph.py`、`voice_check.py`、`title_check.py`、`peers.py`、`character_cards.py`、`manuscript_analyze.py`、`reader_data.py`、`format_inkstone.py`（转纯文本）、`schedule.py`（存稿天数）、`build_exports.py`（给网页版 AI 用的打包）。
 

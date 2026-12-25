@@ -29,6 +29,7 @@ sys.path.insert(0, str(SCRIPT_DIR))
 import bible_check  # noqa: E402
 import qa_check  # noqa: E402
 import story_graph  # noqa: E402
+import thrills  # noqa: E402
 
 PREMISE_ML = re.compile(
     r"\[[^\]]{3,}\]|\b(?:system|rebate|multiplier|10,?000x|1,?000x|quest|level(?:ed)? up|"
@@ -45,17 +46,19 @@ CONSTRAINT_RE = re.compile(
     r"cost|price|rule|cannot|can['’]t|must|deadline|hours left|blood|curse\w*|flaw|tax\w*)\b",
     re.I,
 )
-HOOK_ROTATION_POOL = ["danger", "reveal", "question", "arrival", "system", "emotion"]
+# What qa_check guesses from the last words, in the names of the seven endings used everywhere else
+SEVEN = {"danger": "threat", "reveal": "reveal", "question": "question", "arrival": "reveal", "system": "payoff", "emotion": "aftertaste"}
+OPEN_END = 10 ** 6
 
 
 def parse_range(spec: str):
     if not spec:
         return None
-    m = re.match(r"^\s*(\d+)\s*(?:[-:..]+\s*(\d+))?\s*$", spec)
+    m = re.match(r"^\s*(\d+)\s*(?:([-:.~–—－～到至]+)\s*(\d+)?)?\s*$", spec)
     if not m:
-        raise ValueError(f"Invalid --range '{spec}' (expected e.g. '1-14' or '1-3')")
+        raise ValueError(f"看不懂章节范围 --range {spec}。写成 1-14（第 1 到 14 章）、5（只看第 5 章）或 5-（第 5 章到最后）")
     lo = int(m.group(1))
-    hi = int(m.group(2)) if m.group(2) else lo
+    hi = int(m.group(3)) if m.group(3) else OPEN_END if m.group(2) else lo
     return (min(lo, hi), max(lo, hi))
 
 
@@ -147,14 +150,13 @@ def audit_golden_three(ch_triples, channel="ML"):
     if len(set(h for h in hooks if h not in ("none", "unclear"))) >= 2:
         h_score += 4
     elif hooks[0] == hooks[1] == hooks[2] and hooks[0] not in ("none", "unclear"):
-        notes.append(f"All 3 opening chapters end on the same hook type ('{hooks[0]}'); vary cliffhanger types")
+        notes.append(f"All 3 opening chapters end on the same hook type ('{SEVEN.get(hooks[0], hooks[0])}'); vary cliffhanger types")
     pts["handoff_continuity"] = min(20, h_score)
 
     # 4. First Dopamine Delivery & Mobile Pacing across Ch.1-3 (20 pts)
     total_3w = q1["word_count"] + q2["word_count"] + q3["word_count"]
     avg_ai = (q1["ai_score"] + q2["ai_score"] + q3["ai_score"]) / 3
     avg_dlg = (q1["dialogue_ratio"] + q2["dialogue_ratio"] + q3["dialogue_ratio"]) / 3
-    max_payoff = max(q1["appeal"]["payoff_per_1k"], q2["appeal"]["payoff_per_1k"], q3["appeal"]["payoff_per_1k"])
     p_score = 0
     if 3200 <= total_3w <= 6200:  # six charting books: 3,286 to 6,167
         p_score += 6
@@ -169,7 +171,7 @@ def audit_golden_three(ch_triples, channel="ML"):
         p_score += 4
     else:
         notes.append(f"Ch.1-3 dialogue ratio averages {avg_dlg:.0%} (aim for {dlg_goal:.0%} or more so mobile pages breathe)")
-    if max_payoff >= 2.5:
+    if any(q["appeal"]["parts"]["payoff"] == 20 for q in (q1, q2, q3)):
         p_score += 5
     else:
         notes.append("Ch.1-3 payoff density is light; deliver at least one unmistakable reward/catharsis beat before Ch.3 ends")
@@ -203,7 +205,7 @@ def audit_golden_three(ch_triples, channel="ML"):
         "available": True,
         "channel": channel,
         "chapters": [f1, f2, f3],
-        "hooks": hooks,
+        "hooks": [SEVEN.get(h, h) for h in hooks],
         "total_words_ch1_3": total_3w,
         "score": total,
         "verdict": verdict,
@@ -281,6 +283,8 @@ def analyze_project(proj, range_spec=None, window_size=4):
     g3 = audit_golden_three([(n, f.name, t, q) for n, f, t, q in g3_candidates], proj["channel"])
 
     dup_of = {d["file"]: d for d in qa_check.duplicate_chapters([(f.name, t) for _, f, t, _ in selected])}
+    ledger = thrills.load(thrills.ledger_path(proj)) if proj["chapters"] and proj["chapters"].exists() else {"chapters": []}
+    noted = {c["n"]: c["form"] for c in ledger["chapters"] if c.get("form")}  # what was read on the page beats a guess by keywords
     ch_records = []
     drop_risks = []
     for cnum, f, txt, qr in selected:
@@ -295,9 +299,9 @@ def analyze_project(proj, range_spec=None, window_size=4):
             risks.append("no_end_hook")
         if qr["issues"]["flat_ending"]:
             risks.append("flat_summary_ending")
-        if qr["appeal"]["payoff_per_1k"] < 1.5:
+        if qr["appeal"]["parts"]["payoff"] < 20:  # the same goal as qa_check: 3 with system panels, 1 without
             risks.append(f"low_payoff({qr['appeal']['payoff_per_1k']}/1k)")
-        if qr["dialogue_ratio"] < 0.18:
+        if qr["dialogue_ratio"] < (0.25 if proj["channel"] == "FL" else 0.10):
             risks.append(f"low_dialogue({qr['dialogue_ratio']:.0%})")
         if qr["word_count"] > max(qr["word_target"][1] * 1.2, 2200):
             risks.append(f"long({qr['word_count']}w)")
@@ -314,7 +318,7 @@ def analyze_project(proj, range_spec=None, window_size=4):
             "grade": qr["appeal"]["grade"],
             "payoff_per_1k": qr["appeal"]["payoff_per_1k"],
             "dialogue_ratio": qr["dialogue_ratio"],
-            "hook_type": qr["hook_type"],
+            "hook_type": noted.get(cnum) or SEVEN.get(qr["hook_type"], qr["hook_type"]),
             "risks": risks,
             "ending": "\n".join(qa_check.split_paragraphs(txt)[-3:])[-500:],
         }
@@ -329,7 +333,7 @@ def analyze_project(proj, range_spec=None, window_size=4):
     # Terminal momentum & Next-Arc guidance (for Ch. N+1 .. N+3)
     last_num = ch_records[-1]["num"] if ch_records else 0
     recent_hooks = [c["hook_type"] for c in ch_records[-3:]]
-    suggested_next_hooks = [h for h in HOOK_ROTATION_POOL if h not in recent_hooks[-2:]][:3]
+    suggested_next_hooks = [h for h in thrills.FORMS if h not in recent_hooks[-2:]][:3]
     recent_appeals = [c["appeal"] for c in ch_records[-3:]]
     early_appeals = [c["appeal"] for c in ch_records[:-3]] or recent_appeals
     momentum_delta = round(statistics.mean(recent_appeals) - statistics.mean(early_appeals), 1) if recent_appeals else 0.0
@@ -468,6 +472,14 @@ def main():
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args()
 
+    if a.window < 1:
+        print("--window 要写 1 以上的数字（每个窗口读几章，默认 4）", file=sys.stderr)
+        return 2
+    try:
+        parse_range(a.ch_range)
+    except ValueError as e:
+        print(e, file=sys.stderr)
+        return 2
     if not a.book_dir.exists():
         print(f"Not found: {a.book_dir}", file=sys.stderr)
         return 2

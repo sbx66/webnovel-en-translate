@@ -15,7 +15,8 @@ from pathlib import Path
 
 
 def slug(s):
-    return re.sub(r"[^A-Za-z0-9]+", "-", s).strip("-").lower() or "new-book"
+    """Folder name. Chinese titles keep their characters; otherwise all of them would share one folder."""
+    return re.sub(r"[\W_]+", "-", s).strip("-").lower() or "new-book"
 
 
 STORY_BIBLE = """# Story Bible: {title}
@@ -184,7 +185,7 @@ def main():
 
     root = (a.dir or Path.cwd()) / slug(a.title)
     if root.exists() and any(root.iterdir()):
-        print(f"Refusing to overwrite non-empty folder: {root}", file=sys.stderr)
+        print(f"Refusing to overwrite non-empty folder: {root}\n这个文件夹里已经有东西了。换个书名，或者用 --dir 换个位置；要接着用里面的书，用 --bind", file=sys.stderr)
         return 1
     (root / "chapters").mkdir(parents=True, exist_ok=True)
     (root / "characters").mkdir(parents=True, exist_ok=True)

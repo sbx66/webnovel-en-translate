@@ -132,6 +132,22 @@ def bible_names(text):
     return names
 
 
+def voices(text):
+    """{name: how they talk} from the character table of the story bible."""
+    out, section, col = {}, "", None
+    for line in text.splitlines():
+        s = line.strip()
+        if s.startswith("#"):
+            section, col = s.lower(), None
+        elif s.startswith("|") and not set(s) <= set("|:- ") and any(k in section for k in ("character", "cast", "角色", "人物")):
+            cells = [c.strip() for c in s.strip("|").split("|")]
+            if cells[0].lower() in ("character", "name", "角色", "姓名", "人物", "角色名（中/英）"):
+                col = next((i for i, c in enumerate(cells) if re.search(r"voice|speech|声线|口吻|语气|说话|口头", c, re.I)), None)
+            elif col and col < len(cells) and cells[col].strip("-— "):
+                out[re.sub(r"[*`]", "", cells[0]).strip()] = cells[col]
+    return out
+
+
 def load_bible_text(path: Path) -> str:
     """Load a single story-bible.md file or character/relationship .md files inside a settings directory."""
     if path.is_file():
@@ -156,6 +172,7 @@ def chapter_files(path):
 def check(bible_text, chapters):
     known, dead_names = bible_names_with_meta(bible_text)
     known_parts = {w for n in known for w in n.split()}
+    listed = set(re.findall(r"\b[A-ZÀ-ÖØ-Þ][a-zß-öø-ÿ]{2,}\b", re.sub(r"^#.*$", "", bible_text, flags=re.M)))  # ships, firms and places too
     counts, first_seen, conflicts, dead_seen, agree = {}, {}, [], [], {}
     seen_known = set()
     for fname, text in chapters:
@@ -167,6 +184,8 @@ def check(bible_text, chapters):
                 continue
             if w in known_parts:
                 seen_known.add(w)
+                continue
+            if w in listed:
                 continue
             counts[w] = counts.get(w, 0) + 1
             first_seen.setdefault(w, fname)

@@ -41,9 +41,11 @@ import payouts  # noqa: E402
 import qa_check  # noqa: E402
 import revision_impact  # noqa: E402
 import season  # noqa: E402
+import story_graph  # noqa: E402
 import thrills  # noqa: E402
 
 MAX_ROUNDS = 2        # reviewers' round, then at most one more after the new reader
+NEW_SCENE = 80        # words that the edits of one round added: from here on it is a new scene, and somebody has to check it
 MAX_TRIES = 3         # failed attempts at the same step before a person has to look
 COLD_WORDS = 30000    # how much a new reader is asked to read
 STEPS = ("plan", "draft", "review", "revise", "compare", "newreader", "close")
@@ -935,7 +937,16 @@ class Chapter:
                 source_zh=" / source" if translate else "", codes=", omission, mistranslation (quote the Chinese in `against`)" if translate else "")
         else:
             cast = self.web.select_active_cards(self.proj["cards"], text, self.proj["narrator"])
-            voices = "\n".join(f"- {c}: {ln.strip(' -*')}" for c, t in cast for ln in t.splitlines() if re.search(r"voice|说话|口头|语气|声线", ln, re.I)) or "- (no voice notes)"
+            said = {}
+            for c, t in cast:
+                for ln in t.splitlines():
+                    if not ln.lstrip().startswith("#") and re.search(r"(?:voice|说话|口头|语气|声线)[^:：]*[:：]\W*\w", ln, re.I):
+                        said.setdefault(c, []).append(ln.strip(" -*"))
+            b = self.proj["bible"]
+            for c, how in (bible_check.voices(bible_check.load_bible_text(b)) if b and b.exists() else {}).items():
+                if c not in said and any(len(w) > 2 and re.search(rf"\b{re.escape(w)}\b", text) for w in c.split()):
+                    said[c] = [how]
+            voices = "\n".join(f"- {c}: {x}" for c, xs in said.items() for x in xs) or "- (no voice notes)"
             gl = self.proj["glossary"]
             terms = ", ".join((qa_check.load_glossary(gl)[0] if gl and gl.exists() else [])[:40]) or "none"
             pov = self.web.point_of_view(self.proj) if self.proj["narrator"] != "Narrator (I)" else "as the opening of the chapter sets it; stepping out of it is an error"
@@ -1044,10 +1055,13 @@ class Chapter:
                 ("fl_stock_lines", "cliche_body", "写男主的套话太多", "换成他独有的一个习惯或一个选择"),
                 ("explains_theme", "over_explained", "旁白在替读者总结意义", "删掉这句"),
                 ("recites_setting", "exposition_dialogue", "人物在念双方都知道的设定", "换成争执或只露一半"),
-                ("names_in_dialogue", "voice_same", "对话里反复叫对方名字", "删掉大部分称呼"),
-                ("text_walls", "slow", "段落太长，手机上是一整屏", "拆开")):
+                ("names_in_dialogue", "voice_same", "对话里反复叫对方名字", "删掉大部分称呼")):
             for _, found in iss[key][:4]:
                 vote(code, where(found), f"{problem}：{found}", fix)
+        if iss["text_walls"]:
+            walls = [(i, len(qa_check.words(p))) for i, p in enumerate(paras, 1) if len(qa_check.words(p)) > 80]
+            for i, n in sorted(walls, key=lambda w: -w[1])[:4]:
+                vote("slow", i, f"段落太长，手机上是一整屏：{n} 词", "拆开")
         return out
 
     # -- 4 revise --
@@ -1101,7 +1115,7 @@ class Chapter:
     # -- 5 compare --
 
     def new_facts(self, old, new):
-        """Amounts, times and names that the edits brought in and nothing before this chapter mentions."""
+        """Amounts, times and names that the edits brought in and nothing before this chapter mentions; or a new scene."""
         known = " ".join(t for label, t in self.sources(old) if label != "this chapter")
         return [text_of(x["new"]) for x in revision_impact.compare(old, new)["added"] if not revision_impact.has(known, x["kind"], x["key"])]
 
@@ -1145,6 +1159,9 @@ class Chapter:
             jobs += [(f"vote_{s}", "light", d / "compare" / f"read_{s}.md", d / f"vote_{s}.json") for s in ("1", "2")]
         if rnd not in self.run.setdefault("facts", {}):
             self.run["facts"][rnd] = self.new_facts(join(head, paras), full)
+            grown = sum(max(0, count_words(e["text"]) - (0 if e["op"] == "AFTER" else count_words(paras[e["from"] - 1:e["to"]]))) for e in edits if e["text"])
+            if grown >= NEW_SCENE:
+                self.run["facts"][rnd].append(f"about {grown} words of new action (do people, objects and places agree with the paragraphs around them?)")
         fresh = self.run["facts"][rnd]
         if fresh:
             task = d / "pack_recheck.md"
@@ -1362,7 +1379,8 @@ class Chapter:
             thrills.forget_chapter(led, self.n)
             wait = "\n".join(f"  - {e['id']}: {e['what']}（第 {e['planted']} 章埋下）" for e in thrills.open_items(led, self.n)) or "  - (nothing yet)"
             types = ", ".join(f"{k}（{v[0]}）" for k, v in thrills.PAYOFFS.items() if self.channel in v[2])
-            write(task, packs.fill(packs.WRAP, n=self.n, text_file=self.dir / "final.md", out=out, type="one of the types below, or empty", types=types, forms=" | ".join(thrills.FORMS), waiting=wait, by=self.n + 6))
+            write(task, packs.fill(packs.WRAP, n=self.n, text_file=self.dir / "final.md", out=out, type="one of the types below, or empty", types=types, forms=" | ".join(thrills.FORMS), waiting=wait, by=self.n + 6,
+                                   threads="\n".join(f"  - {t['id']}: {t['setup']}" for t in self.threads()) or "  - (the table has no open item)"))
         if not out.is_file():
             return self.ask("close", "定稿了，正在记台账和手记", [f'Open "{task}" and do what it says (you, or an agent on a mid model).'])
         try:
@@ -1398,11 +1416,43 @@ class Chapter:
             bad.append("hook.question is empty")
         if not locate(text_of(hook.get("quote")), paras[-4:]):
             bad.append("hook.quote is not in the last paragraphs of the chapter")
+        table = {t["id"] for t in self.threads()}
+        if [i for i in map(text_of, items_of(w.get("settled"))) if i not in table]:
+            bad.append("settled: only IDs from the author's foreshadowing table" + (f" ({', '.join(sorted(table))})" if table else "; it has no open item, leave the list empty"))
         known = {e["id"] for e in thrills.open_items(self.ledger())} | {e["id"] for e in self.ledger()["expectations"] if e["paid"] == self.n}
         unknown = [i for k in ("paid", "pressed") for i in thrills.ids_of(exp.get(k)) if i not in known]
         if unknown:
             bad.append(f"expectations: there is no open item {', '.join(unknown)}")
         return bad
+
+    def threads(self):
+        """Rows of the author's foreshadowing table that are open, or that this chapter settled in an earlier version."""
+        p = self.proj
+        texts = [bible_check.load_bible_text(p["bible"])] if p["bible"] and p["bible"].exists() else []
+        texts = [*texts, *self.web.thread_texts(p)]
+        again = {i for t in texts for zh in (False, True) for i in story_graph.settle_rows(t, self.n, (), zh)[1]}
+        return [t for t in story_graph.parse_foreshadowing(texts) if not t["resolved"] or t["id"] in again]
+
+    def settle_threads(self, data):
+        """Mark what this chapter answered in the author's own table. Only the status cell of these rows is touched."""
+        if not isinstance(data.get("settled"), list):
+            return
+        ids, files = {text_of(x) for x in data["settled"]}, []
+        for key in ("bible", "outline"):
+            root = self.proj.get(key)
+            if root and root.exists():
+                files += [root] if root.is_file() else sorted(root.rglob("*.md"))
+        files += [f for f in continuity.note_files(self.proj) if re.search(r"伏笔|foreshadow", f.name, re.I)]
+        touched = []
+        for f in dict.fromkeys(files):
+            before = read(f)
+            after, changed = story_graph.settle_rows(before, self.n, ids, "伏笔" in before)
+            if changed:
+                write(f, after)
+                touched += changed
+        done = sorted({i for i in touched if i in ids})
+        if done:
+            self.run["settled"] = done
 
     def finish(self, text, data, same):
         """Put the text into the book, update ledger and notes, write the report."""
@@ -1434,6 +1484,7 @@ class Chapter:
             thrills.update(led, self.n, data)
             thrills.save(thrills.ledger_path(p), led)
             self.append_notes(data, title)
+            self.settle_threads(data)
         if self.run["mode"] == "write":
             cards = character_cards.sync_cards(p["chapters"], p["bible"], p["cards"], 3, p["narrator"], write=True)
             self.run["new_cards"] = [Path(f).stem for f in cards["written_files"]]
@@ -1445,7 +1496,10 @@ class Chapter:
         if self.run["mode"] == "write" and not used:
             self.out += season.postpone(p, self.n)
         if used:
-            self.run["holiday"] = f"{used['zh']}（{season.LEVELS[used['level']]}）"
+            self.run["holiday_off"] = not season.load(p).get("now")
+        self.run["holiday"] = season.used_in(p, self.n)
+        here = [x for x in self.run.get("left", []) if not x.get("quote") or x.get("why_left") or locate(x["quote"], paras)]
+        self.run["gone"], self.run["left"] = len(self.run.get("left", [])) - len(here), here
         write(self.dir / "report.md", self.report(data, paras, old))
         self.out += [f"第 {self.n} 章完成（{count_words(paras):,} 词）：{dest}", f"交稿页：{self.dir / 'report.md'}"]
         return "done"
@@ -1476,7 +1530,11 @@ class Chapter:
         yes = sum(r["next"] == "yes" for r in readers[-1]) if readers else 0
         short = ([f"{len(readers[-1])} 个新读者里 {yes} 个会点下一章" if len(readers[-1]) > 1 else f"新读者{'会' if yes else '不一定会'}点下一章"] if readers else []) + [
             f"改了 {len(kept)} 处" if kept else "没有要改的地方", f"有 {len(left)} 条要你决定" if left else "没有要你决定的"]
-        out = [f"# 第 {self.n} 章交稿页", "", f"**{'，'.join(short)}。**", "", f"- 正文：{Path(run['file']).name}（{count_words(paras):,} 词）"] + ([f"- 节日章：{run['holiday']}"] if run.get("holiday") else [])
+        out = [f"# 第 {self.n} 章交稿页", "", f"**{'，'.join(short)}。**", "", f"- 正文：{Path(run['file']).name}（{count_words(paras):,} 词）"] + (
+            [f"- 节日章：{run['holiday']}" + ("。季节模式已自动关闭" if run.get("holiday_off") else "")] if run.get("holiday") else [])
+        if run["mode"] == "fix":
+            before = [d for d in (self.dir.parent / f"{self.dir.name}_{k}" for k in range(99, 0, -1)) if (d / "report.md").is_file()]
+            out.append("- 这次只改了你点名的地方，没有重新请新读者试读" + (f"。上一份交稿页（有新读者的意见）：{before[0] / 'report.md'}" if before else ""))
         if run.get("backup"):
             out.append(f"- 旧稿备份：{run['backup']}")
         if w:
@@ -1530,6 +1588,8 @@ class Chapter:
             out.append("- 没有")
         if run.get("leaving"):
             out.append("- 新读者读完仍然想走，这一章建议你亲自看一遍")
+        if run.get("gone"):
+            out.append(f"- 另有 {run['gone']} 条说的句子后来已经改掉，不用再管")
         out += [f"- {x}" for x in run["notes"]]
         led = self.ledger()
         out += ["", "## 爽点账", ""]
@@ -1537,6 +1597,8 @@ class Chapter:
         if row:
             out.append("- 这一章：" + (f"{thrills.SIZES[row['size']]}·{thrills.payoff_label(row['type'])}，{row['what']}" if row["size"] != "none" else "没有兑现爽点"))
             out.append(f"- 局面：{row['before']} → {row['after']}")
+        if run.get("settled"):
+            out.append(f"- 伏笔表里这几条已经揭开，帮你标成已回收：{'、'.join(run['settled'])}")
         r = thrills.review(led, self.n + 1, self.channel)
         out += [f"- 读者还在等：{e['what']}（第 {e['planted']} 章埋下）" for e in r["open"][:6]] + [f"- 提醒：{t}" for t in r["tips"][:5]]
         out += ["", "## 检查结果", ""]
@@ -1688,7 +1750,7 @@ def drive(book, a):
     if state and state["active"] and state["mode"] == "pack" and asked:
         state, a.submit = None, True
     if state and state["active"] and asked and not same_goal(state, a):
-        return [f"还有没做完的：第 {state['current']} 章。先接着做完（{cmd}），或者跑 {cmd} --stop 再开新的。"], 1
+        return [f"还有没做完的：第 {state['current']} 章。先接着做完（{cmd}），或者跑 {cmd} --stop 再开新的。", "STATE: BLOCKED"], 1
     out, code = [], 0
     if state and stopped(state) and not asked and not a.submit:
         state.update(active=True, stopped=False)
@@ -1696,14 +1758,15 @@ def drive(book, a):
         if state["mode"] in ("write", "review") and last_run(proj, n).get("stage") != "done" and open_run(proj, n, state["mode"]):
             out.append(f"告诉用户：停下之后，第 {n} 章的细纲或正文改过，这一章从头做。之前做到一半的还留在 _auto/ 里")
     if not (state and state["active"]):
-        if state and not asked and not a.submit:
-            return [status_lines(proj, state)[-1], f"接着写：{cmd} --chapters 1（或 --until-words 12000 --submit）"], 0
+        if state and state["done"] and not asked and not a.submit:
+            # a safeguard: one run too many must not spend a dozen tasks on a chapter nobody asked for
+            return [status_lines(proj, state)[-1], f"写下一章：{cmd} --chapters 1（或 --until-words 12000 --submit）", "STATE: DONE"], 0
         have = total_words(proj)
         enough = bool(a.until_words and not a.chapter and have >= a.until_words)
         if enough:
             out.append(f"全书已经有 {have:,} 词，到了 {a.until_words:,} 词，没有再写新的。")
             if not a.submit:
-                return out + [f"想接着写：{cmd} --chapters 1"], 0
+                return out + [f"想接着写：{cmd} --chapters 1", "STATE: DONE"], 0
         if not enough and (asked or not a.submit):
             if not proj["chapters"] or not proj["chapters"].is_dir():
                 proj["chapters"].mkdir(parents=True)

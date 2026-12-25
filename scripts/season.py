@@ -14,6 +14,7 @@ switches itself off after the chosen chapters. Dates that move every year are li
 
 import argparse
 import datetime as dt
+import difflib
 import json
 import re
 import shlex
@@ -108,6 +109,7 @@ HOLIDAYS = [
     ("veterans_day", "退伍军人节 / 阵亡将士纪念日（英联邦）", "Veterans / Remembrance Day", U, (11, 11), False, "what somebody never talks about", "the day old soldiers wear their marks"),
     ("thanksgiving", "感恩节", "Thanksgiving (US)", U, (11, 3, 4), True, "who gets a seat at the table; old fights over dinner; thanks that is hard to say", "a harvest feast with a seating order"),
     ("black_friday", "黑色星期五", "Black Friday", W, (11, 3, 4, 1), False, "wanting what is scarce; a crowd, a limit, a clock", "a one-day market where the vaults open"),
+    ("christmas_eve", "平安夜", "Christmas Eve", W, (12, 24), False, "waiting; a door that is or is not opened; who drives home through the dark", "the eve of the longest night, when nobody should be turned away"),
     ("christmas", "圣诞节", "Christmas", W, (12, 25), True, "coming home, or having no home to go to; a gift that shows how well you know someone; a truce", "the longest night, lanterns, gifts and a truce"),
     ("boxing_day", "节礼日", "Boxing Day", U, (12, 26), False, "the day after: leftovers, returns, what was really meant", "the day servants receive their boxes"),
     ("new_years_eve", "跨年夜", "New Year's Eve", W, (12, 31), True, "a countdown; who stands next to you at midnight; a last chance", "the watch-night before the year turns"),
@@ -133,6 +135,12 @@ HOLIDAYS = [
 ]
 FIELDS = ("key", "zh", "en", "group", "rule", "major", "core", "elsewhere")
 HOLIDAYS = [dict(zip(FIELDS, h)) for h in HOLIDAYS]
+ALIASES = {"christmas": "xmas x-mas noel 圣诞", "lunar_new_year": "过年 新春 除夕 农历新年 中国新年 大年三十 cny chinesenewyear springfestival", "new_years_eve": "nye 除旧迎新 跨年",
+           "halloween": "万圣夜 万圣", "valentines": "valentine valentineday 情人", "mid_autumn": "中秋 mooncakefestival moonfestival", "qixi": "七夕情人节 乞巧节 中国情人节",
+           "thanksgiving": "感恩 turkeyday", "independence_day": "july4 july4th 4thofjuly fourthofjuly 独立日 美国国庆", "dragon_boat": "端午", "eid_al_fitr": "eid ramadan 斋月",
+           "womens_day": "妇女节 三八 三八节 女神节", "may_day": "五一 五一劳动节", "national_day_cn": "国庆 国庆节 十一", "singles_day": "光棍节 双11", "hanukkah": "chanukah",
+           "day_of_dead": "dayofthedead", "songkran": "宋干节", "holi": "胡里节", "diwali": "deepavali", "lantern": "元宵", "qingming": "清明", "birthday": "生日 birthday",
+           "st_patricks": "stpatricksday stpattysday", "new_year": "newyear newyears", "first_snow": "下雪"}
 
 
 def upcoming(h, today):
@@ -149,17 +157,35 @@ def calendar(today):
     return sorted(rows, key=lambda r: (r[1] is None, r[1] or today))
 
 
+def _flat(s):
+    return re.sub(r"[^a-z0-9\u4e00-\u9fff]", "", s.lower())
+
+
+def _names(h):
+    return [_flat(x) for x in (h["key"], h["en"], *re.split(r"\s*/\s*", h["zh"]), *ALIASES.get(h["key"], "").split())]
+
+
+def similar(want, today):
+    """The holidays that look most like what was typed."""
+    w, rows = _flat(want), calendar(today)
+    if not w or w.isdigit():
+        return []
+    hits = [h["zh"] for h, _ in rows if any(w in x for x in _names(h))]
+    if hits:
+        return hits[:4]
+    near = difflib.get_close_matches(w, [x for h, _ in rows for x in _names(h)], 3, 0.6)
+    return list(dict.fromkeys(h["zh"] for x in near for h, _ in rows if x in _names(h)))
+
+
 def find(want, today):
     """A holiday by its number in today's list, by key or by name; None when nothing or more than one thing fits."""
     want = want.strip()
     rows = calendar(today)
     if want.isdigit():
         return rows[int(want) - 1] if 1 <= int(want) <= len(rows) else None
-    flat = lambda s: re.sub(r"[^a-z0-9\u4e00-\u9fff]", "", s.lower())  # noqa: E731
-    w = flat(want)
-    names = lambda h: [flat(x) for x in (h["key"], h["en"], *re.split(r"\s*/\s*", h["zh"]))]  # noqa: E731
-    exact = [r for r in rows if w in names(r[0])]
-    loose = exact or [r for r in rows if w and any(w in x for x in names(r[0]))]
+    w = _flat(want)
+    exact = [r for r in rows if w in _names(r[0])]
+    loose = exact or [r for r in rows if w and any(w in x for x in _names(r[0]))]
     return loose[0] if len(loose) == 1 else None
 
 
@@ -218,6 +244,13 @@ def postpone(proj, n):
     return [f"第 {n} 章在选{s['zh']}之前就定好了方案，按原方案写完了；节日顺延到第 {n + 1} 章。不要了就跑 season --off"]
 
 
+def used_in(proj, n):
+    """What the report calls the holiday of a finished chapter, or ''."""
+    data = load(proj)
+    s = next((d for d in reversed(data.get("done", [])) if d["n"] == n), None)
+    return f"{s['zh']}（{LEVELS[s['level']]}）" if s else ""
+
+
 def finish(proj, n):
     """Chapter n is in the book. Returns the holiday it used, or {}; the mode ends with its last chapter."""
     s = active(proj, n)
@@ -240,7 +273,7 @@ def side_story_before(proj, n):
 
 
 def reminder(proj, today=None, mark=True):
-    """One line per big holiday within two weeks that the author was not told about yet."""
+    """One line about the big holidays within two weeks that the author was not told about yet."""
     today = today or dt.date.today()
     if proj["mode"] == "translate":
         return []
@@ -250,11 +283,11 @@ def reminder(proj, today=None, mark=True):
         tag = f"{h['key']}-{day.year}" if day else ""
         if day and h["major"] and (day - today).days <= REMIND_DAYS and tag not in told and h["key"] != now.get("key"):
             left = (day - today).days
-            out.append(f"{'今天就是' if not left else f'还有 {left} 天就是'}{h['zh']}（{day}）。想写一章应景的，说“启用特殊季节模式”")
+            out.append(f"{'今天就是' if not left else f'还有 {left} 天就是'}{h['zh']}（{day}）")
             told = [*told, tag]
     if out and mark:
         save(proj, {**data, "told": told})
-    return out
+    return ["，".join(out) + "。想写一章应景的，说“启用特殊季节模式”"] if out else []
 
 
 # ---------- text for the writer and the reviewers ----------
@@ -459,6 +492,12 @@ def command():
     if proj["mode"] == "translate":
         print("翻译模式不能用季节模式：译文要跟着原文走，不能加原文没有的剧情。", file=sys.stderr)
         return 2
+    if a.pick and a.custom:
+        print("--pick 和 --custom 只能用一个：列表里有的用 --pick，自己起的用 --custom。", file=sys.stderr)
+        return 2
+    if (a.published or 0) < 0 or a.count < 1 or (a.per_day is not None and a.per_day < 1):
+        print("--published 不能是负数，--count 和 --per-day 至少是 1。", file=sys.stderr)
+        return 2
     if a.pick or a.custom:
         if a.custom:
             holiday = {"key": "custom", "zh": a.custom, "en": a.custom, "core": "what this day makes people want, fear or admit", "elsewhere": a.custom}
@@ -466,7 +505,8 @@ def command():
         else:
             holiday, day = find(a.pick, today) or (None, None)
         if not holiday:
-            print(f"没找到“{a.pick}”，或者有几个都像。不带选项跑一次看列表，用编号选；列表里没有的用 --custom。", file=sys.stderr)
+            like = similar(a.pick, today)
+            print(f"没找到“{a.pick}”，或者有几个都像。" + (f"你是不是想说：{'、'.join(like)}？" if like else "") + "不带选项跑一次看列表，用编号选；列表里没有的用 --custom。", file=sys.stderr)
             return 2
         published = a.published if a.published is not None else proj.get("published")
         try:

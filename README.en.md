@@ -10,7 +10,7 @@ One sentence writes a chapter: plan the payoff, draft, four reviewers at once, r
 
 <br>
 
-![version](https://img.shields.io/badge/version-4.3-4F46E5?style=for-the-badge)
+![version](https://img.shields.io/badge/version-4.4-4F46E5?style=for-the-badge)
 ![python](https://img.shields.io/badge/python-3.9+-3776AB?style=for-the-badge&logo=python&logoColor=white)
 ![deps](https://img.shields.io/badge/dependencies-none-22C55E?style=for-the-badge)
 [![Tests](https://img.shields.io/github/actions/workflow/status/sbx66/webnovel-en-translate/test.yml?branch=main&style=for-the-badge&label=tests)](https://github.com/sbx66/webnovel-en-translate/actions/workflows/test.yml)
@@ -48,6 +48,8 @@ One sentence writes a chapter: plan the payoff, draft, four reviewers at once, r
 git clone https://github.com/sbx66/webnovel-en-translate.git ~/.claude/skills/webnovel-en-translate
 cd ~/.claude/skills/webnovel-en-translate
 
+# Update later: run `git pull` in this folder
+
 # Start a book
 python3 scripts/init_book.py "My System Novel" --mode original --channel ml --dir ~/Desktop
 ```
@@ -62,7 +64,7 @@ Check what it wrote (or launch the interactive terminal menu with `webnovel.py`)
 
 ```bash
 python3 scripts/webnovel.py ~/Desktop/my-system-novel          # 1-9 interactive menu
-python3 scripts/webnovel.py auto ~/Desktop/my-system-novel     # one step at a time; run it again until STATE: DONE
+python3 scripts/webnovel.py auto ~/Desktop/my-system-novel --chapters 1  # one step at a time; run the command it prints until STATE: DONE
 python3 scripts/webnovel.py context ~/Desktop/my-system-novel --chapter 1
 python3 scripts/webnovel.py check ~/Desktop/my-system-novel
 python3 scripts/webnovel.py titles ~/Desktop/my-system-novel --book-title "My System Novel"
@@ -74,7 +76,7 @@ No dependencies: every script uses only the Python standard library.
 ## The automatic loop
 
 ```bash
-python3 scripts/webnovel.py auto BOOK                               # the next chapter
+python3 scripts/webnovel.py auto BOOK --chapters 1                  # the next chapter
 python3 scripts/webnovel.py auto BOOK --chapters 3                  # the next three
 python3 scripts/webnovel.py auto BOOK --until-words 12000 --submit  # keep going, then build the submission pack
 python3 scripts/webnovel.py auto BOOK --chapter 5                   # review and revise an existing chapter
@@ -91,8 +93,9 @@ python3 scripts/webnovel.py auto BOOK --chapter 5 --fix 1,3         # carry out 
 
 | Script | What it checks or does | When |
 | :--- | :--- | :--- |
-| **`webnovel.py`** | **Unified CLI & 1–9 Interactive Menu (`auto`, `thrills`, `submit`, `menu`, `init`, `doctor`, `check`, `golden3`, `analyze`, `cards`, `titles`, `context`, `dashboard`, `contract`, `continuity`, `payouts`, `impact`, `data`, `peers`, `compare`)** | **Primary entry point** |
+| **`webnovel.py`** | **Unified CLI & 1–9 Interactive Menu (`auto`, `season`, `thrills`, `submit`, `menu`, `init`, `doctor`, `check`, `golden3`, `analyze`, `cards`, `titles`, `context`, `dashboard`, `contract`, `continuity`, `payouts`, `impact`, `data`, `peers`, `compare`)** | **Primary entry point** |
 | **`auto_write.py`** | **The loop: orders the steps, checks every quote, merges the reviews, runs the blind comparison, rolls back, writes the report** | **Every chapter** |
+| **`season.py`** | **Holiday mode: lists holidays by date, checks the release schedule, and the next chapter grows out of the one you pick** | **Two weeks before a holiday** |
 | **`thrills.py`** | **Payoff ledger and a plan for the next five chapters** | **Before planning a chapter** |
 | **`submit_pack.py`** | **Checks synopsis and application form, builds the pack** | **Before applying** |
 | `manuscript_analyze.py` | **Golden Three Add-to-Library funnel (0–100) + 1..N binge-read drop-off radar & subagent window planner** | **Ch.1–3 & arc reviews** |
