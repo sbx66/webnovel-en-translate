@@ -83,14 +83,14 @@ python3 scripts/init_book.py "My System Novel" --mode original --channel ml --di
 
 **③ 在对话里直接唤起功能菜单（也可以一句话直达）**
 
-> 💬 打开 `webnovel-en-translate`（弹出 **1–9 号功能菜单**，回数字即可）
+> 💬 打开 `webnovel-en-translate`（弹出功能菜单，回 **1–9** 或 **s** 即可）
 >
 > 💬 或者一句话直达：「自动写下一章」「写到 12000 词，写完做投稿包」「审第 5 章，有问题直接改」
 
 **④ 终端交互式菜单 / 写完一键全检（统一 CLI）**
 
 ```bash
-# 不带子命令直接运行，打开 1-9 号终端交互式功能菜单
+# 不带子命令直接运行，打开中文功能菜单（编号和对话里的一样：1-9，s 是季节模式）
 python3 scripts/webnovel.py ~/Desktop/my-system-novel
 
 # 自动写下一章（它说一步，智能体做一步，再跑它给出的命令，直到 STATE: DONE）
@@ -125,6 +125,7 @@ python3 scripts/webnovel.py dashboard ~/Desktop/my-system-novel
 - **双模式**：`Translate` 去水脱敏 → 两步按意翻译 → 去 AI 味与代词核对；`Original` 细纲 → 英语思维直写，新书默认 1,500–2,000 词
 - **双频道**：`ML` 男频 / `FL` 女频，各有题材、爽点、文风和雷区
 - **爽点台账**（`webnovel.py thrills`）：读者在等什么、哪件过期没还、接下来五章先还哪件；男频女频各有爽点库
+- **特殊季节模式**（`webnovel.py season`）：列出约 40 个节日让你挑，下一章围绕它写；算得出赶不赶得上节日当天发
 - **档位**：完整 / `--quick`；去 AI 味 `detect / edit / rewrite`
 
 </td>
@@ -143,8 +144,8 @@ python3 scripts/webnovel.py dashboard ~/Desktop/my-system-novel
 <td width="50%" valign="top">
 
 #### 📚 防吃书
-- **自动建角色卡 & 按章抽卡**（`webnovel.py cards`）：凭对话/称谓/动作实锤发现未建卡配角，自动合并别名、推断性别、摘录原话生成草稿卡；写新章时按细纲自动抽取当章角色卡注入上下文
-- **Story Bible & 伏笔图谱**（`story_graph.py`）：追踪逾期/临期伏笔、连续 3 章平淡预警、角色掉线與诈尸
+- **角色草稿卡 & 按章抽卡**（`webnovel.py cards`）：凭对话、称谓、动作找出还没记下来的角色，摘录原话生成草稿卡（性别是脚本猜的，会猜错，身份和动机留空，都要核对）；写新章时按细纲自动抽取当章角色卡注入上下文
+- **Story Bible & 伏笔图谱**（`story_graph.py`）：追踪逾期/临期伏笔、连续 3 章平淡预警、角色掉线与诈尸；自动写作揭开了哪条伏笔，会在你的伏笔表里标成已回收
 - **连续性核对**（`webnovel.py continuity`）：写下一章前自动带上你手记里的最新状态；核对账本算术、谁提前说漏秘密、手记引用的台词还在不在正文
 - **改稿影响检查**（`webnovel.py impact`）：改完旧章，列出哪些手记、细纲和章节还在用旧的金额、时间、人名、台词
 - **弹窗自动记账**（`webnovel.py payouts`）：从系统弹窗读出每笔花销 × 倍率 = 到账，算错的、没到账的直接指出来
@@ -188,7 +189,8 @@ flowchart LR
 
 - 直接改的：查实的错误、两个以上的人指出的同一处。**只有一个人提的列给你决定**，回“改 1、3”就行。
 - 每条意见必须引用原句，在正文里找不到的作废；不打总分。
-- 最多改两轮；旧稿自动备份；中途断了再跑同一条命令就接着来。
+- 最多改两轮，改稿时新加的场景会再核对一次；旧稿自动备份；中途断了再跑同一条命令就接着来。
+- 一个目标做完后再跑，只会告诉你做完了，不会自己开新章（防止误跑白花钱）。写下一章加 `--chapters 1`。
 - 一章大约 11–13 个模型任务（前三章多，因为请 3 个新读者），`--quick` 约 6 个。
 
 手动写也行：`context` 打包任务书 → 写或译 → 翻译的跑 `align_check` → `check` → 回写手记 → `format_inkstone`。
@@ -205,7 +207,7 @@ flowchart LR
 
 | 你想做的事 | 可以这样说 |
 | :--- | :--- |
-| 🧭 **打开功能菜单自己选** | **「打开 `webnovel-en-translate`」（弹出 1–9 号菜单，回数字点选）** |
+| 🧭 **打开功能菜单自己选** | **「打开 `webnovel-en-translate`」（弹出菜单，回 1–9 或 s 点选）** |
 | 🆕 开新书 | 「用 webnovel-en-translate 开一本男频都市系统新书」 |
 | 🌐 翻译 | 「翻译第 12 章，女频」 |
 | 🤖 **全自动写** | **「自动写下一章」「连写 3 章」「写到 12000 词，写完做投稿包」** |
@@ -230,7 +232,7 @@ flowchart LR
 
 | 脚本 | 用途 | 什么时候用 |
 | :--- | :--- | :--- |
-| **`webnovel.py`** | **统一总控 CLI & 1–9 号交互菜单（`auto / season / thrills / submit / menu / init / doctor / check / golden3 / analyze / cards / titles / context / dashboard / contract / continuity / payouts / impact / data / peers / compare`）** | **日常首选入口** |
+| **`webnovel.py`** | **统一总控 CLI & 交互菜单（`auto / season / thrills / submit / menu / init / doctor / check / golden3 / analyze / cards / titles / context / dashboard / contract / continuity / payouts / impact / data / peers / compare`）** | **日常首选入口** |
 | **`auto_write.py`** | **自动写审改的流程控制：排步骤、核对引用、合并意见、盲比、退回、交稿页** | **写每一章** |
 | **`season.py`** | **特殊季节模式：节日列表、日期、赶不赶得上发布，下一章围绕节日写** | **过节前两周** |
 | **`thrills.py`** | **爽点台账：读者在等什么、过期没还、接下来五章的安排** | **定下一章之前** |
@@ -343,6 +345,7 @@ python3 scripts/init_book.py "Book Title" --mode original --channel ml
 python3 scripts/init_book.py "Book Title" --mode translate --channel fl --dir ~/Desktop
 ```
 
+- 文件夹名跟着书名走，中文书名也行
 - 目标文件夹已存在且不为空时会拒绝执行，不会覆盖你的稿子
 - 生成的 `book_config.json` 里的单章字数范围，`qa_check.py` 会自动读取
 
@@ -759,6 +762,22 @@ webnovel-en-translate/
 <summary><b>多少字可以申请签约？</b></summary>
 
 官方门槛是满 12,000 词，只写三四章别交；满 4,000 词会先进初筛。申请期间至少每两天更新一次，所以手里有几章存稿再申更稳（这句是经验，没有官方数据）。
+
+</details>
+
+<details>
+<summary><b>怎么更新到最新版？</b></summary>
+
+进到装技能的文件夹，运行 `git pull`。你写的书放在别处，不受影响。
+
+</details>
+
+<details>
+<summary><b>已经写了一半的旧书能用吗？</b></summary>
+
+能。`init "书名" --channel ml --bind 书的文件夹` 只新建一个配置文件，不动你的稿子；英文目录和 `正文/`、`设定/`、`大纲/` 都认得。
+
+现在绑定时**不会**自动补角色卡和伏笔表：角色草稿卡用 `cards --write` 生成，再自己核对；伏笔要自己记进设定集。第一次自动写之前，它会先请智能体读旧章，补上爽点台账。
 
 </details>
 
