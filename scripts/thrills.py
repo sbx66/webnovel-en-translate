@@ -21,17 +21,19 @@ import continuity  # noqa: E402
 # key: (label, what it means, channels where it is common)
 PAYOFFS = {
     "face_slap": ("打脸", "someone who looked down on the lead is proved wrong in front of witnesses", "ML FL"),
-    "windfall": ("到账", "money, loot or resources land, with a number the reader can feel", "ML"),
+    "windfall": ("到账", "money, loot or resources land, with a number the reader can feel", "ML FL"),
     "power_up": ("突破", "a level, skill or tool that changes what the lead can do next", "ML"),
     "hard_win": ("硬仗", "the lead beats something stronger and pays a price for it", "ML"),
     "outsmart": ("智取", "a plan, or a detail planted earlier, springs", "ML FL"),
     "recognition": ("被认可", "the right person finally sees what the lead is worth", "ML FL"),
     "revenge": ("报仇", "a named wrong is repaid", "ML FL"),
     "rescue": ("护短", "the lead protects someone who matters", "ML FL"),
-    "gain_ally": ("得助力", "a companion, follower or treasure joins for good", "ML"),
+    "gain_ally": ("得助力", "a companion, follower or treasure joins for good", "ML FL"),
     "home": ("安稳", "a home, a meal or a family moment the lead has earned", "ML FL"),
     "chosen": ("偏爱", "the love interest picks or protects her in public", "FL"),
     "regret": ("追悔", "the one who hurt her finds out what he lost", "FL"),
+    "grovel": ("挽回代价", "the one who hurt her gives up something real to make it right, and she owes him nothing for it", "FL"),
+    "boundary": ("立规矩", "she names her terms and keeps to them when that costs her", "FL"),
     "unmasked": ("掉马", "a hidden identity or skill comes out", "FL ML"),
     "walk_away": ("转身走", "she signs, leaves or refuses, and means it", "FL"),
     "closer": ("靠近", "jealousy, touch or a confession moves the couple one real step", "FL"),
@@ -58,6 +60,10 @@ SAME_LIMIT = 3     # same payoff or cliffhanger type this many times in a row
 FORGET_AFTER = 5   # chapters an open item can go unmentioned
 DEFAULT_WAIT = 8   # deadline when nobody set one
 BIG_EVERY = 10     # chapters without a big payoff
+LOVE_LIMIT = 4     # female-lead books: chapters in a row in which nothing moved between the leads
+HER_WINS = 5       # female-lead books: chapters in a row in which she won nothing herself
+LOVE = {"chosen", "regret", "walk_away", "closer", "grovel", "boundary"}
+HERS = {"face_slap", "windfall", "power_up", "hard_win", "outsmart", "recognition", "revenge", "rescue", "gain_ally", "unmasked", "walk_away", "exposed", "boundary"}
 
 
 def _key(table, text):
@@ -331,7 +337,21 @@ def schedule(data, next_ch, count=5):
     return out
 
 
-def review(data, next_ch):
+def love_tips(rows):
+    """Reminders only female-lead books need. rows: the finished chapters in order."""
+    kinds = [c["type"] if c["size"] != "none" else "" for c in rows]
+    tips = []
+    if len(kinds) >= LOVE_LIMIT and not LOVE & set(kinds[-LOVE_LIMIT:]):
+        tips.append(f"感情线已经 {LOVE_LIMIT} 章没有实质变化，下一章让两人的关系动一步（近一步、退一步都算）")
+    if len(kinds) >= HER_WINS and not HERS & set(kinds[-HER_WINS:]):
+        tips.append(f"最近 {HER_WINS} 章的爽点都是别人给女主的，安排一次她自己动手赢的")
+    hurt = max((i for i, k in enumerate(kinds) if k in ("regret", "walk_away")), default=None)
+    if hurt is not None and kinds and kinds[-1] == "closer" and "grovel" not in kinds[hurt:]:
+        tips.append(f"第 {rows[-1]['n']} 章两人又靠近了。如果他就是伤过女主的那个人，中间还没有一章写他付出代价，读者会嫌她原谅得太快")
+    return tips
+
+
+def review(data, next_ch, channel="ML"):
     """Reminders before writing Chapter next_ch, in plain Chinese."""
     rows = [c for c in data["chapters"] if c["n"] < next_ch]
     waiting = open_items(data, next_ch)
@@ -357,6 +377,8 @@ def review(data, next_ch):
         since = next_ch - (last_big if last_big is not None else rows[0]["n"])
         if since >= BIG_EVERY:
             tips.append(f"已经 {since} 章没有大爽点了，安排一次大的")
+        if channel == "FL":
+            tips += love_tips(rows)
     for e in waiting:
         late = next_ch - deadline(e)
         if late > 0:
@@ -372,8 +394,8 @@ def review(data, next_ch):
     return {"open": waiting, "tips": tips, "schedule": schedule(data, next_ch), "blocked": blocked_types(data, next_ch), "recent": rows[-5:]}
 
 
-def report_lines(data, next_ch):
-    r = review(data, next_ch)
+def report_lines(data, next_ch, channel="ML"):
+    r = review(data, next_ch, channel)
     if not data["chapters"] and not data["expectations"]:
         return ["爽点台账还是空的。跑 `webnovel.py auto` 会自动记，也可以用 --template 打一张空表手填。"]
     out = [f"爽点台账：记了 {len(data['chapters'])} 章，读者还在等 {len(r['open'])} 件事"]
@@ -413,9 +435,9 @@ def main():
     written = align_check.numbered(bible_check.chapter_files(ch))[0] if ch and ch.is_dir() else {}
     next_ch = max([*written, *(c["n"] for c in data["chapters"])], default=0) + 1
     if a.json:
-        print(json.dumps({"next_chapter": next_ch, **data, **review(data, next_ch)}, ensure_ascii=False, indent=2))
+        print(json.dumps({"next_chapter": next_ch, **data, **review(data, next_ch, proj["channel"])}, ensure_ascii=False, indent=2))
     else:
-        print("\n".join(report_lines(data, next_ch)))
+        print("\n".join(report_lines(data, next_ch, proj["channel"])))
     return 0
 
 

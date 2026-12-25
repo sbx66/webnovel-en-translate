@@ -110,13 +110,16 @@ def english_title(proj):
     return None
 
 
-def analyze(book_dir, chapters_dir, title=None, per_day=None, paywall=None, tables=None):
+def analyze(book_dir, chapters_dir, title=None, per_day=None, paywall=None, tables=None, channel="ML"):
     books, catalogs, chapters, about = tables or load(book_dir)
     files = {align_check.chapter_no(f) or i: f for i, f in enumerate(bible_check.chapter_files(chapters_dir), 1)} if chapters_dir and chapters_dir.is_dir() else {}
     texts = {n: f.read_text(encoding="utf-8") for n, f in sorted(files.items())}
     mine = [measure(texts[n], strict=True) for n in (1, 2, 3) if n in texts]
     lengths = [len(WORD.findall(re.sub(r"^#.*$", "", t, flags=re.M))) for t in texts.values()]
     r = {"book": book_dir.resolve().name, "about": about, "written": len(texts), "opening": [], "first": [], "plan": {}, "title": None}
+    # The built-in sample is male-lead only. A female-lead book gets no verdict from those tables, only from its own.
+    foreign = {x for x in ("books", "catalogs", "chapters") if channel == "FL" and f"{x}.csv" not in about["own_tables"]}
+    r["foreign"] = sorted(foreign)
 
     for key in ("words", "median_paragraph_words", "dialogue_percent"):
         s = spread(c[key] for c in chapters)
@@ -130,7 +133,7 @@ def analyze(book_dir, chapters_dir, title=None, per_day=None, paywall=None, tabl
     for key in ("first_money_at", "first_system_at"):
         seen = [since_page_one(sorted(cs, key=lambda c: c["chapter"]), key) for cs in by_book.values()]
         s = spread(seen)
-        if mine and s:
+        if mine and s and "chapters" not in foreign:
             r["first"].append({"key": key, "own": since_page_one(mine, key), **s, "of": len(seen)})
 
     r["measured"] = len(by_book)
@@ -170,6 +173,8 @@ def fmt(v):
 
 
 def differences(r):
+    if "chapters" in r["foreign"]:
+        return []
     out = [f"{NAMES[x['key']].split('（')[0]}{'偏高' if x['where'] == 'above' else '偏低'}" for x in r["opening"] if x["where"] != "inside"]
     out += [f"{NAMES[x['key']]}偏晚" for x in r["first"] if x["own"] is not None and x["own"] > x["high"]]
     p = r["plan"]
@@ -179,16 +184,20 @@ def differences(r):
 
 
 def report_lines(r, today=None):
-    a, p = r["about"], r["plan"]
+    p = r["plan"]
     out = [f"=== 和同类书对比：{r['book']} ==="]
     if not r["opening"]:
         return out + ["没找到第 1–3 章，先写出开头再比。"]
     d = differences(r)
-    out += ["一句话：" + ("和同类书差得比较多的是：" + "、".join(d) + "。" if d else "开头的长短、段落和对话都在同类书的正常范围里。"), "",
+    male = r["foreign"]
+    if male:
+        out += ["[!] 这是女频书，自带样本全是男频：下面来自男频样本的数字只当背景，不要照着改。",
+                "    想要真正的对比：把同类女频书的 books.csv、catalogs.csv、chapters.csv 放进 对标/同类书/（表头照抄 references/peers/，chapters.csv 可以用 --measure 量出来）。", ""]
+    out += ["一句话：" + ("没有女频样本，开头这一项不下结论。" if "chapters" in male else "和同类书差得比较多的是：" + "、".join(d) + "。" if d else "开头的长短、段落和对话都在同类书的正常范围里。"), "",
             "【前 3 章】", "  " + pad("", 26) + pad("你的书", 24) + pad("同类书（最低–中间–最高）", 30) + "说明"]
     for x in r["opening"]:
         out.append(("  " + pad(NAMES[x["key"]], 26) + pad(" / ".join(map(fmt, x["own"])), 24)
-                    + pad(f"{fmt(x['low'])} – {fmt(x['mid'])} – {fmt(x['high'])}", 30) + ADVICE.get((x["key"], x["where"]), "差不多")).rstrip())
+                    + pad(f"{fmt(x['low'])} – {fmt(x['mid'])} – {fmt(x['high'])}", 30) + ("男频数字，仅供参考" if "chapters" in male else ADVICE.get((x["key"], x["where"]), "差不多"))).rstrip())
     for x in r["first"]:
         own = "前 3 章没出现" if x["own"] is None else f"第 {fmt(x['own'])} 词"
         late = x["own"] is None or x["own"] > x["high"]
@@ -202,6 +211,8 @@ def report_lines(r, today=None):
         out.append(f"  每天更几章：同类 {p['pace']['low']}–{p['pace']['high']} 章，中间值 {fmt(p['pace']['mid'])} 章" + (f"；你打算每天 {p['per_day']} 章" if p["per_day"] else ""))
         out.append(f"  你写了 {r['written']} 章，平均每章 {p['average_words']:,} 词；照同类的速度只够发 {p['days_of_stock']} 天")
     c, t = r["chart_titles"], r["title"]
+    if "books" in male:
+        return out + sample_note(r, today)
     out += ["", f"【书名】榜上 {c['n']} 本",
             f"  长度 {c['chars']['low']}–{c['chars']['high']} 个字符，中间值 {fmt(c['chars']['mid'])}" + (f"；你的 {t['chars']} 个" if t else ""),
             f"  用 I / My 的 {c['first_person']} 本，带冒号的 {c['colon']} 本，带 System 的 {c['system']} 本，带倍数（如 10,000x）的 {c['multiplier']} 本"]
@@ -218,6 +229,11 @@ def report_lines(r, today=None):
     if r["synopsis_words"]:
         q = r["synopsis_words"]
         out.append(f"【简介】一半的书在 {q[0]}–{q[2]} 词之间，中间值 {q[1]}（包含作者公告和加更规则，纯简介会更短）")
+    return out + sample_note(r, today)
+
+
+def sample_note(r, today=None):
+    a, out = r["about"], []
     age = ((today or dt.date.today()) - dt.date.fromisoformat(a["date"])).days
     out += ["", f"样本：{a['date']} 的 Webnovel 男频公开榜单，前 3 章只量了 {r['measured']} 本。"
             + (f"用了你自己的 {'、'.join(a['own_tables'])}。" if a["own_tables"] else "")]
@@ -249,7 +265,7 @@ def main():
         return 2
     import webnovel  # noqa: E402
     proj = webnovel.resolve_project(a.book_dir)
-    r = analyze(a.book_dir, proj["chapters"], a.book_title or english_title(proj), a.per_day, a.paywall or proj.get("paywall"))
+    r = analyze(a.book_dir, proj["chapters"], a.book_title or english_title(proj), a.per_day, a.paywall or proj.get("paywall"), channel=proj["channel"])
     print(json.dumps(r, ensure_ascii=False, indent=2) if a.json else "\n".join(report_lines(r)))
     return 0
 

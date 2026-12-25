@@ -32,7 +32,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-VERSION = "4.1"
+VERSION = "4.2"
 # MGS (minimum guarantee) counts words per DAY; words_per_chapter is the per-chapter quality range
 MGS_DAILY_WORDS = 1500
 SCRIPT_DIR = Path(__file__).resolve().parent
@@ -334,6 +334,9 @@ def print_blockers(r):
     items = list(r["qa"].items())
     for label, test in (("over the word target", lambda q: q["word_count_status"] == "LONG"),
                         (f"AI-tell signals above {qa_check.AI_PASS}", lambda q: q["ai_score"] > qa_check.AI_PASS),
+                        ("maybe a literal translation, look at it", lambda q: q["issues"]["check_terms"]),
+                        ("she forgives him: has he paid for it on the page?", lambda q: q["issues"]["fl_forgiveness"]),
+                        ("a scene with force: it must not read as romance", lambda q: q["issues"]["fl_force"]),
                         ("ending closes the scene", lambda q: q["hook_type"] == "none"),
                         ("read the ending yourself; no hook word, which is common on the charts too", lambda q: q["hook_type"] == "unclear"),
                         ("no blank lines between paragraphs", lambda q: q["issues"]["missing_blank_lines"])):

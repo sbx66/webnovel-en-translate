@@ -28,7 +28,7 @@ import qa_check  # noqa: E402
 
 TAG = r"(?:said|asked|replied|whispered|muttered|shouted|snapped|called|answered|added|told|yelled|growled|sneered|laughed|sighed|rasped|murmured)"
 QUOTE = re.compile(r"[\"“]([^\"”]+)[\"”]")
-TITLED_NAME = r"((?:Mr\.|Mrs\.|Ms\.|Dr\.)\s+[A-Z][a-z]+|[A-Z][a-z]+(?: [A-Z][a-z]+)?)"
+TITLED_NAME = r"((?:Mr\.|Mrs\.|Ms\.|Dr\.)\s+[A-ZÀ-ÖØ-Þ][a-zß-öø-ÿ]+|[A-ZÀ-ÖØ-Þ][a-zß-öø-ÿ]+(?: [A-ZÀ-ÖØ-Þ][a-zß-öø-ÿ]+)?)"
 FIRST_PERSON_TAG = re.compile(
     r"(?:[\"”]\s*,?\s*I\s+" + TAG + r"\b|\bI\s+" + TAG + r"\s*(?:,|:|\s+to\b|\s+him\b|\s+her\b|\s+them\b|\s*[\"“]))"
 )
@@ -42,7 +42,7 @@ NOT_SPEAKER = {
     "October", "November", "December", "English", "Spanish", "Chinese",
 }
 SWEAR = re.compile(r"\b(?:damn|hell|shit|fuck\w*|crap|bastard|bloody|ass|bitch)\b", re.I)
-CONTRACTION = re.compile(r"\b\w+'(?:t|s|re|ve|ll|d|m)\b", re.I)
+CONTRACTION = re.compile(r"\b\w+['’](?:t|s|re|ve|ll|d|m)\b", re.I)
 FORMAL = re.compile(r"\b(?:cannot|shall|must|therefore|however|perhaps|indeed|certainly|regarding|pursuant)\b", re.I)
 COMMON = set("""the a an and or but of to in on at for with it is are was were be been i you he she they we me him her
 them my your his our their this that what who not no yes do does did don't i'm it's you're just so if then

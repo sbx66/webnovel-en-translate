@@ -1,7 +1,7 @@
 ---
 name: webnovel-en-translate
 description: >-
-  Webnovel 英文网文出海与原创全流程技能 v4.1（仅限英文/出海网文，不用于纯中文去AI味）：
+  Webnovel 英文网文出海与原创全流程技能 v4.2（仅限英文/出海网文，不用于纯中文去AI味）：
   全自动写一章或一路写到投稿（定爽点 → 写 → 四个智能体同时审 → 改 → 盲比 → 零参考新读者试读 → 交稿），
   中文网文英译（Translate）与英文原创（Original）、男频 ML / 女频 FL、爽点台账、黄金三章检查、
   1~N 章连读诊断与后续剧情推演、英文去 AI 味、书名与章节标题、角色卡、Story Bible 防吃书、
@@ -11,7 +11,7 @@ description: >-
   "能不能签约""做投稿包""起英文书名""数据分析/哪一章掉读者"时使用。
 ---
 
-# Webnovel EN v4.1：自动写审改 × 译写双模式 × 男女双频道
+# Webnovel EN v4.2：自动写审改 × 译写双模式 × 男女双频道
 
 ## 一、入口：直接做，还是给菜单
 
@@ -19,7 +19,7 @@ description: >-
 - 用户只是打开了本 Skill，或者意思不明 → 先看当前目录有没有小说项目（`chapters/`、`正文/`、`book_config.json`），有就附一行状态（书名、章数、总词数），再给菜单，让他回数字或大白话：
 
 ```text
-📖 Webnovel 英文网文工作台 v4.1 —— 回复数字 [1-9]：
+📖 Webnovel 英文网文工作台 v4.2 —— 回复数字 [1-9]：
 
   [1] 🆕 开新书            定男频/女频 → 拆同类热门书 → 书名、简介、大纲 → 建目录
   [2] ✍️ 自动写下一章       写 → 四个智能体同时审 → 改 → 新读者试读 → 给你看（想一步步来、翻译中文稿也选这个）
@@ -120,6 +120,7 @@ python3 scripts/webnovel.py auto <书> --chapter 5 --fix 1,3        # 用户回�
 | [payoff-engine.md](./references/payoff-engine.md) | 设计爽点、钩子，排接下来几章 |
 | [chart-craft.md](./references/chart-craft.md) | 写第 1–10 章：上榜书怎么开场、放系统、收尾、引评论 |
 | [channels.md](./references/channels.md) | 每次开工：男女频的爽点、文风、雷区 |
+| [female-lead.md](./references/female-lead.md) | 女频书的大纲、细纲、正文：感情线六步、追妻四级、题材、男主套话 |
 | [de-ai-rules.md](./references/de-ai-rules.md)、[dialogue.md](./references/dialogue.md)、[examples.md](./references/examples.md) | 去 AI 味、改对话、看改前改后 |
 | [localization.md](./references/localization.md)、[glossary.md](./references/glossary.md) | 翻译模式、术语 |
 | [opening-templates.md](./references/opening-templates.md)、[golden-three-benchmarks.md](./references/golden-three-benchmarks.md) | 写或改前 6 章 |

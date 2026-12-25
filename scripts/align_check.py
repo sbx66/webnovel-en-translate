@@ -199,7 +199,7 @@ def cjk_len(s):
 
 
 def en_words(s):
-    return len(re.findall(r"[A-Za-z0-9][A-Za-z0-9'’-]*", s))
+    return len(qa_check.words(s))
 
 
 def check(zh, en, glossary=None):

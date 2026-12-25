@@ -203,7 +203,7 @@ def parse_edits(raw, paras, must):
         elif cur is None or line.strip().startswith("```"):
             continue
         elif not cur["in_text"] and re.match(r"^\s*why\s*[:：]", line, re.I):
-            cur["why"] = re.split(r"[:：]", line, 1)[1].strip()
+            cur["why"] = re.split(r"[:：]", line, maxsplit=1)[1].strip()
         elif not cur["in_text"] and re.match(r"^\s*-{3,}\s*$", line):
             cur["in_text"] = True
         elif cur["in_text"]:
@@ -664,7 +664,7 @@ class Chapter:
         if not has_content(self.outline()):
             arcs = "the logline, the first two arcs, a rough ending, then " if self.n <= 3 else ""
             miss.append(f"outline in {p['outline']}: {arcs}a beat sheet for each of Ch.{self.n}-{self.n + 4} under a heading like \"### Ch.{self.n}\" "
-                        "(goal, obstacle, turn, payoff, ending). Keep the direction the author already set.")
+                        "(goal, obstacle, turn, payoff, ending). Keep the direction the author already set." + (packs.FL_SETUP if self.channel == "FL" and self.n <= 3 else ""))
         return miss
 
     def seed_ledger(self, gap):
@@ -701,7 +701,7 @@ class Chapter:
         return self.ask("plan", say, self.agents([("mid", task, out)]))
 
     def brief(self):
-        r = thrills.review(self.ledger(), self.n)
+        r = thrills.review(self.ledger(), self.n, self.channel)
         wait = [f"- {e['id']} {e['what']}（第 {e['planted']} 章埋下，最晚第 {thrills.deadline(e)} 章）" for e in r["open"]]
         out = ["# Context", "", "## A. What readers are waiting for", *(wait or ["- nothing yet: this chapter has to plant the first thing"]), *[f"- 提醒：{t}" for t in r["tips"]]]
         last = self.last_requests()
@@ -709,7 +709,7 @@ class Chapter:
         recent = [f"- Ch.{c['n']}: payoff {thrills.payoff_label(c['type']) or '-'} ({c['size']}), ending {'/'.join(x for x in (c['hook'], c['form']) if x) or '-'}" for c in r["recent"]]
         out += ["", "## C. The last chapters (do not repeat their pattern)", *(recent or ["- none"])]
         rules = [packs.POSITION[k] for k, on in (
-            ("first", self.n == 1), ("three", self.n <= 3), ("three_fl", self.n <= 3 and self.channel == "FL"), ("ten", self.n <= 10), ("later", self.n > 10),
+            ("first", self.n == 1), ("three", self.n <= 3), ("three_fl", self.n <= 3 and self.channel == "FL"), ("fl", self.channel == "FL" and self.proj["mode"] != "translate"), ("ten", self.n <= 10), ("later", self.n > 10),
             ("before_wall", self.paywall and self.n == self.paywall - 1), ("wall", self.paywall and self.n == self.paywall)) if on]
         out += ["", "## D. What this position in the book needs", *[f"- {x}" for x in rules]]
         so_far = self.story_so_far()
@@ -821,7 +821,7 @@ class Chapter:
                         f"- Payoff ({pay.get('type', '')}): {text_of(pay.get('what'))}", f"- Who sees it: {text_of(pay.get('witness'))}",
                         f"- What the reader wants next: {text_of(pay.get('next_want'))}", f"- At the end: {text_of(p.get('after'))}", f"- New risk: {text_of(p.get('new_risk'))}",
                         f"- Ending ({shape}): {text_of(end.get('what'))}", f"- The question it leaves: {text_of(end.get('question'))}"]
-                write(task, packs.fill(packs.DRAFT, plan="\n".join(plan), title=clean_title(text_of(p.get("title"))), **common))
+                write(task, packs.fill(packs.DRAFT, channel_rules=packs.DRAFT_CHANNEL[self.channel], plan="\n".join(plan), title=clean_title(text_of(p.get("title"))), **common))
         if not out.is_file():
             return self.ask("draft", f"第 {self.n} 章：开始写正文", [f'Open "{task}" and do what it says (you, or a fresh agent on your strongest model).'])
         text = qa_check.normalize_paragraphs(read(out))
@@ -848,7 +848,10 @@ class Chapter:
         """Worn-out writing habits a script can point at. Hints for one pass by the writer, never a reason to stop."""
         iss = self.checks(text)["issues"]
         out = []
-        for key, hint in (("explains_theme", "the narrator explains what it meant; cut it"), ("body_reactions", "feelings done with body parts; use an action, a plain sentence, or nothing"),
+        for key, hint in (("explains_theme", "the narrator explains what it meant; cut it"), ("fl_stock_lines", "stock lines about the hero; give him one habit or choice of his own instead"),
+                          ("fl_forgiveness", "she forgives him; make sure he has paid for it on the page, or hold it back"),
+                          ("fl_force", "a scene with force; it must not read as romance, and her no has to count"),
+                          ("check_terms", "maybe a literal translation; change it only if it is one"), ("body_reactions", "feelings done with body parts; use an action, a plain sentence, or nothing"),
                           ("smell_imagery", "many smells; keep one at most"), ("recites_setting", "somebody says what both already know"),
                           ("names_in_dialogue", "people keep calling each other by name"), ("announced_insight", "announces that something matters"),
                           ("emotion_labeling", "stock emotion phrase"), ("contrast_framing", "not X but Y"), ("flat_ending", "the last line closes the scene")):
@@ -907,7 +910,7 @@ class Chapter:
         elif who == "story":
             cast = self.web.select_active_cards(self.proj["cards"], text, self.proj["narrator"])
             cards = "\n\n".join(f"### {c}\n{t}" for c, t in cast) or self.settings_digest(5000)
-            body = packs.fill(packs.STORY, cast=cards, outline=self.outline(), before=self.before_block("The chapter before it"), chapter=chapter, out=out, max=6)
+            body = packs.fill(packs.STORY, channel_rules=packs.STORY_CHANNEL[self.channel], cast=cards, outline=self.outline(), before=self.before_block("The chapter before it"), chapter=chapter, out=out, max=6)
         elif who == "facts":
             older = [k for k in self.files if k < self.n - 2]
             body = packs.fill(
@@ -1013,7 +1016,7 @@ class Chapter:
 
         def where(found):
             s = re.sub(r"^x\d+: ", "", found)
-            return next((i for i, p in enumerate(paras, 1) if s and s in p), None)
+            return next((i for i, p in enumerate(paras, 1) if s and s in qa_check.straight(p)), None)
 
         if self.run["mode"] != "write":
             for b in self.hard_errors(text):
@@ -1022,6 +1025,7 @@ class Chapter:
             vote("weak_hook", len(paras), "结尾把这一场收住了，没有留下悬念", "删掉收尾句，停在问题最尖的地方")
         for key, code, problem, fix in (
                 ("body_reactions", "cliche_body", "用身体反应代替情绪的句子太多", "换成动作、直说，或者干脆删掉"),
+                ("fl_stock_lines", "cliche_body", "写男主的套话太多", "换成他独有的一个习惯或一个选择"),
                 ("explains_theme", "over_explained", "旁白在替读者总结意义", "删掉这句"),
                 ("recites_setting", "exposition_dialogue", "人物在念双方都知道的设定", "换成争执或只露一半"),
                 ("names_in_dialogue", "voice_same", "对话里反复叫对方名字", "删掉大部分称呼"),
@@ -1512,7 +1516,7 @@ class Chapter:
         if row:
             out.append("- 这一章：" + (f"{thrills.SIZES[row['size']]}·{thrills.payoff_label(row['type'])}，{row['what']}" if row["size"] != "none" else "没有兑现爽点"))
             out.append(f"- 局面：{row['before']} → {row['after']}")
-        r = thrills.review(led, self.n + 1)
+        r = thrills.review(led, self.n + 1, self.channel)
         out += [f"- 读者还在等：{e['what']}（第 {e['planted']} 章埋下）" for e in r["open"][:6]] + [f"- 提醒：{t}" for t in r["tips"][:5]]
         out += ["", "## 检查结果", ""]
         panel = "、".join(REVIEWERS[x] for x in run.get("reviewers", []))

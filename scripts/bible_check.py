@@ -50,7 +50,7 @@ def _register_name(names, raw_name, gender):
     clean = re.sub(r"[*`]", "", raw_name).strip()
     for part in re.split(r"\s*[/,(（]\s*", clean):
         part = re.sub(r"^(?:Mr\.|Mrs\.|Ms\.|Dr\.)\s+", "", part.strip(" )）")).strip()
-        if part and re.match(r"[A-Z]", part):
+        if part and re.match(r"[A-ZÀ-ÖØ-Þ]", part):
             names.setdefault(part, gender)
             if gender:
                 names[part] = gender
@@ -160,7 +160,7 @@ def check(bible_text, chapters):
     for fname, text in chapters:
         body = re.sub(r"^#.*$", "", text, flags=re.M)
         body = re.sub(r"\[[^\]]*\]", " ", body)
-        for m in re.finditer(r"(?<![.!?\"“'‘—])(?<![.!?\"“]\s)(?<!^)\b([A-Z][a-z]{2,})\b", body, re.M):
+        for m in re.finditer(r"(?<![.!?\"“'‘—])(?<![.!?\"“]\s)(?<!^)\b([A-ZÀ-ÖØ-Þ][a-zß-öø-ÿ]{2,})\b", body, re.M):
             w = m.group(1)
             if w in NOT_NAMES:
                 continue

@@ -20,13 +20,16 @@ import re
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import qa_check  # noqa: E402
+
 MILESTONES = [(4000, "Vetting: polish cover, synopsis, Ch.1-3"),
               (12000, "Contract application opens")]
 
 
 def words(s):
     s = re.sub(r"^#.*$", "", s, flags=re.M)
-    return len(re.findall(r"[A-Za-z0-9][A-Za-z0-9'’-]*", s))
+    return len(qa_check.words(s))
 
 
 def natural_key(p):

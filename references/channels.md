@@ -30,6 +30,8 @@
 
 ## 二、女频 FL（Female Lead）
 
+写大纲和正文前读 [female-lead.md](./female-lead.md)：感情线六步、追妻四级、六种题材、男主套话清单。
+
 **主流题材**：Werewolf（Lycan / Alpha / Luna）/ Billionaire CEO / Rebirth & Revenge / Villainess / Fake Heiress / Possessive Romance / BL
 
 **爽点引擎**

@@ -92,6 +92,25 @@ OUTLINE = """# Outline: {title}
 - Hook:
 """
 
+LOVE_LINE = """
+## Relationship line
+- What she wants that has nothing to do with him:
+- What he wants from her, and what he hides:
+- Her line: what makes her leave for good
+- His price: what he gives up before she softens
+- Heat level & ending (HE / open):
+
+| Stage | Chapters | What changes between them | Who caused it | What it costs |
+| :--- | :--- | :--- | :--- | :--- |
+| 1 Collide | | | | |
+| 2 Forced together | | | | |
+| 3 First trust | | | | |
+| 4 Break | | | | |
+| 5 His price | | | | |
+| 6 Her choice | | | | |
+
+"""
+
 PITCH = """# Pitch Pack: {title}
 
 ## Title candidates (score 0-10 each)
@@ -194,7 +213,10 @@ def main():
     (root / "book_config.json").write_text(json.dumps(config, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     (root / "story-bible.md").write_text(STORY_BIBLE.format(**fmt), encoding="utf-8")
     (root / "glossary.json").write_text(json.dumps({"积分": "Points"}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    (root / "outline.md").write_text(OUTLINE.format(**fmt), encoding="utf-8")
+    outline = OUTLINE.format(**fmt)
+    if ch == "FL":
+        outline = outline.replace("\n## Beat Sheets", LOVE_LINE + "## Beat Sheets")
+    (root / "outline.md").write_text(outline, encoding="utf-8")
     (root / "pitch-pack.md").write_text(PITCH.format(**fmt), encoding="utf-8")
     (root / "chapters" / ".gitkeep").write_text("", encoding="utf-8")
     (root / "characters" / ".gitkeep").write_text("", encoding="utf-8")

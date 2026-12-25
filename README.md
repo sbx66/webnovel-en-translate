@@ -10,7 +10,7 @@
 
 <br>
 
-![version](https://img.shields.io/badge/version-4.1-4F46E5?style=for-the-badge)
+![version](https://img.shields.io/badge/version-4.2-4F46E5?style=for-the-badge)
 ![python](https://img.shields.io/badge/python-3.9+-3776AB?style=for-the-badge&logo=python&logoColor=white)
 ![deps](https://img.shields.io/badge/依赖-零-22C55E?style=for-the-badge)
 [![Tests](https://img.shields.io/github/actions/workflow/status/sbx66/webnovel-en-translate/test.yml?branch=main&style=for-the-badge&label=tests)](https://github.com/sbx66/webnovel-en-translate/actions/workflows/test.yml)
@@ -338,10 +338,10 @@ python3 scripts/qa_check.py chapters/ --strict                  # 有不合格�
 
 ```text
 === tests/clean_chapter.md ===
-Words: 196 [SHORT]  |  AI score: 0/100 [PASS]  |  Dashes/1k: 0.0
-Sentences: 19  mean 10.3  stdev 5.23 (<4.5 = too uniform)
-Dialogue ratio: 18%  |  -ly adverbs/1k: 0.0
-Reader appeal: 100/100 [A]  opening 20  ending 25  payoff 20  dialogue 15  mobile 20
+Words: 174 [SHORT]  |  AI score: 0/100 [PASS]  |  Dashes/1k: 0.0  |  MATTR: 0.781
+Sentences: 22  mean 7.9  stdev 6.58 (<4.5 = too uniform)
+Dialogue ratio: 21%  |  -ly adverbs/1k: 0.0  |  Hook: system
+Reader appeal (ML): 100/100 [A]  opening 20  ending 25  payoff 20  dialogue 15  mobile 20
 RESULT: NEEDS WORK          # 只因为样章太短；分数不影响结果
 ```
 
@@ -350,6 +350,8 @@ RESULT: NEEDS WORK          # 只因为样章太短；分数不影响结果
 | 类别 | 检查项 |
 | :--- | :--- |
 | 🔴 硬性错误（直接不合格） | 汉字 / 全角残留、直译雷区（integral、copy dungeon 等）、AI 提示词残留（"Certainly! Here is the next chapter"）、大段重复、低于字数下限 |
+| 🟡 可能是直译（只提醒） | cleared the copy、golden finger、return cash、workdesk：正常英文里也会出现，看一眼再决定 |
+| 💗 女频专项（只提醒） | 写男主的套话（his eyes darkened、smirked、sparks shot）过多、女主原谅他的那一句、强迫场面 |
 | 🤖 AI 句式 | not just…but、wasn't…it was、not because…but because、Not X. Not Y. Just Z.、自问自答（The worst part? He knew.）、镜像对称句、强行三连、自夸洞察（That's the real unlock）、句尾 -ing 从句 |
 | 👁️ 视角与信息密度 | 套话式情绪标签（a mix of anger and…、a flicker of doubt）、身体反应和气味写太多、旁白替读者总结意义、Then / Meanwhile 等连接词开头过密 |
 | 💬 对话 | 念双方都知道的设定（As you know…）、反复叫对方名字 |
@@ -480,7 +482,7 @@ python3 scripts/webnovel.py peers 书的文件夹 --book-title "英文书名" --
 | 书名长度 | 9–70 字符，60 本里 40 本超过 42 字符 |
 
 - 样本小，而且只有上榜的书，所以只能说明“大家这么写”，不能说明“这么写就会火”
-- 不含女频；样本超过 120 天会提醒你更新，也可以把自己取的表放进 `对标/同类书/` 替换（取样规则见 [deconstruct.md](references/deconstruct.md)）
+- 不含女频：女频书跑 `peers` 会先说明这一点，不拿男频数字下结论；样本超过 120 天会提醒你更新，也可以把自己取的表放进 `对标/同类书/` 替换（取样规则见 [deconstruct.md](references/deconstruct.md)）
 
 </details>
 
@@ -583,7 +585,7 @@ python3 -m unittest discover tests
 | :--- | :---: | :--- |
 | 开头钩子 | 20 | 前两段出现冲突、对白或具体数字 |
 | 章末钩子 | 25 | 没有把场景收死；看不出类型时不扣分，交给人读 |
-| 爽点密度 | 20 | 有系统弹窗的章或女频每千词至少 3 个，其他男频章至少 1 个：奖励、数值上涨、旁人震惊、打脸 |
+| 爽点密度 | 20 | 有系统弹窗的章每千词至少 3 个，其他章至少 1 个：奖励、数值上涨、旁人震惊、打脸 |
 | 对白占比 | 15 | 男频 10%–70%，女频 25%–60% |
 | 手机可读性 | 20 | 段落短，没有文字墙 |
 
@@ -652,6 +654,7 @@ webnovel-en-translate/
 │   ├── test_v40_book.py        # v4.0 连写、旧书接入、按编号改、翻译模式
 │   ├── test_v40_tools.py       # v4.0 台账、新质检项、投稿包、菜单和文档
 │   ├── test_v41.py             # v4.1 答非所问、停下再接、不重号、不覆盖
+│   ├── test_v42.py             # v4.2 弯引号、误判、重音字母、女频
 │   └── auto_agents.py          # 测试用的假智能体
 └── references/                 # AI 按需读取，不会一次全读
     ├── official-rules.md       # 官方规则一页：门槛、AI、前三章、简介、拒签原因（带链接和日期）
@@ -659,6 +662,7 @@ webnovel-en-translate/
     ├── payoff-engine.md        # 爽点引擎：五步、男频女频爽点库、章末钩子、热门书结构
     ├── dialogue.md             # 对话专项
     ├── channels.md             # 男频 / 女频规则包
+    ├── female-lead.md          # 女频手册：感情线六步、追妻四级、六种题材、男主套话
     ├── de-ai-rules.md          # 去 AI 味规则：剧情层、句式、情绪写法、评分标尺
     ├── examples.md             # Before / After 对照
     ├── glossary.md             # 术语表与直译避坑
@@ -743,6 +747,7 @@ webnovel-en-translate/
 
 | 版本 | 内容 |
 | :--- | :--- |
+| **v4.2** <sub>2026-12</sub> | **修漏报和误判，女频加强**：弯引号（’）的稿子不再漏掉大半 AI 句式；`cleared the copy`、`golden finger`、`return cash`、`workdesk` 这类有歧义的词改为提醒，不再判不合格；章末“危险”不再只看一个词；`José` 这类带重音的名字能认了。女频：爽点不再把 Alpha、Luna、mate、contract 当爽点；新增 [female-lead.md](references/female-lead.md)、两种爽点（挽回代价、立规矩）、感情线停滞和原谅太快的提醒、男主套话检查、大纲里的感情线表；`auto` 的写手和审稿人按女频规则写和审；`peers` 不再拿男频样本评女频书 |
 | **v4.1** <sub>2026-12</sub> | **把上榜书的写法并进自动写作，修掉五处卡死**：新增 `peers`（和 60 本男频上榜书比开头、节奏、收费章、书名）和 `chart-craft.md`（24 章实读笔记，只有数字和方法，不含正文）；结尾细分成七种，不再逼着章章有危险；`auto` 遇到格式不对的回答会重试而不是崩溃，审完最后一章能接着写，`--stop` 后不带参数就接着写，不覆盖已有的章；爽点台账不再重号；没写字数配置的书按官方建议 1,500–2,000 词写；删掉一个失效链接 |
 | **v4.0** <sub>2026-12</sub> | **全自动写审改，写完直接打投稿包**：新增 `auto`（定爽点 → 写 → 四个智能体同时盲审 → 改 → 逐处盲比、没变好退回 → 零参考新读者试读 → 交稿页，可连写、可断点续跑、可回“改 1、3”）、`thrills`（爽点台账）、`submit`（投稿包）；新增官方规则、爽点引擎、对话专项、自动写作四份指南；**更正**：Webnovel 有公开的 AI 规定（旧版写“没查到”）；去掉 100 分评估表和模拟录用决定书，改成对照官方拒签原因的风险清单；情绪规则重写（可以直说，少写身体反应和气味）；新增剧情层检查；新书默认每章 1,500–2,000 词；`SKILL.md` 精简；修正导出纯文本时分场符 `***` 和章内小标题丢失、按卷命名的文件（`vol1_ch12`）认错章号 |
 | **v3.7** <sub>2026-12</sub> | **数据分析**：新增 `data`，读后台数据，用大白话说出读者在哪一章走掉（并引出那章结尾）、周对周涨跌、改动前后变化；人太少、章节太新、付费墙都不会误判成写得差 |

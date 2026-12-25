@@ -70,12 +70,9 @@ TRAILING_ING = r",\s+(?:highlighting|symbolizing|showcasing|ensuring|reflecting|
 FILTER = r"\b(?:he|she|they|i|we)\s+(?:felt|realized|noticed|saw|heard|wondered)\b"
 TRAPS = {
     r"\b\d[\d,]*\s+integrals?\b|\b(?:earn(?:ed)?|gain(?:ed)?|spen[dt]|deduct(?:ed)?|redeem(?:ed)?|exchange(?:d)?)\s+(?:\w+\s+){0,2}integrals?\b(?!\s+(?:part|role|to|piece|component|member))": "积分 -> Points",
-    r"\b(?:enter(?:s|ed|ing)?|clear(?:s|ed|ing)?|raid(?:s|ed|ing)?)\s+(?:the\s+|a\s+|this\s+)?copy\b|\bcopy\s+(?:dungeon|boss|clear|instance)\b": "副本 -> Dungeon / Instance",
-    r"\bworkdesk\b": "工作台 -> Crafting Bench",
-    r"\breturn cash\b": "返现 -> Cashback / Rebate",
+    r"\bcopy\s+(?:dungeon|boss|instance)\b": "副本 -> Dungeon / Instance",
     r"\bkrypton gold\b": "氪金 -> Top-up / Pay-to-Win",
     r"\bexplode rate\b": "爆率 -> Drop Rate",
-    r"\bgolden finger\b": "金手指 -> Cheat (consider)",
     r"\bbrush new\b": "刷新 -> Refresh / Respawn",
 }
 _HOST_VERB = (r"(?:has|have|is|will|must|may|can|cannot|gains?|gained|receives?|received|earns?|earned|obtains?|obtained|"
@@ -83,6 +80,13 @@ _HOST_VERB = (r"(?:has|have|is|will|must|may|can|cannot|gains?|gained|receives?|
 # Inside a [system panel] or beside the system itself, "host" is a literal 宿主
 TRAPS[rf"\[(?:[^\]\n]*[\s:!.,])?host(?:'s|’s)?[,:]?\s+{_HOST_VERB}\b[^\]\n]*\]"] = "宿主 -> use the name or 'you'"
 TRAPS[r"\b(?:congratulations(?: to)?,? (?:the )?host|dear host|bound to (?:the|its|a) (?:new )?host)\b"] = "宿主 -> use the name or 'you'"
+# Ambiguous: often a literal translation, but also ordinary English ("cleared the copy from his desk"). Shown for review only.
+MAYBE_TRAPS = {
+    r"\b(?:enter(?:s|ed|ing)?|clear(?:s|ed|ing)?|raid(?:s|ed|ing)?)\s+(?:the\s+|a\s+|this\s+)?copy\b(?!\s+(?:dungeon|boss|instance)\b)|\bcopy clear\b": "副本 -> Dungeon / Instance",
+    r"\bworkdesk\b": "工作台 -> Crafting Bench",
+    r"\breturn cash\b": "返现 -> Cashback / Rebate",
+    r"\bgolden finger\b": "金手指 -> Cheat",
+}
 # Ambiguous: 宿主 mistranslation, or simply a party host. Shown for review, never an automatic fail.
 AMBIGUOUS_HOST = r"\bthe host\b(?!\s+(?:of|family|city|country|nation|club|team|said|smiled|nodded))"
 # Ordinary closing beats: the scene is over, so money or a stray "wrong" nearby is not a hook
@@ -111,10 +115,31 @@ PAYOFF_ML = (
     r"\b(?:level(?:ed)? up|reward|unlocked|promoted|bought the|deposited|landed|hit (?:my|his) account|"
     r"paid in full|breakthrough|rank(?:ed)? up|surged|crushed|fired|banned|delisted)\b"
 )
+# Things that happen between people. Titles and set dressing (alpha, luna, mate, contract, heiress) are not payoffs:
+# a werewolf book says "Alpha" on every page.
 PAYOFF_FL = (
-    r"\b(?:reject(?:ed)?|divorc(?:e|ed)|signed the papers|unclasped|walked out|on (?:his|her) knees|"
-    r"beg(?:ged|ging)?|mate|alpha|luna|lycan|contract|heiress|froze|obsess(?:ed|ion)?|jealous|"
-    r"chose (?:her|him)|never come back|too late)\b"
+    r"\b(?:reject(?:s|ed)?|divorced|divorce papers|signed the papers|unclasped|took off (?:her|the|my) ring|walked out|"
+    r"on (?:his|her) knees|begged|begging|froze|jealous\w*|kissed|confess(?:ed|ion)|proposed|chose (?:her|him|me)|"
+    r"never (?:come|came|coming) back|too late|(?:stepped|stood|moved) (?:in front of|between)|shielded (?:her|me)|"
+    r"defended (?:her|me)|believed (?:her|me)|claimed (?:her|me)|marked (?:her|me)|turned (?:him|her) down|"
+    r"she'?s (?:with me|my (?:wife|mate|fianc[ée]e))|i'?m (?:pregnant|leaving you|not your))\b"
+)
+# Stock lines about the hero that every romance serial already has. One is genre, a handful reads as machine-made.
+_HE = r"(?:his|her|my)"
+FL_STOCK = (
+    rf"\b{_HE} (?:eyes|gaze) (?:darkened|blazed|smou?ldered|flashed|glinted|turned (?:cold|icy|dark)|went (?:cold|dark))\b|"
+    r"\b(?:obsidian|onyx|sapphire|emerald|smou?ldering|chiseled|sculpted|piercing) (?:[a-z]+ )?(?:eyes|gaze|jaw|jawline|features|face)\b|"
+    r"\bsmirk(?:s|ed|ing)?\b|\bchuckled darkly\b|\bdark chuckle\b|\b(?:husky|velvety|gravelly) voice\b|\blow growl\b|"
+    r"\b(?:sparks|electricity|a jolt|tingles) (?:[a-z]+ )?(?:shot|ran|raced|flew|crackled|danced|spread)\b|"
+    r"\btucked (?:a|the) (?:[a-z]+ )?strand\b|\btowered over (?:her|me)\b|\blike a predator\b|\btime (?:seemed to )?(?:stopped|stop|stood still)\b|"
+    r"\b(?:masculine|intoxicating|commanding|domineering|icy) (?:scent|presence|aura)\b"
+)
+# Two things female-lead readers write angry reviews about. A script cannot judge either, so it only points.
+FL_FORGIVE = r"\b(?:she|I)(?: had|'d)?(?: already| finally)? forg(?:ave|iven) him\b|\bI forgive you\b"
+FL_FORCE = (
+    r"\bignor(?:ed|ing) (?:her|my) (?:protests?|struggles?|pleas?|refusal)\b|\bdespite (?:her|my) (?:protests?|struggles?|resistance)\b|"
+    r"\b(?:she|I) (?:tried|struggled) to (?:pull|push|break|wriggle) (?:him |his hands? )?(?:away|free|off)\b|"
+    r"\bforced (?:a kiss|himself on|(?:his )?(?:lips|mouth|tongue))\b|\bpinned (?:her|me) (?:down|to|against)\b"
 )
 
 SENSORY = {
@@ -170,6 +195,7 @@ TRICOLON = (
     + rf"|{_ABSTRACT}, {_ABSTRACT},? and [A-Za-z]{{3,}}|{_ABSTRACT}, [A-Za-z]{{3,}},? and {_ABSTRACT}"
     + rf"|[A-Za-z]{{3,}}, {_ABSTRACT},? and {_ABSTRACT})\b"
 )
+UPPER, LOWER = "A-ZÀ-ÖØ-Þ", "a-zß-öø-ÿ"  # letters for names: José, Élodie, Zoë
 CJK = re.compile(r"[\u4e00-\u9fff\u3000-\u303f\uff00-\uffef]+")
 
 
@@ -258,8 +284,13 @@ def split_sentences(text):
     return [s.strip() for s in parts if re.search(r"[A-Za-z]", s)]
 
 
+def straight(text):
+    """Curly apostrophes as straight ones, so a rule for "wasn't" also sees "wasn’t". The length never changes."""
+    return text.replace("’", "'").replace("‘", "'")
+
+
 def words(s):
-    return re.findall(r"[A-Za-z0-9][A-Za-z0-9'’-]*", s)
+    return re.findall(rf"[{UPPER}{LOWER}0-9][{UPPER}{LOWER}0-9'-]*", straight(s))
 
 
 def line_of(text, idx):
@@ -345,9 +376,9 @@ def said(text):
 
 def names_as_address(text):
     """Lines where a speaker calls the other person by name. People who are already talking rarely do."""
-    known = set(re.findall(r"(?<=[a-z,;] )([A-Z][a-z]{2,})\b", mask_quotes(text)))
+    known = set(re.findall(rf"(?<=[{LOWER},;] )([{UPPER}][{LOWER}]{{2,}})\b", mask_quotes(text)))
     return [(line_of(text, at), m.group(1)) for at, q in said(text)
-            for m in re.finditer(r"(?:^|, )([A-Z][a-z]{2,})(?=[,.!?]|$)", q) if m.group(1) in known]
+            for m in re.finditer(rf"(?:^|, )([{UPPER}][{LOWER}]{{2,}})(?=[,.!?]|$)", q) if m.group(1) in known]
 
 
 def overused_phrases(texts, sizes=(3, 4, 5), min_chapters=3, min_total=4, limit=12):
@@ -385,17 +416,22 @@ def is_dialogue_sentence(s: str) -> bool:
 
 
 # Hook Classifier: aligned with reader_appeal ending check & restrained modern serial hooks
+_WHOM = r"(?:him|her|them|me|us|you)"
+_LURKER = r"(?:someone|somebody|something|voice|footsteps?|steps|shadow|figure|hand|breath\w*|growl\w*|laugh\w*|whisper\w*|click\w*|creak\w*)"
+# Everyday uses of the danger words, taken out before the ending is classified
+HARMLESS = (r"\b(?:nothing|anything|not|never|[a-z]+n't)\b[^.!?]{0,20}\bwrong\b|\bblood (?:drive|pressure|test|type|sugar|bank|orange)\w*|"
+            r"\bdead (?:tired|end|serious|weight|battery)\b|\bkill(?:ed|ing)? (?:time|the (?:lights?|engine|mood))\b|\bglue gun\b|\bbutter knife\b")
 HOOK_TYPES = [
     ("system", r"\[[^\]]+\]\s*$|\b\d{1,2}:\d{2}:\d{2}\W*$"),
     ("question", r"\?[\"”']?\s*$|\bwho are you\b"),
-    ("danger", r"\b(?:blood|dead|kill\w*|gun|knife|scream\w*|attack\w*|behind (?:him|her|them)|"
-               r"vanished|impossible|(?<!nothing )(?<!nothing was )(?<!nothing's )(?<!anything )wrong|trap|siren\w*|arrest\w*|evict\w*|deactivat\w*|banned)\b"),
+    ("danger", rf"\b(?:blood|dead|kill\w*|gun|knife|scream\w*|attack\w*|{_LURKER} [^.!?]{{0,40}}\bbehind {_WHOM}|behind {_WHOM},? [^.!?]{{0,20}}\b{_LURKER}|"
+               r"vanished|impossible|wrong|trap|siren\w*|arrest\w*|evict\w*|deactivat\w*|banned)\b"),
     ("reveal", r"\b(?:it was (?:him|her)|the truth|secret|recogni[sz]ed|identity|"
                r"on the back|handwriting|found our|meant one (?:guy|man|woman|person)|"
                r"owes me|apology,? in writing|screenshotted|hit send)\b"),
     ("arrival", r"\b(?:phone (?:rang|buzzed|vibrated)|let it ring|swiped to answer|knock(?:ed|ing)?|"
                 r"door(?:bell)? (?:rang|opened|creaked)|typed:|on my way|footsteps)\b"),
-    ("emotion", r"\b(?:kiss(?:ed)?|in tears|heart (?:stopped|dropped|sank|skipped|pounded)|i love you|betray(?:ed)?|divorce|reject(?:ed)?|accepted)\b"),
+    ("emotion", r"\b(?:kiss(?:ed)?|in tears|heart (?:stopped|dropped|sank|skipped|pounded)|i love you|marry me|pregnant|betray(?:ed)?|divorce|reject(?:ed)?|accepted)\b"),
 ]
 
 
@@ -406,6 +442,7 @@ def hook_type(paras):
     """
     if not paras:
         return "none"
+    paras = [re.sub(HARMLESS, " ", straight(p), flags=re.I) for p in paras[-3:]]
     tail = " ".join(" ".join(paras[-3:]).split()[-65:]).strip()
     closing = paras[-1].strip()
     final = (split_sentences(closing) or [""])[-1]
@@ -435,8 +472,6 @@ def hook_type(paras):
     last_words = words(last_p)
     if 1 <= len(last_words) <= 5 and re.match(r"^[A-Z][a-z]+(?:\s+[A-Z][a-z]+)+\.?$", last_p):
         return "reveal"
-    if last_p.endswith(("!", '!"', "!”")):
-        return "danger"
     # No keyword matched. Quiet hooks ("Omar: what key") are real, so leave the call to a reader
     return "unclear"
 
@@ -464,6 +499,8 @@ def compute_mattr(toks, window=100):
 def check(text, exact_terms=None, banned_terms=None, wc_range=None, channel="ML", allow_host=False):
     wc_min, wc_max = wc_range or (WC_MIN, WC_MAX)
     channel = (channel or "ML").upper()
+    text = straight(text)
+    exact_terms, banned_terms = ([straight(t) for t in terms or []] for terms in (exact_terms, banned_terms))
     r = {"issues": {}, "channel": channel}
     body = re.sub(r"^#.*$", "", text, flags=re.M)
     wc = len(words(body))
@@ -511,6 +548,7 @@ def check(text, exact_terms=None, banned_terms=None, wc_range=None, channel="ML"
         for ln, m in find_all(p, text):
             traps.append((ln, f"{m} ({hint})"))
     iss["mistranslation_traps"] = traps
+    iss["check_terms"] = [(ln, f"{m} (if this is {hint})") for p, hint in MAYBE_TRAPS.items() for ln, m in find_all(p, text)]
     iss["check_host"] = [(ln, f"{m}: if this is 宿主, use the name or 'you'") for ln, m in find_all(AMBIGUOUS_HOST, text)] if not allow_host else []
 
     narration = mask_quotes(text)
@@ -519,6 +557,11 @@ def check(text, exact_terms=None, banned_terms=None, wc_range=None, channel="ML"
     smells = find_all(SMELL, narration)
     iss["smell_imagery"] = smells if len(smells) > 2 else []
     iss["explains_theme"] = find_all(THEME_LINE, narration)
+    fl = channel == "FL"
+    stock = find_all(FL_STOCK, narration) if fl else []
+    iss["fl_stock_lines"] = stock if len(stock) > max(2, 2 * per_k) else []
+    iss["fl_forgiveness"] = find_all(FL_FORGIVE, text) if fl else []
+    iss["fl_force"] = find_all(FL_FORCE, narration) if fl else []
     quotes = said(text)
     iss["recites_setting"] = [(line_of(text, at), m.group(0)) for at, q in quotes for m in re.finditer(EXPOSITION, q, re.I)]
     called = names_as_address(text)
@@ -647,6 +690,7 @@ def check(text, exact_terms=None, banned_terms=None, wc_range=None, channel="ML"
     score += min(6, len(iss["explains_theme"]) * 3)
     score += min(6, len(iss["recites_setting"]) * 3)
     score += 3 if iss["smell_imagery"] else 0
+    score += min(6, len(iss["fl_stock_lines"]))
     score += 3 if iss["names_in_dialogue"] else 0
     score += min(8, len(iss["metronome_rhythm"]) * 4)
     score += 4 if iss["connector_overuse"] else 0
@@ -668,6 +712,12 @@ def check(text, exact_terms=None, banned_terms=None, wc_range=None, channel="ML"
         r["review"].append(f"{wc}w is over the {wc_min:,}-{wc_max:,} target")
     if r["ai_score"] > AI_PASS:
         r["review"].append(f"AI-tell signals {r['ai_score']}/100")
+    if iss["check_terms"]:
+        r["review"].append("possible literal translations: " + ", ".join(sorted({m for _, m in iss["check_terms"]})[:4]))
+    if iss["fl_forgiveness"]:
+        r["review"].append(f"line {iss['fl_forgiveness'][0][0]}: she forgives him; has he paid for it on the page yet?")
+    if iss["fl_force"]:
+        r["review"].append(f"line {iss['fl_force'][0][0]}: a scene with force; make sure the book does not present it as romance")
     if ht == "none":
         r["review"].append("the ending closes the scene; check for a hook")
     elif ht == "unclear":
@@ -702,8 +752,8 @@ def reader_appeal(paras, wc, dialogue_ratio, walls, flat_ending, ht="none", chan
     payoff_pat = PAYOFF_COMMON + "|" + (PAYOFF_FL if channel == "FL" else PAYOFF_ML)
     hits = len(re.findall(payoff_pat, " ".join(paras), re.I))
     per_k = round(hits / max(wc / 1000, 0.2), 2)
-    # Charting chapters: median 5.3 per 1k in system books, 1.3 in books without a system
-    goal = 3 if channel == "FL" or any(p.startswith("[") for p in paras) else 1
+    # Charting chapters: median 5.3 per 1k in system books, 1.3 in books without a system (no female-lead sample yet)
+    goal = 3 if any(p.startswith("[") for p in paras) else 1
     pts["payoff"] = 20 if per_k >= goal else (12 if per_k >= goal / 3 else 4)
     if pts["payoff"] < 20:
         notes.append(f"Payoff ({channel}): {per_k:.1f} payoff beats per 1k words; aim for {goal}+ (reward, reaction, status/emotional flip)")

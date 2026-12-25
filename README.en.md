@@ -10,7 +10,7 @@ One sentence writes a chapter: plan the payoff, draft, four reviewers at once, r
 
 <br>
 
-![version](https://img.shields.io/badge/version-4.1-4F46E5?style=for-the-badge)
+![version](https://img.shields.io/badge/version-4.2-4F46E5?style=for-the-badge)
 ![python](https://img.shields.io/badge/python-3.9+-3776AB?style=for-the-badge&logo=python&logoColor=white)
 ![deps](https://img.shields.io/badge/dependencies-none-22C55E?style=for-the-badge)
 [![Tests](https://img.shields.io/github/actions/workflow/status/sbx66/webnovel-en-translate/test.yml?branch=main&style=for-the-badge&label=tests)](https://github.com/sbx66/webnovel-en-translate/actions/workflows/test.yml)
@@ -129,7 +129,7 @@ It works in four layers (words, sentence skeleton, rhythm, POV) and looks for pa
 | :--- | :---: | :--- |
 | Opening hook | 20 | Conflict, dialogue or a hard number in the first two paragraphs |
 | Ending hook | 25 | The scene is left open; an ending the script cannot classify is not marked down, a person reads it |
-| Payoff density | 20 | 3+ payoff beats per 1,000 words in chapters with system panels or female-lead books, 1+ in other male-lead chapters |
+| Payoff density | 20 | 3+ payoff beats per 1,000 words in chapters with system panels, 1+ in others. In female-lead books only events between people count, not words such as Alpha or mate |
 | Dialogue balance | 15 | 10–70% of words in dialogue (male lead), 25–60% (female lead) |
 | Mobile readability | 20 | Short paragraphs, no walls of text |
 

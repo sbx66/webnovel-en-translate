@@ -37,12 +37,12 @@ PREMISE_ML = re.compile(
 )
 PREMISE_FL = re.compile(
     r"\b(?:reject(?:ed)?|mate|alpha|luna|lycan|divorc(?:e|ed)|contract|reborn|heiress|"
-    r"betray(?:ed)?|engagement|pack|billionaire|ceo|duke|villainess)\b",
+    r"betray(?:ed)?|engagement|fianc[ée]e?|marri(?:ed|age)|marry|ex-husband|pregnan\w*|billionaire|ceo|duke|villainess)\b",
     re.I,
 )
 CONSTRAINT_RE = re.compile(
     r"\b(?:locked|capped|limit\w*|penalty|fine|debt|evict\w*|overdue|rent|banned|deactivat\w*|"
-    r"cost|price|rule|cannot|can't|must|deadline|hours left|blood|curse\w*|flaw|tax\w*)\b",
+    r"cost|price|rule|cannot|can['’]t|must|deadline|hours left|blood|curse\w*|flaw|tax\w*)\b",
     re.I,
 )
 HOOK_ROTATION_POOL = ["danger", "reveal", "question", "arrival", "system", "emotion"]

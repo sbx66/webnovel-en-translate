@@ -106,7 +106,7 @@ Read it first if you have not. Then write from this plan.
   other's names. A stranger should be able to tell two speakers apart with the tags covered.
 - Trust the reader. When the scene has shown it, do not say it again. No line about what this moment meant or what the
   lead had learned.
-- Not everything works out. Leave one thing awkward, lost or unfinished.
+<<channel_rules>>- Not everything works out. Leave one thing awkward, lost or unfinished.
 - Use the names, prices and times in the notes. Do not make up a number that touches money, dates or rules without
   checking it against them.
 - End on the planned ending and stop there.
@@ -199,7 +199,7 @@ The direction is settled. Do not propose another plot or another personality; sa
 6. Does the last page make the next chapter necessary, or does it close the scene and tidy up? (weak_hook, tidy_ending)
 7. Does anyone, the narrator included, explain the lesson? (preachy)
 8. Where does it stand still or explain the world? (slow, info_dump)
-
+<<channel_rules>>
 ## Answer
 
 Save only this JSON to:
@@ -495,11 +495,39 @@ POSITION = {
     "first": "Chapter 1: the promise in the synopsis starts here, on the first page. Within 150 words someone wants something and is in "
              "trouble. No world history, no scenery, no waking up. By WebNovel's own figures about a third of new readers finish Chapter 1.",
     "three": "Chapters 1-3: the selling point has to work once, with a result the reader can feel, before Chapter 3 ends.",
-    "three_fl": "Female-lead books: the male lead is on the page within the first three chapters, in a scene that makes somebody react.",
+    "three_fl": "Female-lead books: the male lead is on the page within the first three chapters, in a scene that makes somebody react. "
+                "By the end of Chapter 2 the heroine has made one decision nobody made for her. She may suffer through one chapter, not three.",
+    "fl": "Female-lead books: something between the two leads changes in this chapter, by one step, closer or further apart. The heroine makes "
+          "the choice the chapter turns on; the hero may help, but he does not solve it for her. If he hurt her, he pays before she softens, "
+          "and paying means losing something he wanted to keep, not gifts or a speech.",
     "ten": "Until at least Chapter 10 keep the distance between wanting and getting short. Slow chapters come later.",
     "later": "A quiet chapter is fine when it changes a relationship, shows who someone is, or plants something. It still ends on a question.",
     "before_wall": "The next chapter is the first paid one. End this one on the strongest cliffhanger of the arc, after a payoff and not in place of one.",
     "wall": "This is the first paid chapter. Answer the last cliffhanger at once, so paying feels right, then open something bigger.",
+}
+
+FL_SETUP = (" This is a female-lead book, so the outline also needs the relationship: what each of the two wants from the other and hides, "
+            "five to seven stages from first meeting to commitment with a chapter range for each, what would make her leave, what he will have to give up, "
+            "and one goal of hers that has nothing to do with him. See references/female-lead.md.")
+
+DRAFT_CHANNEL = {
+    "ML": "",
+    "FL": """- She acts. The turn of the chapter comes from something she decides, says or refuses, also when he is in the room.
+- The two leads want different things from the same conversation. Let a small act show what neither admits: who pays, who
+  waits, who remembered. Then break it off one beat before either says it.
+- Him: one habit, one blind spot, one line only he would say. No darkening eyes, smirks, growls, sparks or chiseled jaws.
+- Desire is fine, force is not romantic. When she says no, he stops, or the book treats him as the villain for it.
+- A rival has a reason of her own and is good at something. She is not there only to be slapped.
+""",
+}
+
+STORY_CHANNEL = {
+    "ML": "",
+    "FL": """9. Did anything change between the two leads, even by an inch? (no_change)
+10. Does the heroine turn the chapter herself, or is she rescued, lectured or carried through it? (too_easy, out_of_character)
+11. If he hurt her before: has he lost something real for it by now, or does she soften for free? (unmotivated)
+12. Is force, stalking or humiliation by the hero shown as proof of love? (out_of_character)
+""",
 }
 
 TASTE = {

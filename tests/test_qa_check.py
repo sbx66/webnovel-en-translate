@@ -73,7 +73,8 @@ class FalsePositives(unittest.TestCase):
         self.assertEqual(self.issues(text, "mistranslation_traps"), [])
 
     def test_game_copy_flagged(self):
-        self.assertTrue(self.issues("They cleared the copy in an hour.", "mistranslation_traps"))
+        self.assertTrue(self.issues("They cleared the copy dungeon in an hour.", "mistranslation_traps"))
+        self.assertTrue(self.issues("They cleared the copy in an hour.", "check_terms"))
 
 
 class Glossary(unittest.TestCase):

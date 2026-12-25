@@ -27,12 +27,12 @@ import bible_check  # noqa: E402
 import qa_check  # noqa: E402
 import voice_check  # noqa: E402
 
-HONORIFIC_RE = re.compile(r"\b(Mr\.|Mrs\.|Ms\.|Dr\.|Officer|Detective|Nurse|Coach|Aunt|Uncle|Grandpa|Grandma)\s+([A-Z][a-z]{2,}(?:\s+[A-Z][a-z]{2,})?)\b")
+HONORIFIC_RE = re.compile(r"\b(Mr\.|Mrs\.|Ms\.|Dr\.|Officer|Detective|Nurse|Coach|Aunt|Uncle|Grandpa|Grandma)\s+([A-ZÀ-ÖØ-Þ][a-zß-öø-ÿ]{2,}(?:\s+[A-ZÀ-ÖØ-Þ][a-zß-öø-ÿ]{2,})?)\b")
 FEMALE_TITLES = {"Mrs.", "Ms.", "Nurse", "Aunt", "Grandma"}
 MALE_TITLES = {"Mr.", "Uncle", "Grandpa"}
 
 HUMAN_VERB_RE = re.compile(
-    r"\b([A-Z][a-z]{2,}(?:\s+[A-Z][a-z]{2,})?)\s+"
+    r"\b([A-ZÀ-ÖØ-Þ][a-zß-öø-ÿ]{2,}(?:\s+[A-ZÀ-ÖØ-Þ][a-zß-öø-ÿ]{2,})?)\s+"
     r"(?:said|asked|replied|told|whispered|muttered|shouted|snapped|called|sighed|laughed|smiled|"
     r"nodded|shrugged|frowned|stared|glanced|looked|walked|sat|stood|leaned|turned|handed|slid|"
     r"pulled|took| shook|wiped|froze|hesitated|grinned|scowled|blinked|waved)\b"
@@ -130,7 +130,7 @@ def discover_characters(chapters, bible_path=None, cards_dir=None, min_mentions=
         parsed_chapters.append((clabel, fname, body))
         all_sentences.extend(re.split(r"(?<=[.!?])[\"”]?\s+", body))
 
-        for m in re.finditer(r"\b([A-Z][a-z]{2,})" + NON_PERSON_SUFFIX.pattern, body):
+        for m in re.finditer(r"\b([A-ZÀ-ÖØ-Þ][a-zß-öø-ÿ]{2,})" + NON_PERSON_SUFFIX.pattern, body):
             non_person_hits[m.group(1)] = non_person_hits.get(m.group(1), 0) + 1
 
         for m in HONORIFIC_RE.finditer(body):

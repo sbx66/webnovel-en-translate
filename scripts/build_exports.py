@@ -12,7 +12,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 ORDER = [
-    "official-rules.md", "auto-write.md", "payoff-engine.md", "chart-craft.md", "channels.md", "de-ai-rules.md", "dialogue.md",
+    "official-rules.md", "auto-write.md", "payoff-engine.md", "chart-craft.md", "channels.md", "female-lead.md", "de-ai-rules.md", "dialogue.md",
     "examples.md", "glossary.md", "localization.md", "opening-templates.md", "golden-three-benchmarks.md",
     "outline-guide.md", "title-naming-guide.md", "deconstruct.md", "cover-guide.md", "pitch-templates.md",
     "webnovel-review.md", "manuscript-analysis.md", "story-bible.md",
