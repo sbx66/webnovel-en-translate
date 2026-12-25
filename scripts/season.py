@@ -171,7 +171,11 @@ def path(proj):
 
 def load(proj):
     f = path(proj)
-    return json.loads(f.read_text(encoding="utf-8")) if f.is_file() else {}
+    try:
+        data = json.loads(f.read_text(encoding="utf-8")) if f.is_file() else {}
+    except json.JSONDecodeError as e:
+        raise ValueError(f"季节模式的记录坏了：{f}（第 {e.lineno} 行）。删掉这个文件，再重新选一次节日") from e
+    return data if isinstance(data, dict) else {}
 
 
 def save(proj, data):
@@ -190,6 +194,28 @@ def stamp(proj, n):
     """Changes when the choice for a chapter changes, so that a half-made plan is not used for it."""
     s = active(proj, n)
     return json.dumps([s[k] for k in ("key", "en", "level", "idea")]) if s else ""
+
+
+def settle(proj, written, running=None):
+    """Drop chapters that the author wrote by hand in the meantime; otherwise the mode would never end."""
+    data = load(proj)
+    now = data.get("now")
+    if not now:
+        return []
+    left = [n for n in now["chapters"] if n not in written or n == running]
+    if left == now["chapters"]:
+        return []
+    save(proj, {**data, "now": {**now, "chapters": left} if left else None})
+    return [f"第 {'、'.join(str(n) for n in now['chapters'] if n not in left)} 章已经写好了，不再当节日章" + ("" if left else f"；{now['zh']}的季节模式已关闭")]
+
+
+def postpone(proj, n):
+    """Chapter n was planned before the holiday was chosen, so the holiday moves on by one chapter."""
+    s = active(proj, n)
+    if not s:
+        return []
+    save(proj, {**load(proj), "now": {**s, "chapters": [x + 1 for x in s["chapters"]]}})
+    return [f"第 {n} 章在选{s['zh']}之前就定好了方案，按原方案写完了；节日顺延到第 {n + 1} 章。不要了就跑 season --off"]
 
 
 def finish(proj, n):
@@ -238,8 +264,8 @@ def plan_rules(proj, n):
     s, out = active(proj, n), []
     back = side_story_before(proj, n)
     if back and not (s and s["level"] == 3):
-        out.append(f"## Back to the main story\n\nThe last {'chapter was a side story' if back == 1 else f'{back} chapters were side stories'}. "
-                   f"Pick up the main plot where Chapter {n - back - 1} left it.")
+        went = f"Pick up the main plot where Chapter {n - back - 1} left it." if n - back > 1 else "The main story starts here."
+        out.append(f"## Back to the main story\n\nThe last {'chapter was a side story' if back == 1 else f'{back} chapters were side stories'}. {went}")
     if not s:
         return "\n\n".join(out)
     level = {
@@ -319,12 +345,14 @@ def choose(proj, holiday, day, today, level=2, chapter=None, count=1, published=
         want = slot(day, today, published, per_day)
         if not chapter and want >= nxt:
             first = want
-        if want < nxt and first >= nxt:
-            real = live_on(first, today, published, per_day)
+        real = live_on(first, today, published, per_day)
+        if day == today and first == published + 1:
+            notes.append(f"节日就是今天：第 {first} 章今天写完、今天发才赶得上，拖到明天就过节了")
+        elif want < nxt and first >= nxt:
             notes.append(f"来不及按顺序发：节日当天轮到第 {want} 章，那章已经写好了。第 {first} 章照现在的速度要到 {real} 才发，晚了 {(real - day).days} 天。"
                          "想赶上就多发几章把存稿提前放出去，或者选第 3 档番外，发布时插到前面")
         else:
-            notes.append(f"第 {first} 章按现在的速度在 {live_on(first, today, published, per_day)} 前后发布，节日是 {day}")
+            notes.append(f"第 {first} 章按现在的速度在 {real} 前后发布，节日是 {day}")
     elif day:
         notes.append("还不知道你已经发到第几章，没法算这章哪天发。告诉我一声，或者加 --published 章数")
     if first in written:
@@ -383,6 +411,14 @@ def begun(proj, n):
 
 
 def main():
+    try:
+        return command()
+    except ValueError as e:
+        print(e, file=sys.stderr)
+        return 2
+
+
+def command():
     ap = argparse.ArgumentParser(description="季节模式：选一个节日，下一章围绕它写")
     ap.add_argument("book_dir", type=Path)
     ap.add_argument("--pick", help="number from the list, key or name")
@@ -411,6 +447,8 @@ def main():
     if a.off:
         save(proj, {**data, "now": None})
         print("季节模式已关闭。" if now else "季节模式本来就没开。")
+        if now and begun(proj, now["chapters"][0]):
+            print(f"第 {now['chapters'][0]} 章已经按节日定了方案。要去掉，先跑 auto <书> --stop，再跑 auto <书>，会重新定。")
         return 0
     if a.status:
         print("\n".join(chosen_lines(proj, now, [], begun(proj, now["chapters"][0]))) if now else "季节模式没开。")

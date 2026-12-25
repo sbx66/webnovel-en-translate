@@ -37,6 +37,7 @@ Street Avenue Road Boulevard Lane Drive Park Plaza Square Bridge Center Building
 City Town State Federal National Queens Brooklyn Manhattan Bronx Staten York Jersey America American
 English Spanish Chinese Korean Japanese Russian French German Italian Indian Dominican Peruvian
 North South East West Main Central Elmhurst Flushing Astoria Midtown Downtown Uptown Sunnyside Greenpoint Roosevelt
+Christmas Xmas Easter Halloween Thanksgiving Valentine Valentines Hanukkah Diwali Holi Eid Ramadan Songkran Qixi Qingming Juneteenth Oktoberfest
 Tier Locked Pending Source Inheritance Lottery Cash App Venmo Google Apple Uber Lyft
 """.split())
 DEAD_RE = re.compile(r"\[(?:dead|deceased)\]|状态\s*[:：]\s*(?:已?死亡|已故)", re.I)

@@ -540,6 +540,11 @@ class Chapter:
     def earlier(self, count):
         return [(k, read(self.files[k])) for k in sorted(self.files) if k < self.n][-count:]
 
+    def festive(self):
+        """True when this chapter was planned as the holiday chapter; a holiday chosen after that waits for the next one."""
+        s = season.active(self.proj, self.n)
+        return bool(s) and self.run.get("holiday_key") == s["key"]
+
     def outline(self):
         return self.web.find_chapter_outline(self.proj["outline"], self.n)
 
@@ -737,6 +742,7 @@ class Chapter:
     def do_plan(self):
         task, out = self.dir / "1_plan.md", self.dir / "plan.json"
         if not task.is_file():
+            self.run["holiday_key"] = season.active(self.proj, self.n).get("key") if self.proj["mode"] != "translate" else None
             self.run["outline"] = mark(self.outline() + season.stamp(self.proj, self.n))
             pay, end = thrills.blocked_types(self.ledger(), self.n)
             limits = "".join(f"\n{x}\n" for x in (
@@ -754,7 +760,7 @@ class Chapter:
                 f'Open "{task}" and do what it says (you, or a fresh agent on your strongest model).'])
         try:
             plan = load_json(out)
-            holiday, misfit = season.check_plan(self.proj, self.n, plan)
+            holiday, misfit = season.check_plan(self.proj, self.n, plan) if self.festive() else ([], "")
             if misfit:
                 return self.block([f"这个节日和故事里的时间对不上：{misfit}", "改成不影响主线的番外：webnovel.py season <书> --level 3", "换一个节日：webnovel.py season <书>",
                                    "不要节日了：webnovel.py season <书> --off", "选好以后先跑 auto <书> --stop，再跑 auto <书>，这一章会重新定方案"])
@@ -831,7 +837,7 @@ class Chapter:
                         f"- Payoff ({pay.get('type', '')}): {text_of(pay.get('what'))}", f"- Who sees it: {text_of(pay.get('witness'))}",
                         f"- What the reader wants next: {text_of(pay.get('next_want'))}", f"- At the end: {text_of(p.get('after'))}", f"- New risk: {text_of(p.get('new_risk'))}",
                         f"- Ending ({shape}): {text_of(end.get('what'))}", f"- The question it leaves: {text_of(end.get('question'))}"]
-                write(task, packs.fill(packs.DRAFT, channel_rules=packs.DRAFT_CHANNEL[self.channel] + season.draft_rules(self.proj, self.n), plan="\n".join(plan), title=clean_title(text_of(p.get("title"))), **common))
+                write(task, packs.fill(packs.DRAFT, channel_rules=packs.DRAFT_CHANNEL[self.channel] + (season.draft_rules(self.proj, self.n) if self.festive() else ""), plan="\n".join(plan), title=clean_title(text_of(p.get("title"))), **common))
         if not out.is_file():
             return self.ask("draft", f"第 {self.n} 章：开始写正文", [f'Open "{task}" and do what it says (you, or a fresh agent on your strongest model).'])
         text = qa_check.normalize_paragraphs(read(out))
@@ -920,7 +926,7 @@ class Chapter:
         elif who == "story":
             cast = self.web.select_active_cards(self.proj["cards"], text, self.proj["narrator"])
             cards = "\n\n".join(f"### {c}\n{t}" for c, t in cast) or self.settings_digest(5000)
-            body = packs.fill(packs.STORY, channel_rules=packs.STORY_CHANNEL[self.channel] + season.story_rules(self.proj, self.n), cast=cards, outline=self.outline(), before=self.before_block("The chapter before it"), chapter=chapter, out=out, max=6)
+            body = packs.fill(packs.STORY, channel_rules=packs.STORY_CHANNEL[self.channel] + (season.story_rules(self.proj, self.n) if self.festive() else ""), cast=cards, outline=self.outline(), before=self.before_block("The chapter before it"), chapter=chapter, out=out, max=6)
         elif who == "facts":
             older = [k for k in self.files if k < self.n - 2]
             body = packs.fill(
@@ -1435,7 +1441,9 @@ class Chapter:
             chapters = [(k, read(f)) for k, f in sorted(numbered_files(p).items())]
             hits = revision_impact.impact(p, self.n, old, text, chapters)["still_used"]
             self.run["stale"] = [f"{h['where']}：还在用“{h['fact']}”" + (f"（现在是 {h['now']}）" if h["now"] else "") for h in hits[:10]]
-        used = season.finish(p, self.n) if self.run["mode"] == "write" else {}
+        used = season.finish(p, self.n) if self.run["mode"] == "write" and self.festive() else {}
+        if self.run["mode"] == "write" and not used:
+            self.out += season.postpone(p, self.n)
         if used:
             self.run["holiday"] = f"{used['zh']}（{season.LEVELS[used['level']]}）"
         write(self.dir / "report.md", self.report(data, paras, old))
@@ -1707,6 +1715,8 @@ def drive(book, a):
     if a.desk:
         a.desk.mkdir(parents=True, exist_ok=True)
         state["desk"] = str(a.desk.resolve())
+    if state["mode"] == "write":
+        out += season.settle(proj, numbered_files(proj), state["current"])
     while state["mode"] != "pack":
         state["last"] = is_last(proj, state)
         ch = Chapter(proj, state, state["current"])

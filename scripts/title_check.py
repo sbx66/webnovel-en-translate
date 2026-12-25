@@ -58,7 +58,7 @@ ML_HOOK_WORDS = re.compile(
 FL_HOOK_WORDS = re.compile(
     r"\b(?:alpha|luna|lycan|mate|reject\w*|billionaire|ceo|duke|divorc\w*|ex-husband|wife|bride|"
     r"heiress|reborn|revenge|villainess|contract|marri\w*|marry\w*|remarr\w*|claim\w*|possess\w*|secret baby|omega|ex-wife|"
-    r"husband|fianc[ée]e?|pregnan\w*|twins|triplets|mafia|don|prince|emperor|empress|vampire|substitute|fake|regrets?|unwanted|betrayed)\b",
+    r"husband|fianc[ée]e?|pregnan\w*|twins|triplets|mafia|don(?!['’]t)|prince|emperor|empress|vampire|substitute|fake|regrets?|unwanted|betrayed)\b",
     re.I,
 )
 

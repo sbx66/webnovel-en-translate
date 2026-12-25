@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "scripts"), str(ROOT / "tests")]
 import season  # noqa: E402
 import webnovel  # noqa: E402
-from auto_agents import PLAN, Agents, Book, call, chapter, run  # noqa: E402
+from auto_agents import PLAN, Agents, Book, call, chapter, run, tasks_in  # noqa: E402
 
 D = dt.date
 TODAY = D(2026, 12, 1)
@@ -130,13 +130,12 @@ class Mode(Book):
         self.assertIn("still the main plot", text)
         outline = self.book / "outline.md"
         outline.write_text(outline.read_text(encoding="utf-8").replace("### Ch.1\n", "### Ch.1 番外\n"), encoding="utf-8")
-        a = Agents(plan=with_day({"date": "does not fit: July"}))
-        a.options["plan"] = with_day({**GOOD, "date": "outside the calendar"})
+        a = Agents(plan=with_day({**GOOD, "date": "outside the calendar"}))
         self.assertIn("STATE: DONE", run(self.book, a)[1])
         self.assertIn("A side story", a.tasks["plan"][0][1])
         b = Agents()
         run(self.book, b, "--chapters", 1)
-        self.assertIn("Pick up the main plot where Chapter 0 left it", b.tasks["plan"][0][1])
+        self.assertIn("The main story starts here", b.tasks["plan"][0][1])
 
     def test_choosing_in_the_middle_begins_the_plan_anew(self):
         call(self.book)
@@ -145,6 +144,47 @@ class Mode(Book):
         call(self.book, "--stop")
         self.assertIn("从头做", call(self.book)[0])
         self.assertIn("## Holiday: Christmas", self.read("_auto/ch001/1_plan.md"))
+
+    def test_chosen_too_late_it_waits_for_the_next_chapter(self):
+        for asked in (1, 3):  # while the plan is made, while the chapter is reviewed
+            with self.subTest(asked=asked):
+                self.tearDown()
+                self.setUp()
+                a = Agents()
+                for _ in range(asked - 1):
+                    for t in tasks_in(call(self.book)[0]):
+                        a.do(t)
+                call(self.book)
+                self.pick()
+                text = run(self.book, a)[1]
+                self.assertIn("STATE: DONE", text)
+                self.assertIn("顺延到第 2 章", text)
+                self.assertNotIn("节日章：", self.read("_auto/ch001/report.md"))
+                self.assertEqual(season.load(self.proj())["now"]["chapters"], [2])
+
+    def test_a_chapter_written_by_hand_ends_the_mode(self):
+        self.pick()
+        self.put(1)
+        self.assertIn("季节模式已关闭", call(self.book, "--chapters", 1)[0])
+        self.assertIsNone(season.load(self.proj())["now"])
+
+    def test_on_the_day_itself(self):
+        holiday, _ = season.find("Christmas", TODAY)
+        day = D(2026, 12, 25)
+        self.assertIn("节日就是今天", season.choose(self.proj(), holiday, day, day, published=0)[1][0])
+
+    def test_a_broken_record_is_explained(self):
+        season.save(self.proj(), {})
+        season.path(self.proj()).write_text("{bad", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "重新选一次节日"):
+            season.load(self.proj())
+
+    def test_holidays_are_not_people_and_dont_is_not_a_don(self):
+        import bible_check
+        import title_check
+        self.assertEqual(bible_check.check("", [("a", "By Christmas or Christmas or Christmas.")])["unrecorded_names"], [])
+        self.assertEqual(title_check.score_book_title("Don't Look at Me", "FL")["parts"]["genre_hook"], 10)
+        self.assertEqual(title_check.score_book_title("Married to the Don", "FL")["parts"]["genre_hook"], 30)
 
     def test_two_chapters(self):
         self.pick(count=2)
