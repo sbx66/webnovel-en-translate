@@ -40,6 +40,7 @@ import format_inkstone  # noqa: E402
 import payouts  # noqa: E402
 import qa_check  # noqa: E402
 import revision_impact  # noqa: E402
+import season  # noqa: E402
 import thrills  # noqa: E402
 
 MAX_ROUNDS = 2        # reviewers' round, then at most one more after the new reader
@@ -661,6 +662,10 @@ class Chapter:
         if len(names) < 2:
             miss.append(f"characters in {b}: the lead, the person standing in the way, and one ally or love interest. For each: he or she, "
                         "what they want now, what they hide or fear, how they talk. Also the rules of the system or world.")
+        side = season.active(p, self.n).get("level") == 3
+        if side and has_content(self.outline()) and not re.search(r"番外|side story", self.outline(), re.I):
+            miss.append(f"the side story in {p['outline']}: the sheet for Ch.{self.n} is still the main plot. Move the main-plot sheets from Ch.{self.n} on by one, "
+                        f"then write \"### Ch.{self.n} 番外\" (goal, obstacle, turn, payoff, ending).")
         if not has_content(self.outline()):
             arcs = "the logline, the first two arcs, a rough ending, then " if self.n <= 3 else ""
             miss.append(f"outline in {p['outline']}: {arcs}a beat sheet for each of Ch.{self.n}-{self.n + 4} under a heading like \"### Ch.{self.n}\" "
@@ -732,14 +737,14 @@ class Chapter:
     def do_plan(self):
         task, out = self.dir / "1_plan.md", self.dir / "plan.json"
         if not task.is_file():
-            self.run["outline"] = mark(self.outline())
+            self.run["outline"] = mark(self.outline() + season.stamp(self.proj, self.n))
             pay, end = thrills.blocked_types(self.ledger(), self.n)
             limits = "".join(f"\n{x}\n" for x in (
                 pay and f"Not allowed this time: payoff type {pay} (the last {thrills.SAME_LIMIT - 1} chapters used it).",
                 end and f"Not allowed this time: ending {'form' if end in thrills.FORMS else 'type'} {end} (the last {thrills.SAME_LIMIT - 1} chapters used it).") if x)
             types = "\n".join(f"- {k}: {v[1]}" for k, v in thrills.PAYOFFS.items() if self.channel in v[2])
             forms = "\n".join(f"- {k} ({v[2]}): {v[1]}" for k, v in thrills.FORMS.items())
-            brief = self.brief()
+            brief = "\n\n".join(x for x in (season.plan_rules(self.proj, self.n) if self.proj["mode"] != "translate" else "", self.brief()) if x)
             write(task, f"# Context for Chapter {self.n}\n\n{brief}" if self.proj["mode"] == "translate"
                   else packs.fill(packs.PLAN, n=self.n, out=out, limits=limits, types="\n" + types, forms="\n" + forms, brief=brief))
         if self.proj["mode"] == "translate":
@@ -748,7 +753,12 @@ class Chapter:
             return self.ask("plan", f"第 {self.n} 章：正在定爽点，先出三个方案挑最强的", [
                 f'Open "{task}" and do what it says (you, or a fresh agent on your strongest model).'])
         try:
-            bad = self.check_plan(load_json(out))
+            plan = load_json(out)
+            holiday, misfit = season.check_plan(self.proj, self.n, plan)
+            if misfit:
+                return self.block([f"这个节日和故事里的时间对不上：{misfit}", "改成不影响主线的番外：webnovel.py season <书> --level 3", "换一个节日：webnovel.py season <书>",
+                                   "不要节日了：webnovel.py season <书> --off", "选好以后先跑 auto <书> --stop，再跑 auto <书>，这一章会重新定方案"])
+            bad = self.check_plan(plan) + holiday
         except ValueError as e:
             bad = [str(e)]
         if bad and self.tried("plan", read(out)) < MAX_TRIES:
@@ -821,7 +831,7 @@ class Chapter:
                         f"- Payoff ({pay.get('type', '')}): {text_of(pay.get('what'))}", f"- Who sees it: {text_of(pay.get('witness'))}",
                         f"- What the reader wants next: {text_of(pay.get('next_want'))}", f"- At the end: {text_of(p.get('after'))}", f"- New risk: {text_of(p.get('new_risk'))}",
                         f"- Ending ({shape}): {text_of(end.get('what'))}", f"- The question it leaves: {text_of(end.get('question'))}"]
-                write(task, packs.fill(packs.DRAFT, channel_rules=packs.DRAFT_CHANNEL[self.channel], plan="\n".join(plan), title=clean_title(text_of(p.get("title"))), **common))
+                write(task, packs.fill(packs.DRAFT, channel_rules=packs.DRAFT_CHANNEL[self.channel] + season.draft_rules(self.proj, self.n), plan="\n".join(plan), title=clean_title(text_of(p.get("title"))), **common))
         if not out.is_file():
             return self.ask("draft", f"第 {self.n} 章：开始写正文", [f'Open "{task}" and do what it says (you, or a fresh agent on your strongest model).'])
         text = qa_check.normalize_paragraphs(read(out))
@@ -910,7 +920,7 @@ class Chapter:
         elif who == "story":
             cast = self.web.select_active_cards(self.proj["cards"], text, self.proj["narrator"])
             cards = "\n\n".join(f"### {c}\n{t}" for c, t in cast) or self.settings_digest(5000)
-            body = packs.fill(packs.STORY, channel_rules=packs.STORY_CHANNEL[self.channel], cast=cards, outline=self.outline(), before=self.before_block("The chapter before it"), chapter=chapter, out=out, max=6)
+            body = packs.fill(packs.STORY, channel_rules=packs.STORY_CHANNEL[self.channel] + season.story_rules(self.proj, self.n), cast=cards, outline=self.outline(), before=self.before_block("The chapter before it"), chapter=chapter, out=out, max=6)
         elif who == "facts":
             older = [k for k in self.files if k < self.n - 2]
             body = packs.fill(
@@ -1425,6 +1435,9 @@ class Chapter:
             chapters = [(k, read(f)) for k, f in sorted(numbered_files(p).items())]
             hits = revision_impact.impact(p, self.n, old, text, chapters)["still_used"]
             self.run["stale"] = [f"{h['where']}：还在用“{h['fact']}”" + (f"（现在是 {h['now']}）" if h["now"] else "") for h in hits[:10]]
+        used = season.finish(p, self.n) if self.run["mode"] == "write" else {}
+        if used:
+            self.run["holiday"] = f"{used['zh']}（{season.LEVELS[used['level']]}）"
         write(self.dir / "report.md", self.report(data, paras, old))
         self.out += [f"第 {self.n} 章完成（{count_words(paras):,} 词）：{dest}", f"交稿页：{self.dir / 'report.md'}"]
         return "done"
@@ -1455,7 +1468,7 @@ class Chapter:
         yes = sum(r["next"] == "yes" for r in readers[-1]) if readers else 0
         short = ([f"{len(readers[-1])} 个新读者里 {yes} 个会点下一章" if len(readers[-1]) > 1 else f"新读者{'会' if yes else '不一定会'}点下一章"] if readers else []) + [
             f"改了 {len(kept)} 处" if kept else "没有要改的地方", f"有 {len(left)} 条要你决定" if left else "没有要你决定的"]
-        out = [f"# 第 {self.n} 章交稿页", "", f"**{'，'.join(short)}。**", "", f"- 正文：{Path(run['file']).name}（{count_words(paras):,} 词）"]
+        out = [f"# 第 {self.n} 章交稿页", "", f"**{'，'.join(short)}。**", "", f"- 正文：{Path(run['file']).name}（{count_words(paras):,} 词）"] + ([f"- 节日章：{run['holiday']}"] if run.get("holiday") else [])
         if run.get("backup"):
             out.append(f"- 旧稿备份：{run['backup']}")
         if w:
@@ -1572,7 +1585,7 @@ def fits(proj, n, mode, run):
     now = on_disk(numbered_files(proj), n)
     if not run or run["stage"] == "done" or run["mode"] != mode or run.get("found", now) != now:
         return False
-    return mode != "write" or run.get("outline") in (None, mark(webnovel.find_chapter_outline(proj["outline"], n)))
+    return mode != "write" or run.get("outline") in (None, mark(webnovel.find_chapter_outline(proj["outline"], n) + season.stamp(proj, n)))
 
 
 def open_run(proj, n, mode, again=False, **more):
@@ -1725,6 +1738,7 @@ def drive(book, a):
     dump(f, state)
     if state["done"]:
         out.append(f"全部完成：第 {'、'.join(map(str, state['done']))} 章，全书现在 {total_words(proj):,} 词。")
+        out += [f"节日提醒（转告用户，只说这一次）：{x}" for x in season.reminder(proj)]
         out.append("把交稿页的重点（新读者的要求、需要决定的几条）用大白话告诉用户，再把正文给他看。")
     return out + ["STATE: DONE"], code
 

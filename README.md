@@ -10,7 +10,7 @@
 
 <br>
 
-![version](https://img.shields.io/badge/version-4.2-4F46E5?style=for-the-badge)
+![version](https://img.shields.io/badge/version-4.3-4F46E5?style=for-the-badge)
 ![python](https://img.shields.io/badge/python-3.9+-3776AB?style=for-the-badge&logo=python&logoColor=white)
 ![deps](https://img.shields.io/badge/依赖-零-22C55E?style=for-the-badge)
 [![Tests](https://img.shields.io/github/actions/workflow/status/sbx66/webnovel-en-translate/test.yml?branch=main&style=for-the-badge&label=tests)](https://github.com/sbx66/webnovel-en-translate/actions/workflows/test.yml)
@@ -204,6 +204,7 @@ flowchart LR
 | 🆕 开新书 | 「用 webnovel-en-translate 开一本男频都市系统新书」 |
 | 🌐 翻译 | 「翻译第 12 章，女频」 |
 | 🤖 **全自动写** | **「自动写下一章」「连写 3 章」「写到 12000 词，写完做投稿包」** |
+| 🎄 **写节日章** | **「启用特殊季节模式」**（列出约 40 个节日让你挑），或「写一章圣诞节」「写个万圣节番外」 |
 | 🛠️ 审完直接改 | 「审第 5 章，有问题直接改」，看完交稿页回「改 1、3」 |
 | ✍️ 自己一步步来 | 「用英文写下一章，先给我看细纲」 |
 | 🧹 只查 AI 味 | 「这章去 AI 味，只打分不改（detect）」 |
@@ -224,8 +225,9 @@ flowchart LR
 
 | 脚本 | 用途 | 什么时候用 |
 | :--- | :--- | :--- |
-| **`webnovel.py`** | **统一总控 CLI & 1–9 号交互菜单（`auto / thrills / submit / menu / init / doctor / check / golden3 / analyze / cards / titles / context / dashboard / contract / continuity / payouts / impact / data / peers / compare`）** | **日常首选入口** |
+| **`webnovel.py`** | **统一总控 CLI & 1–9 号交互菜单（`auto / season / thrills / submit / menu / init / doctor / check / golden3 / analyze / cards / titles / context / dashboard / contract / continuity / payouts / impact / data / peers / compare`）** | **日常首选入口** |
 | **`auto_write.py`** | **自动写审改的流程控制：排步骤、核对引用、合并意见、盲比、退回、交稿页** | **写每一章** |
+| **`season.py`** | **特殊季节模式：节日列表、日期、赶不赶得上发布，下一章围绕节日写** | **过节前两周** |
 | **`thrills.py`** | **爽点台账：读者在等什么、过期没还、接下来五章的安排** | **定下一章之前** |
 | **`submit_pack.py`** | **查简介和申请表，打投稿包** | **投稿前** |
 | `manuscript_analyze.py` | **黄金三章连续转化漏斗（0–100）+ 1~N 章追读心电图 & 子智能体分窗器** | **前三章打磨 / 阶段复盘卡文** |
@@ -266,6 +268,24 @@ python3 scripts/webnovel.py auto 书的文件夹 --status                      #
 - 一章样稿实测（2026-12-23，改了两轮）：三个新读者都会点下一章，改了 8 处，另有 1 处盲比没赢，自动退回
 
 详细说明见 [auto-write.md](references/auto-write.md)。
+
+</details>
+
+<details>
+<summary><b>🎄 webnovel.py season</b>：特殊季节模式</summary>
+
+```bash
+python3 scripts/webnovel.py season 书的文件夹                                    # 列出节日，从近到远
+python3 scripts/webnovel.py season 书的文件夹 --pick "Christmas" --published 12  # 选节日，算出排在第几章
+python3 scripts/webnovel.py season 书的文件夹 --idea "他准备了礼物，她却已经走了"     # 记下你挑的点子
+python3 scripts/webnovel.py season 书的文件夹 --pick Halloween --level 3         # 1 点缀 / 2 融入主线（默认）/ 3 番外
+python3 scripts/webnovel.py season 书的文件夹 --custom "开山节"                   # 书里自创的节日
+python3 scripts/webnovel.py season 书的文件夹 --off                              # 不要了
+```
+
+- 选好以后照常跑 `auto`；写完那一章自动关闭
+- 故事里的时间对不上会停下来问你，不会硬跳时间线；异世界没有圣诞节，就写它自己的节日
+- 大节前 14 天提醒一次，不会自己开启；翻译模式不能用
 
 </details>
 
@@ -625,6 +645,7 @@ webnovel-en-translate/
 │   ├── init_book.py            # 一键开书 / --bind 绑定现有目录
 │   ├── qa_check.py             # 质检 + AI 味评分 + 频道感知吸引力 + MATTR
 │   ├── character_cards.py      # 自动发现未建卡角色并生成带原话样本的草稿卡片
+│   ├── season.py               # 特殊季节模式：节日表、日期、节日章规则
 │   ├── title_check.py          # 英文书名打分 + 章节标题去 AI 腔/防剧透/Title Case
 │   ├── story_graph.py          # 伏笔逾期追踪 + 爽点冷却矩阵 + 角色掉线检测
 │   ├── bible_check.py          # Story Bible 一致性（支持单文件与 设定/ 目录）
@@ -655,6 +676,7 @@ webnovel-en-translate/
 │   ├── test_v40_tools.py       # v4.0 台账、新质检项、投稿包、菜单和文档
 │   ├── test_v41.py             # v4.1 答非所问、停下再接、不重号、不覆盖
 │   ├── test_v42.py             # v4.2 弯引号、误判、重音字母、女频
+│   ├── test_v43_season.py      # v4.3 特殊季节模式
 │   └── auto_agents.py          # 测试用的假智能体
 └── references/                 # AI 按需读取，不会一次全读
     ├── official-rules.md       # 官方规则一页：门槛、AI、前三章、简介、拒签原因（带链接和日期）
@@ -747,6 +769,7 @@ webnovel-en-translate/
 
 | 版本 | 内容 |
 | :--- | :--- |
+| **v4.3** <sub>2026-12</sub> | **特殊季节模式**：新增 `season`，约 40 个节日按日期列表，选一个，下一章就围绕它写（点缀 / 融入主线 / 番外）；方案必须写清故事里是几号、去掉节日会少什么；算出赶不赶得上节日当天发；大节前 14 天提醒一次；写完自动关闭 |
 | **v4.2** <sub>2026-12</sub> | **修漏报和误判，女频加强**：弯引号（’）的稿子不再漏掉大半 AI 句式；`cleared the copy`、`golden finger`、`return cash`、`workdesk` 这类有歧义的词改为提醒，不再判不合格；章末“危险”不再只看一个词；`José` 这类带重音的名字能认了。女频：爽点不再把 Alpha、Luna、mate、contract 当爽点；新增 [female-lead.md](references/female-lead.md)、两种爽点（挽回代价、立规矩）、感情线停滞和原谅太快的提醒、男主套话检查、大纲里的感情线表；`auto` 的写手和审稿人按女频规则写和审；`peers` 不再拿男频样本评女频书 |
 | **v4.1** <sub>2026-12</sub> | **把上榜书的写法并进自动写作，修掉五处卡死**：新增 `peers`（和 60 本男频上榜书比开头、节奏、收费章、书名）和 `chart-craft.md`（24 章实读笔记，只有数字和方法，不含正文）；结尾细分成七种，不再逼着章章有危险；`auto` 遇到格式不对的回答会重试而不是崩溃，审完最后一章能接着写，`--stop` 后不带参数就接着写，不覆盖已有的章；爽点台账不再重号；没写字数配置的书按官方建议 1,500–2,000 词写；删掉一个失效链接 |
 | **v4.0** <sub>2026-12</sub> | **全自动写审改，写完直接打投稿包**：新增 `auto`（定爽点 → 写 → 四个智能体同时盲审 → 改 → 逐处盲比、没变好退回 → 零参考新读者试读 → 交稿页，可连写、可断点续跑、可回“改 1、3”）、`thrills`（爽点台账）、`submit`（投稿包）；新增官方规则、爽点引擎、对话专项、自动写作四份指南；**更正**：Webnovel 有公开的 AI 规定（旧版写“没查到”）；去掉 100 分评估表和模拟录用决定书，改成对照官方拒签原因的风险清单；情绪规则重写（可以直说，少写身体反应和气味）；新增剧情层检查；新书默认每章 1,500–2,000 词；`SKILL.md` 精简；修正导出纯文本时分场符 `***` 和章内小标题丢失、按卷命名的文件（`vol1_ch12`）认错章号 |

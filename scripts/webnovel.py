@@ -32,7 +32,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-VERSION = "4.2"
+VERSION = "4.3"
 # MGS (minimum guarantee) counts words per DAY; words_per_chapter is the per-chapter quality range
 MGS_DAILY_WORDS = 1500
 SCRIPT_DIR = Path(__file__).resolve().parent
@@ -715,7 +715,7 @@ MENU_ITEMS = [
 
 
 # Commands that live in their own script and take their own options
-OWN_SCRIPT = {"auto": "auto_write.py", "thrills": "thrills.py", "submit": "submit_pack.py"}
+OWN_SCRIPT = {"auto": "auto_write.py", "thrills": "thrills.py", "submit": "submit_pack.py", "season": "season.py"}
 
 
 def auto_running(book_dir):
@@ -803,6 +803,8 @@ def main():
     sub.add_parser("auto", help="write, review, revise and test-read chapters automatically (auto --help for options)")
     sub.add_parser("thrills", help="ledger of what readers are waiting for and what each chapter paid (爽点台账)")
     sub.add_parser("submit", help="build the submission pack: Inkstone text, synopsis, application form, checklist")
+
+    sub.add_parser("season", help="holiday mode: pick a holiday and the next chapter grows out of it (季节模式)")
 
     p_init = sub.add_parser("init", help="create new book scaffold or bind existing project")
     p_init.add_argument("title")

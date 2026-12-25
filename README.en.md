@@ -10,7 +10,7 @@ One sentence writes a chapter: plan the payoff, draft, four reviewers at once, r
 
 <br>
 
-![version](https://img.shields.io/badge/version-4.2-4F46E5?style=for-the-badge)
+![version](https://img.shields.io/badge/version-4.3-4F46E5?style=for-the-badge)
 ![python](https://img.shields.io/badge/python-3.9+-3776AB?style=for-the-badge&logo=python&logoColor=white)
 ![deps](https://img.shields.io/badge/dependencies-none-22C55E?style=for-the-badge)
 [![Tests](https://img.shields.io/github/actions/workflow/status/sbx66/webnovel-en-translate/test.yml?branch=main&style=for-the-badge&label=tests)](https://github.com/sbx66/webnovel-en-translate/actions/workflows/test.yml)
@@ -34,6 +34,7 @@ One sentence writes a chapter: plan the payoff, draft, four reviewers at once, r
 | 🤖 **Automatic loop** (`auto`) | Three payoff ideas, pick one → draft → reader, story, facts and English reviewers work at the same time and never see each other's notes → only what has evidence is changed → two blind readers compare every changed place, and what is not better goes back → a new reader who gets nothing but the text says where they would leave and what they want next → report. Resumes where it stopped |
 | 🎯 **Payoff ledger** (`thrills`) | What readers are waiting for, what is overdue, which item to pay in the next five chapters; payoff libraries for both channels |
 | ✍️ **Two modes** | `Translate`: trim filler and localize, then translate for meaning in two passes. `Original`: write a beat sheet, then draft natively in English (new books default to 1,500–2,000 words) |
+| 🎄 **Holiday mode** | `webnovel.py season` lists about 40 holidays by date; the next chapter grows out of the one you pick (background, main plot or side story), checked against the story's own calendar and your release schedule |
 | 🎯 **Two channels** | `ML` (Male Lead: system, progression, urban power fantasy) and `FL` (Female Lead: romance, CEO, rebirth), each with its own tropes, pacing and red lines |
 | 🔍 **QA suite** | 0–100 AI-tell score (with MATTR & sensory grounding), channel-aware 0–100 reader-appeal score, book & chapter title linter, translation alignment, story-bible & voice check, blind A/B comparison of drafts (`compare`) |
 | 📚 **Continuity & Graph** | Auto-extracted draft character cards (`webnovel.py cards`), on-demand per-chapter card injection in `context`, foreshadowing debt & pacing-cooling tracker (`story_graph.py`), continuity notes fed into the next chapter, money-ledger and who-knows-what checks (`continuity`), system payouts traced from the panels (`payouts`), leftovers of the old version after an edit (`impact`) |
