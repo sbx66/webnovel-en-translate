@@ -443,6 +443,7 @@ Then run the same command again.
   "knows": ["谁在这一章知道了什么"],
   "planted": ["埋下的伏笔"],
   "settled": [],
+  "cards": [{"name": "a name from the list below", "change": "中文：这个人变了什么（伤势、工作、关系、知道了什么）", "quote": "the line that shows it"}],
   "new_names": ["Name: 中文身份, he 或 she"]
 }
 
@@ -453,6 +454,7 @@ Then run the same command again.
   wait for; `by` = the latest chapter it should arrive in. Leave a list empty when nothing fits.
 - `settled`: IDs from the author's foreshadowing table that this chapter answered for the reader. A hint is not an answer.
 <<threads>>
+- `cards`: only what still counts in later chapters, one entry per person. These have a card: <<people>>
 - Lists you do not need stay empty. Quotes are copied exactly. Inside the JSON write ' instead of ".
 """
 

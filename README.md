@@ -10,7 +10,7 @@
 
 <br>
 
-![version](https://img.shields.io/badge/version-4.4-4F46E5?style=for-the-badge)
+![version](https://img.shields.io/badge/version-4.5-4F46E5?style=for-the-badge)
 ![python](https://img.shields.io/badge/python-3.9+-3776AB?style=for-the-badge&logo=python&logoColor=white)
 ![deps](https://img.shields.io/badge/依赖-零-22C55E?style=for-the-badge)
 [![Tests](https://img.shields.io/github/actions/workflow/status/sbx66/webnovel-en-translate/test.yml?branch=main&style=for-the-badge&label=tests)](https://github.com/sbx66/webnovel-en-translate/actions/workflows/test.yml)
@@ -144,6 +144,8 @@ python3 scripts/webnovel.py dashboard ~/Desktop/my-system-novel
 <td width="50%" valign="top">
 
 #### 📚 防吃书
+- **开新书先定人物和伏笔**（`webnovel.py import <书> --setup`）：3–6 张人物卡、3–5 条伏笔，你点头才写进去；每写完一章，有变化的人物卡自动加一行
+- **导入旧书**（`webnovel.py import <文件>`）：几个智能体分段读完，整理出人物卡、伏笔表（还欠着的 / 已揭开的）、每章概要，再告诉你哪里好看、哪里矛盾、接下来怎么写；每条都要在原文里找得到出处
 - **角色草稿卡 & 按章抽卡**（`webnovel.py cards`）：凭对话、称谓、动作找出还没记下来的角色，摘录原话生成草稿卡（性别是脚本猜的，会猜错，身份和动机留空，都要核对）；写新章时按细纲自动抽取当章角色卡注入上下文
 - **Story Bible & 伏笔图谱**（`story_graph.py`）：追踪逾期/临期伏笔、连续 3 章平淡预警、角色掉线与诈尸；自动写作揭开了哪条伏笔，会在你的伏笔表里标成已回收
 - **连续性核对**（`webnovel.py continuity`）：写下一章前自动带上你手记里的最新状态；核对账本算术、谁提前说漏秘密、手记引用的台词还在不在正文
@@ -209,6 +211,7 @@ flowchart LR
 | :--- | :--- |
 | 🧭 **打开功能菜单自己选** | **「打开 `webnovel-en-translate`」（弹出菜单，回 1–9 或 s 点选）** |
 | 🆕 开新书 | 「用 webnovel-en-translate 开一本男频都市系统新书」 |
+| 📥 **整理旧书** | 把文件发过去，随便怎么说：「帮我整理上面这本书」「这是我以前写的，接着写」 |
 | 🌐 翻译 | 「翻译第 12 章，女频」 |
 | 🤖 **全自动写** | **「自动写下一章」「连写 3 章」「写到 12000 词，写完做投稿包」** |
 | 🎄 **写节日章** | **「启用特殊季节模式」**（列出约 40 个节日让你挑），或「写一章圣诞节」「写个万圣节番外」 |
@@ -232,14 +235,15 @@ flowchart LR
 
 | 脚本 | 用途 | 什么时候用 |
 | :--- | :--- | :--- |
-| **`webnovel.py`** | **统一总控 CLI & 交互菜单（`auto / season / thrills / submit / menu / init / doctor / check / golden3 / analyze / cards / titles / context / dashboard / contract / continuity / payouts / impact / data / peers / compare`）** | **日常首选入口** |
+| **`webnovel.py`** | **统一总控 CLI & 交互菜单（`auto / import / season / thrills / submit / menu / init / doctor / check / golden3 / analyze / cards / titles / context / dashboard / contract / continuity / payouts / impact / data / peers / compare`）** | **日常首选入口** |
 | **`auto_write.py`** | **自动写审改的流程控制：排步骤、核对引用、合并意见、盲比、退回、交稿页** | **写每一章** |
 | **`season.py`** | **特殊季节模式：节日列表、日期、赶不赶得上发布，下一章围绕节日写** | **过节前两周** |
 | **`thrills.py`** | **爽点台账：读者在等什么、过期没还、接下来五章的安排** | **定下一章之前** |
 | **`submit_pack.py`** | **查简介和申请表，打投稿包** | **投稿前** |
 | `manuscript_analyze.py` | **黄金三章连续转化漏斗（0–100）+ 1~N 章追读心电图 & 子智能体分窗器** | **前三章打磨 / 阶段复盘卡文** |
-| `init_book.py` | 一键开书或 `--bind` 无损绑定已有项目 | 开新书 / 接入旧书 |
+| `init_book.py` | 一键建好书的文件夹，或 `--bind` 绑定已有项目（只加配置文件） | 开新书 |
 | `qa_check.py` | 质检 + 双评分 + MATTR + 整卷体检 | 每章写完 |
+| **`import_book.py`** | **导入旧书（读完建人物卡、伏笔表、评估），或给新书定人物和伏笔** | **接入旧书 / 开新书** |
 | `character_cards.py` | 自动发现漏记角色并在 `characters/` 或 `设定/角色/` 生成草稿卡片 | 有新配角出场时 |
 | `title_check.py` | 书名检查清单（手机截断预览；分数只当参考）+ 章节标题防剧透/去 AI 腔 | 开书起名 & 每章命名 |
 | `story_graph.py` | 伏笔逾期/临期追踪、连续平淡章冷却、常驻角色掉线 | 每章 / 每卷 |
@@ -275,6 +279,25 @@ python3 scripts/webnovel.py auto 书的文件夹 --status                      #
 - 一章样稿实测（2026-12-23，改了两轮）：三个新读者都会点下一章，改了 8 处，另有 1 处盲比没赢，自动退回
 
 详细说明见 [auto-write.md](references/auto-write.md)。
+
+</details>
+
+<details>
+<summary><b>📥 webnovel.py import</b>：导入旧书 / 新书的人物和伏笔</summary>
+
+```bash
+python3 scripts/webnovel.py import 我的旧书.docx --channel fl            # 整本一个文件：自动按章拆开
+python3 scripts/webnovel.py import 旧书的文件夹 --channel ml --title "书名"  # 一章一个文件也行
+python3 scripts/webnovel.py import 书的文件夹                            # 下一步，照提示做，直到让你确认
+python3 scripts/webnovel.py import 书的文件夹 --confirm                  # 看过没问题，写进书里
+python3 scripts/webnovel.py import 新书的文件夹 --setup --idea "离婚当天，她用一块钱买下前夫家最值钱的船"
+```
+
+- 认得 `.txt`、`.md`、`.docx`；原稿不动，复制一份再处理
+- 大约每 10 章开一个智能体读，再加一个汇总；超过 4 段会先问你
+- 每条都附原文，脚本找不到出处的会扔掉；猜的标“待确认”；但读漏、看错还是可能的，所以要你点头
+- 你自己写过的人物卡和设定不会被覆盖，只补空着的
+- 中文旧书也能导入，整理好以后按翻译模式接着做
 
 </details>
 
@@ -651,6 +674,7 @@ webnovel-en-translate/
 │   ├── submit_pack.py          # 投稿包
 │   ├── manuscript_analyze.py   # 黄金三章连续转化漏斗 + 1~N 章追读心电图与子智能体分窗器
 │   ├── init_book.py            # 一键开书 / --bind 绑定现有目录
+│   ├── import_book.py          # 导入旧书 / 新书的人物和伏笔
 │   ├── qa_check.py             # 质检 + AI 味评分 + 频道感知吸引力 + MATTR
 │   ├── character_cards.py      # 自动发现未建卡角色并生成带原话样本的草稿卡片
 │   ├── season.py               # 特殊季节模式：节日表、日期、节日章规则
@@ -686,6 +710,7 @@ webnovel-en-translate/
 │   ├── test_v42.py             # v4.2 弯引号、误判、重音字母、女频
 │   ├── test_v43_season.py      # v4.3 特殊季节模式
 │   ├── test_v44.py             # v4.4 新用户试用发现的问题
+│   ├── test_v45_import.py      # v4.5 导入旧书、新书人物和伏笔
 │   └── auto_agents.py          # 测试用的假智能体
 └── references/                 # AI 按需读取，不会一次全读
     ├── official-rules.md       # 官方规则一页：门槛、AI、前三章、简介、拒签原因（带链接和日期）
@@ -775,9 +800,9 @@ webnovel-en-translate/
 <details>
 <summary><b>已经写了一半的旧书能用吗？</b></summary>
 
-能。`init "书名" --channel ml --bind 书的文件夹` 只新建一个配置文件，不动你的稿子；英文目录和 `正文/`、`设定/`、`大纲/` 都认得。
+能。把文件发给你的 AI，说“帮我整理这本书”就行。它会读完全书，建好人物卡和伏笔表，给你看过、你点头以后再接着写。原稿不动，你写过的设定也不会被覆盖。
 
-现在绑定时**不会**自动补角色卡和伏笔表：角色草稿卡用 `cards --write` 生成，再自己核对；伏笔要自己记进设定集。第一次自动写之前，它会先请智能体读旧章，补上爽点台账。
+20 章左右要开 3–4 个智能体；章数多的会先告诉你要开几个。
 
 </details>
 
@@ -794,6 +819,7 @@ webnovel-en-translate/
 
 | 版本 | 内容 |
 | :--- | :--- |
+| **v4.5** <sub>2026-12</sub> | **导入旧书，新书先定人物和伏笔**：新增 `import`，整本 txt / md / docx 自动拆章，智能体分段读完，整理出人物卡、伏笔表、每章概要和评估，每条都核对原文，你点头才写进书里；`--setup` 给新书定人物卡和伏笔；写完一章自动更新人物卡；脚本猜角色时不再把 Captain 这类称呼当成人，性别没把握就写待确认 |
 | **v4.4** <sub>2026-12</sub> | **从零试用一遍后修的问题**：写完的章会把设定集里揭开的伏笔标成已回收；中文书名各有各的文件夹；`analyze` 写错范围不再报一堆代码，爽点、对白标准和质检一致，结尾用同一套七种名字；两个菜单编号对上，终端菜单改成中文并加上季节模式；节日认得“xmas”“过年”等叫法，打错会提示；爽点排期不再超过期限；改稿时新加的场景会再核对一次；段落太长会说是哪一段；船名、公司名不再当成漏记的人；已经改掉的句子不再问你 |
 | **v4.3** <sub>2026-12</sub> | **特殊季节模式**：新增 `season`，约 40 个节日按日期列表，选一个，下一章就围绕它写（点缀 / 融入主线 / 番外）；方案必须写清故事里是几号、去掉节日会少什么；算出赶不赶得上节日当天发；大节前 14 天提醒一次；写完自动关闭。同时修复：节日名被当成人名、书名里的 Don't 被当成黑帮题材词 |
 | **v4.2** <sub>2026-12</sub> | **修漏报和误判，女频加强**：弯引号（’）的稿子不再漏掉大半 AI 句式；`cleared the copy`、`golden finger`、`return cash`、`workdesk` 这类有歧义的词改为提醒，不再判不合格；章末“危险”不再只看一个词；`José` 这类带重音的名字能认了。女频：爽点不再把 Alpha、Luna、mate、contract 当爽点；新增 [female-lead.md](references/female-lead.md)、两种爽点（挽回代价、立规矩）、感情线停滞和原谅太快的提醒、男主套话检查、大纲里的感情线表；`auto` 的写手和审稿人按女频规则写和审；`peers` 不再拿男频样本评女频书 |

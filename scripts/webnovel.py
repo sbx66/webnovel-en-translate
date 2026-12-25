@@ -32,7 +32,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-VERSION = "4.4"
+VERSION = "4.5"
 # MGS (minimum guarantee) counts words per DAY; words_per_chapter is the per-chapter quality range
 MGS_DAILY_WORDS = 1500
 SCRIPT_DIR = Path(__file__).resolve().parent
@@ -713,7 +713,7 @@ def build_contract_audit(report) -> str:
 
 MENU_ITEMS = [
     # the same numbers as the menu in SKILL.md, section 一
-    ("1", "开新书 New book", "建好书的文件夹"),
+    ("1", "开新书 / 导入旧书 New book", "建好书的文件夹；旧书用 import，会读旧章、整理人物卡和伏笔"),
     ("2", "自动写下一章 Write the next chapter", "定爽点、写、四人审、改、新读者试读；上次没做完就接着做"),
     ("3", "黄金三章检查 First three chapters", "对照开篇清单看第 1-3 章"),
     ("4", "整本连读 Read the whole book", "逐章曲线、可能掉读者的地方、接下来怎么写"),
@@ -727,7 +727,7 @@ MENU_ITEMS = [
 
 
 # Commands that live in their own script and take their own options
-OWN_SCRIPT = {"auto": "auto_write.py", "thrills": "thrills.py", "submit": "submit_pack.py", "season": "season.py"}
+OWN_SCRIPT = {"auto": "auto_write.py", "thrills": "thrills.py", "submit": "submit_pack.py", "season": "season.py", "import": "import_book.py"}
 
 
 def auto_running(book_dir):
@@ -819,6 +819,8 @@ def main():
     sub.add_parser("submit", help="build the submission pack: Inkstone text, synopsis, application form, checklist")
 
     sub.add_parser("season", help="holiday mode: pick a holiday and the next chapter grows out of it (季节模式)")
+
+    sub.add_parser("import", help="bring in an existing book (cards, foreshadowing, review), or --setup for a new one (导入旧书 / 新书人物和伏笔)")
 
     p_init = sub.add_parser("init", help="create new book scaffold or bind existing project")
     p_init.add_argument("title")

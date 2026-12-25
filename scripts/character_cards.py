@@ -30,6 +30,8 @@ import voice_check  # noqa: E402
 HONORIFIC_RE = re.compile(r"\b(Mr\.|Mrs\.|Ms\.|Dr\.|Officer|Detective|Nurse|Coach|Aunt|Uncle|Grandpa|Grandma)\s+([A-ZÀ-ÖØ-Þ][a-zß-öø-ÿ]{2,}(?:\s+[A-ZÀ-ÖØ-Þ][a-zß-öø-ÿ]{2,})?)\b")
 FEMALE_TITLES = {"Mrs.", "Ms.", "Nurse", "Aunt", "Grandma"}
 MALE_TITLES = {"Mr.", "Uncle", "Grandpa"}
+BARE_TITLES = set("Captain Officer Detective Nurse Coach Doctor Professor Sergeant Lieutenant Colonel General Major Commander Chief Boss Judge President Chairman Chairwoman Director Manager "
+                  "Mom Mother Dad Father Grandma Grandpa Aunt Uncle Sister Brother Alpha Luna Beta King Queen Prince Princess Duke Duchess Emperor Master".split())  # a title alone names nobody
 
 HUMAN_VERB_RE = re.compile(
     r"\b([A-ZÀ-ÖØ-Þ][a-zß-öø-ÿ]{2,}(?:\s+[A-ZÀ-ÖØ-Þ][a-zß-öø-ÿ]{2,})?)\s+"
@@ -101,9 +103,10 @@ def infer_gender(name: str, sentences):
             he_c += 1
         elif has_she and not has_he:
             she_c += 1
-    if she_c > he_c and she_c >= 1:
+    # In a first-person book the "he" next to a name is often somebody else: without a clear majority the card says TBD
+    if she_c >= 3 * max(he_c, 1) or (she_c and not he_c and she_c >= 2):
         return "she"
-    if he_c > she_c and he_c >= 1:
+    if he_c >= 3 * max(she_c, 1) or (he_c and not she_c and he_c >= 2):
         return "he"
     return None
 
@@ -159,7 +162,7 @@ def discover_characters(chapters, bible_path=None, cards_dir=None, min_mentions=
     merged = {}
     for c in candidates:
         parts = c.split()
-        if any(p in bible_check.NOT_NAMES or p in voice_check.NOT_SPEAKER for p in parts):
+        if any(p in bible_check.NOT_NAMES or p in voice_check.NOT_SPEAKER for p in parts) or c in BARE_TITLES:
             continue
         # Reject tokens predominantly used with Street/Fleet/Bank/etc.
         if len(parts) == 1 and non_person_hits.get(c, 0) >= 2 and c not in dialogue_quotes:

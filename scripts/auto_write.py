@@ -668,7 +668,8 @@ class Chapter:
         names |= {f.stem for f in cards.glob("*.md") if re.match(r"[A-Z]", f.stem)} if cards and cards.is_dir() else set()
         if len(names) < 2:
             miss.append(f"characters in {b}: the lead, the person standing in the way, and one ally or love interest. For each: he or she, "
-                        "what they want now, what they hide or fear, how they talk. Also the rules of the system or world.")
+                        "what they want now, what they hide or fear, how they talk. Also the rules of the system or world."
+                        + (f" The quick way, with foreshadowing: python3 {shlex.quote(str(SCRIPT_DIR / 'webnovel.py'))} import {shlex.quote(str(p['root']))}" + (" --setup" if self.n == 1 else "")))
         side = season.active(p, self.n).get("level") == 3
         if side and has_content(self.outline()) and not re.search(r"番外|side story", self.outline(), re.I):
             miss.append(f"the side story in {p['outline']}: the sheet for Ch.{self.n} is still the main plot. Move the main-plot sheets from Ch.{self.n} on by one, "
@@ -676,7 +677,9 @@ class Chapter:
         if not has_content(self.outline()):
             arcs = "the logline, the first two arcs, a rough ending, then " if self.n <= 3 else ""
             miss.append(f"outline in {p['outline']}: {arcs}a beat sheet for each of Ch.{self.n}-{self.n + 4} under a heading like \"### Ch.{self.n}\" "
-                        "(goal, obstacle, turn, payoff, ending). Keep the direction the author already set." + (packs.FL_SETUP if self.channel == "FL" and self.n <= 3 else ""))
+                        "(goal, obstacle, turn, payoff, ending). Keep the direction the author already set."
+                        + (f" The routes in {p['root'] / '_import' / 'preview.md'} are a start; use the one the author chose." if (p["root"] / "_import" / "preview.md").is_file() else "")
+                        + (packs.FL_SETUP if self.channel == "FL" and self.n <= 3 else ""))
         return miss
 
     def seed_ledger(self, gap):
@@ -1379,7 +1382,7 @@ class Chapter:
             thrills.forget_chapter(led, self.n)
             wait = "\n".join(f"  - {e['id']}: {e['what']}（第 {e['planted']} 章埋下）" for e in thrills.open_items(led, self.n)) or "  - (nothing yet)"
             types = ", ".join(f"{k}（{v[0]}）" for k, v in thrills.PAYOFFS.items() if self.channel in v[2])
-            write(task, packs.fill(packs.WRAP, n=self.n, text_file=self.dir / "final.md", out=out, type="one of the types below, or empty", types=types, forms=" | ".join(thrills.FORMS), waiting=wait, by=self.n + 6,
+            write(task, packs.fill(packs.WRAP, n=self.n, text_file=self.dir / "final.md", out=out, type="one of the types below, or empty", types=types, forms=" | ".join(thrills.FORMS), waiting=wait, by=self.n + 6, people=", ".join(self.card_files()) or "(nobody; leave the list empty)",
                                    threads="\n".join(f"  - {t['id']}: {t['setup']}" for t in self.threads()) or "  - (the table has no open item)"))
         if not out.is_file():
             return self.ask("close", "定稿了，正在记台账和手记", [f'Open "{task}" and do what it says (you, or an agent on a mid model).'])
@@ -1419,11 +1422,42 @@ class Chapter:
         table = {t["id"] for t in self.threads()}
         if [i for i in map(text_of, items_of(w.get("settled"))) if i not in table]:
             bad.append("settled: only IDs from the author's foreshadowing table" + (f" ({', '.join(sorted(table))})" if table else "; it has no open item, leave the list empty"))
+        people = self.card_files()
+        for c in objects(w.get("cards")):
+            if text_of(c.get("name")) not in people:
+                bad.append(f"cards: {text_of(c.get('name')) or '?'} has no card; use a name from the list or leave the entry out")
+            elif not text_of(c.get("change")) or not locate(text_of(c.get("quote")), paras):
+                bad.append(f"cards {text_of(c['name'])}: needs `change`, and a `quote` that is in the chapter")
         known = {e["id"] for e in thrills.open_items(self.ledger())} | {e["id"] for e in self.ledger()["expectations"] if e["paid"] == self.n}
         unknown = [i for k in ("paid", "pressed") for i in thrills.ids_of(exp.get(k)) if i not in known]
         if unknown:
             bad.append(f"expectations: there is no open item {', '.join(unknown)}")
         return bad
+
+    def card_files(self):
+        """{name: file} of the character cards."""
+        d = self.proj["cards"]
+        return {f.stem: f for f in sorted(d.glob("*.md")) if not f.name.startswith("_")} if d and d.is_dir() else {}
+
+    def update_cards(self, data):
+        """One line per chapter at the end of a card. The rest of the card is the author's and stays."""
+        new, _paras = {}, split_heading(self.final_text())[1]
+        for c in objects(data.get("cards")):
+            if text_of(c.get("change")) and locate(text_of(c.get("quote")), _paras):
+                new[text_of(c.get("name"))] = text_of(c["change"])
+        for name, f in self.card_files().items():
+            before = read(f)
+            zh = bool(re.search(r"^(?:姓名|角色名|性别)\s*[:：]", before, re.M))
+            title, row = ("## 变化", f"- 第{self.n}章：") if zh else ("## Changes", f"- Ch.{self.n}: ")
+            head, sep, tail = before.partition(f"\n{title}\n")
+            if not sep and name not in new:
+                continue
+            mine, rest = re.match(r"((?:[ \t]*\n|- .*(?:\n|\Z))*)(.*)", tail, re.S).groups()
+            rows = [x for x in mine.splitlines() if x.strip() and not x.startswith(row)] + ([row + new[name]] if name in new else [])
+            after = head.rstrip("\n") + "\n" + (f"\n{title}\n" + "\n".join(rows) + "\n" if rows else "") + (f"\n{rest}" if rest.strip() else "")
+            if after != before:
+                write(f, after)
+        self.run["card_changes"] = [f"{k}：{v}" for k, v in new.items() if k in self.card_files()]
 
     def threads(self):
         """Rows of the author's foreshadowing table that are open, or that this chapter settled in an earlier version."""
@@ -1485,6 +1519,7 @@ class Chapter:
             thrills.save(thrills.ledger_path(p), led)
             self.append_notes(data, title)
             self.settle_threads(data)
+            self.update_cards(data)
         if self.run["mode"] == "write":
             cards = character_cards.sync_cards(p["chapters"], p["bible"], p["cards"], 3, p["narrator"], write=True)
             self.run["new_cards"] = [Path(f).stem for f in cards["written_files"]]
@@ -1613,6 +1648,8 @@ class Chapter:
             out.append(f"- {nth}两个不知情的读者逐处盲比新旧写法：{got}" + (f"；退回 {c['back']} 处" if c.get("back") else ""))
         lo, hi = q["word_target"]
         out.append("- 硬错误：没有" if q["pass"] else f"- 硬错误：还有（字数 {q['word_count']}，要求 {lo}-{hi}）" if q["word_count_status"] == "SHORT" else "- 硬错误：还有，跑 `webnovel.py check` 看")
+        if run.get("card_changes"):
+            out += ["- 人物卡更新了："] + [f"  - {x}" for x in run["card_changes"]]
         if run.get("new_cards"):
             out.append("- 新建了角色草稿卡，有空核对一下：" + "、".join(run["new_cards"]))
         if run.get("stale"):

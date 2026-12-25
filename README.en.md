@@ -10,7 +10,7 @@ One sentence writes a chapter: plan the payoff, draft, four reviewers at once, r
 
 <br>
 
-![version](https://img.shields.io/badge/version-4.4-4F46E5?style=for-the-badge)
+![version](https://img.shields.io/badge/version-4.5-4F46E5?style=for-the-badge)
 ![python](https://img.shields.io/badge/python-3.9+-3776AB?style=for-the-badge&logo=python&logoColor=white)
 ![deps](https://img.shields.io/badge/dependencies-none-22C55E?style=for-the-badge)
 [![Tests](https://img.shields.io/github/actions/workflow/status/sbx66/webnovel-en-translate/test.yml?branch=main&style=for-the-badge&label=tests)](https://github.com/sbx66/webnovel-en-translate/actions/workflows/test.yml)
@@ -34,6 +34,7 @@ One sentence writes a chapter: plan the payoff, draft, four reviewers at once, r
 | 🤖 **Automatic loop** (`auto`) | Three payoff ideas, pick one → draft → reader, story, facts and English reviewers work at the same time and never see each other's notes → only what has evidence is changed → two blind readers compare every changed place, and what is not better goes back → a new reader who gets nothing but the text says where they would leave and what they want next → report. Resumes where it stopped |
 | 🎯 **Payoff ledger** (`thrills`) | What readers are waiting for, what is overdue, which item to pay in the next five chapters; payoff libraries for both channels |
 | ✍️ **Two modes** | `Translate`: trim filler and localize, then translate for meaning in two passes. `Original`: write a beat sheet, then draft natively in English (new books default to 1,500–2,000 words) |
+| 📥 **Bring in an existing book** | `webnovel.py import` cuts one .txt/.md/.docx into chapters, has agents read it in parts, and builds character cards, a foreshadowing table, chapter summaries and a review; every entry is checked against the text and nothing is written before you agree. `--setup` does the cast and foreshadowing of a new book |
 | 🎄 **Holiday mode** | `webnovel.py season` lists about 40 holidays by date; the next chapter grows out of the one you pick (background, main plot or side story), checked against the story's own calendar and your release schedule |
 | 🎯 **Two channels** | `ML` (Male Lead: system, progression, urban power fantasy) and `FL` (Female Lead: romance, CEO, rebirth), each with its own tropes, pacing and red lines |
 | 🔍 **QA suite** | 0–100 AI-tell score (with MATTR & sensory grounding), channel-aware 0–100 reader-appeal score, book & chapter title linter, translation alignment, story-bible & voice check, blind A/B comparison of drafts (`compare`) |
@@ -93,12 +94,13 @@ python3 scripts/webnovel.py auto BOOK --chapter 5 --fix 1,3         # carry out 
 
 | Script | What it checks or does | When |
 | :--- | :--- | :--- |
-| **`webnovel.py`** | **Unified CLI & 1–9 Interactive Menu (`auto`, `season`, `thrills`, `submit`, `menu`, `init`, `doctor`, `check`, `golden3`, `analyze`, `cards`, `titles`, `context`, `dashboard`, `contract`, `continuity`, `payouts`, `impact`, `data`, `peers`, `compare`)** | **Primary entry point** |
+| **`webnovel.py`** | **Unified CLI & 1–9 Interactive Menu (`auto`, `import`, `season`, `thrills`, `submit`, `menu`, `init`, `doctor`, `check`, `golden3`, `analyze`, `cards`, `titles`, `context`, `dashboard`, `contract`, `continuity`, `payouts`, `impact`, `data`, `peers`, `compare`)** | **Primary entry point** |
 | **`auto_write.py`** | **The loop: orders the steps, checks every quote, merges the reviews, runs the blind comparison, rolls back, writes the report** | **Every chapter** |
 | **`season.py`** | **Holiday mode: lists holidays by date, checks the release schedule, and the next chapter grows out of the one you pick** | **Two weeks before a holiday** |
 | **`thrills.py`** | **Payoff ledger and a plan for the next five chapters** | **Before planning a chapter** |
 | **`submit_pack.py`** | **Checks synopsis and application form, builds the pack** | **Before applying** |
 | `manuscript_analyze.py` | **Golden Three Add-to-Library funnel (0–100) + 1..N binge-read drop-off radar & subagent window planner** | **Ch.1–3 & arc reviews** |
+| **`import_book.py`** | **Existing book: cards, foreshadowing, summaries, review. New book (`--setup`): cast and foreshadowing** | **Old or new book** |
 | `init_book.py` | Book scaffold or `--bind` existing English/Chinese project folder | New or existing book |
 | `qa_check.py` | AI tells, channel-aware reader appeal, MATTR, unified hooks, volume report | Every chapter |
 | `character_cards.py` | Auto-discovers unrecorded living characters & writes draft `.md` cards with dialogue samples | New recurring cast |

@@ -153,6 +153,7 @@ def main():
     ap.add_argument("--mode", choices=["translate", "original"], default="original")
     ap.add_argument("--channel", choices=["ml", "fl"], required=True)
     ap.add_argument("--dir", type=Path, default=None, help="parent directory for new book (default: current dir)")
+    ap.add_argument("--folder", default=None, help="folder name (default: from the title)")
     ap.add_argument("--bind", type=Path, default=None, help="bind an existing book folder non-destructively")
     ap.add_argument("--narrator", default=None, help="first-person protagonist name for voice_check (optional)")
     a = ap.parse_args()
@@ -180,10 +181,11 @@ def main():
         cfg_file.write_text(json.dumps(config, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         print(f"Bound existing project at {root} -> {cfg_file}")
         print(json.dumps(config["paths"], ensure_ascii=False, indent=2))
+        print(f"下一步，让智能体读旧章，整理人物卡和伏笔：webnovel.py import \"{root}\"")
         print('Words per chapter: new ones aim for 1,500-2,000, finished ones need 1,200. To change that, add "words_per_chapter": [low, high].')
         return 0
 
-    root = (a.dir or Path.cwd()) / slug(a.title)
+    root = (a.dir or Path.cwd()) / (a.folder or slug(a.title))
     if root.exists() and any(root.iterdir()):
         print(f"Refusing to overwrite non-empty folder: {root}\n这个文件夹里已经有东西了。换个书名，或者用 --dir 换个位置；要接着用里面的书，用 --bind", file=sys.stderr)
         return 1
@@ -225,6 +227,8 @@ def main():
     print(f"Created {root}")
     for p in sorted(root.rglob("*")):
         print("  ", p.relative_to(root))
+    if a.mode == "original":
+        print(f"下一步，定人物卡和伏笔：webnovel.py import \"{root}\" --setup --idea \"作者的点子\"")
     return 0
 
 
