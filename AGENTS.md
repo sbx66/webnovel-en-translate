@@ -3,7 +3,7 @@
 ## 提交前
 
 - 脚本只用 Python 标准库，要能在 3.9 上跑。
-- 跑一遍测试：`python3 -m unittest discover -s tests`，不过不要提交。
+- 跑一遍测试：`python3 -m unittest discover -s tests`。测试没通过就不要提交。
 
 ## 署名
 
