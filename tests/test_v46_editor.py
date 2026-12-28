@@ -131,6 +131,11 @@ class Habits(unittest.TestCase):
         for x in ("wants one plain thing", "one public defeat", "web-serials.md"):
             self.assertIn(x, auto_packs.SETUP)
 
+    def test_a_new_book_limits_its_system_and_varies_its_opponents(self):
+        import auto_packs
+        for x in ("A system has a limit", "next three opponents", "academies.md"):
+            self.assertIn(x, auto_packs.SETUP)
+
     def test_the_writer_is_told(self):
         import auto_packs
         self.assertIn("autopilot", auto_packs.DRAFT)
@@ -226,6 +231,19 @@ class Writing(Book):
         a.fixed = True
         a.do(self.book / "_auto/ch002/1_plan.md")
         self.assertIn("step 2/7 draft", call(self.book)[0])
+
+    def test_something_out_of_the_ordinary_starts_the_chapter(self):
+        class Usual(Agents):
+            usual = True
+            def plan(self, text):
+                return {**super().plan(text), **({"trigger": ""} if self.usual else {})}
+        a = Usual(clean=True)
+        a.do(tasks_in(call(self.book)[0])[0])
+        self.assertIn("trigger: missing", call(self.book)[0])
+        a.usual = False
+        a.do(self.book / "_auto/ch001/1_plan.md")
+        self.assertIn("step 2/7 draft", call(self.book)[0])
+        self.assertIn("What is different today: the card is refunded", self.read("_auto/ch001/2_draft.md"))
 
     def test_the_next_plan_knows_the_skeletons(self):
         class Shapes(Agents):

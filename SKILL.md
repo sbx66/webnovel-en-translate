@@ -149,6 +149,7 @@ python3 scripts/webnovel.py auto <书> --chapter 5 --fix 1,3        # 用户回�
 | [auto-write.md](./references/auto-write.md) | 第一次用自动写作；写完投稿 |
 | [payoff-engine.md](./references/payoff-engine.md) | 设计爽点、钩子，排接下来几章 |
 | [web-serials.md](./references/web-serials.md) | 定大纲、写前 30 章：六本翻译网文怎么立人物、第几章给宝物、第几章赢、第几章输 |
+| [academies.md](./references/academies.md) | 定主线和大情节、想章末切在哪；用户问别的平台（GoodNovel、MegaNovel、Wattpad）或被拒后想投别家 |
 | [chart-craft.md](./references/chart-craft.md) | 写第 1–10 章：上榜书怎么开场、放系统、收尾、引评论 |
 | [channels.md](./references/channels.md) | 每次开工：男女频的爽点、文风、雷区 |
 | [female-lead.md](./references/female-lead.md) | 女频书的大纲、细纲、正文：感情线六步、追妻四级、题材、男主套话 |

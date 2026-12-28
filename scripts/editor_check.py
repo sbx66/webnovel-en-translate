@@ -246,6 +246,8 @@ Save only this JSON to:
   about the lead's past come back in most chapters?
 - Ask three things of the whole book. Does the lead's reason for holding back still hold after what they have gained since?
   Is it one country throughout (schools, food, police, manners)? Are the first chapters weaker than the later ones, which a new reader never reaches?
+- Does anything not ordinary start the trouble, or is the lead only insulted once more? Is the system ever a problem: a limit, a price, a mistake?
+  Do the opponents want different things and lose in different ways? Do chapters stop before anything has happened, or on news out of nowhere?
 - `same`: only what happens three times or more, the most tiring first.
 - `findings`: at most eight, the most serious first. A finding a reader of this genre would not mind does not belong here.
 - `keep`: at most four. Lists you do not need stay empty. Inside the JSON write ' instead of ".

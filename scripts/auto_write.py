@@ -871,7 +871,7 @@ class Chapter:
         a, b = text_of(p.get("before")), text_of(p.get("after"))
         if not a or not b or difflib.SequenceMatcher(None, a.lower(), b.lower()).ratio() > 0.9:
             bad.append("before / after: the situation has to change; say how it is at the start and at the end")
-        for k in ("title", "opening", "new_risk", "only_lead"):
+        for k in ("title", "opening", "trigger", "new_risk", "only_lead"):
             if not text_of(p.get(k)):
                 bad.append(f"{k}: missing")
         how, before = text_of(p.get("solved_by")).lower(), self.solved_before()
@@ -922,7 +922,8 @@ class Chapter:
             else:
                 pay, end = picked(p, "payoffs", "pick"), picked(p, "endings", "end_pick")
                 shape = ", ".join(x for x in thrills.ending_of(end.get("type"), end.get("form")) if x)
-                plan = [f"- Opening: {text_of(p.get('opening'))}", f"- At the start: {text_of(p.get('before'))}", "- Scenes:",
+                plan = [f"- Opening: {text_of(p.get('opening'))}", f"- At the start: {text_of(p.get('before'))}",
+                        f"- What is different today: {text_of(p.get('trigger'))}", "- Scenes:",
                         *[f"  {i}. {text_of(s)}" for i, s in enumerate(items_of(p.get("scenes")), 1)],
                         f"- Payoff ({pay.get('type', '')}): {text_of(pay.get('what'))}", f"- Who sees it: {text_of(pay.get('witness'))}",
                         f"- What the reader wants next: {text_of(pay.get('next_want'))}", f"- At the end: {text_of(p.get('after'))}", f"- New risk: {text_of(p.get('new_risk'))}",

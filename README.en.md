@@ -114,6 +114,7 @@ python3 scripts/webnovel.py auto BOOK --chapter 5 --fix 1,3         # carry out 
 | `revision_impact.py` | Compares an edited chapter with its backup, then lists notes, outline and chapters that still use the old amount, time, name or line | After editing an old chapter |
 | `reader_data.py` | Author-backend tables: where readers leave compared with neighbouring chapters, week over week, before and after a change (report is in Chinese) | Weekly, from two weeks after launch |
 | [`web-serials.md`](references/web-serials.md) | What 105 chapters of six well-known translated web novels do in their first 30 chapters |
+| [`academies.md`](references/academies.md) | What the author guides of Wattpad, GoodNovel and MegaNovel teach: goal and stakes, building a face-slap arc, where to cut a chapter, applying elsewhere |
 | [`chart-craft.md`](references/chart-craft.md) | Craft notes from reading six charting male-lead books: openings, introducing the system, seven chapter endings, lines readers comment on. Feeds the chapter brief (notes are in Chinese) | Outlining and drafting Ch.1–10 |
 | `peers.py` | Compares opening length, first system scene, paywall chapter, pace, titles and tags with a dated sample of charting male-lead books (measurements only, no text; report is in Chinese) | New book, after Ch.3, choosing the paywall |
 | `blind_compare.py` | Two anonymous reader sheets in opposite order, then a cautious verdict | After a big rewrite |

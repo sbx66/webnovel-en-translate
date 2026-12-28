@@ -42,6 +42,8 @@ Then run the same command again. A script checks the plan before you write.
    lead has to risk or lose something to get it. If the best choice is to hold back and build pressure, still give a
    small payoff on the way. "The lead calls someone, pays, and it is solved" is a payoff once in a book.
 3. `before` / `after`: the lead's situation in the first scene and in the last. If they read the same, nothing happened.
+   `trigger`: what happens today that does not happen on an ordinary day, and pushes the lead to act. Being looked down on
+   as usual is not a trigger; being expelled for getting beaten is. It need not be bad news.
 4. `new_risk`: what is closer, harder or more expensive after this chapter than before it. Check it against what the lead
    has by now: if their money or power already answers it, or answers their reason for holding back, find another.
    `only_lead`: one thing the lead says or does here that the usual hero of this genre would not. It comes from the one thing he wants and from what this
@@ -51,8 +53,10 @@ Then run the same command again. A script checks the plan before you write.
    the turn; help comes half-way or costs something. In a cultivation or fighting book the lead's power has to be used
    regularly, not only talked about.
 5. `endings`: three candidate last scenes, each with `type` (emotional, physical or narrative), `form` (from the list
-   below), `what` happens and the `question` it leaves. Then `end_pick`. The ending is cut at the moment the reader needs
-   the next page, not after it. It does not have to be danger: of 21 endings in charting books one was a threat.
+   below), `what` happens and the `question` it leaves. Then `end_pick`. Cut just after the thing happens and
+   before anybody has dealt with it: the words are out, the answer is not. Not earlier, while it is still building up. It grows
+   out of this chapter's own trouble; news from nowhere in the last line hooks nobody. It does not have to be danger: of 21
+   endings in charting books one was a threat.
 6. `opening`: what is happening in the first 100 words. It picks up the last chapter's ending at once.
 7. `scenes`: 3 to 6 lines. Each one: who wants what, who or what is in the way, how it turns.
 8. `wants`: which request in section B this chapter moves on, or why it waits. Requests are a signal, not an order:
@@ -76,6 +80,7 @@ Ending forms: <<forms>>
   "why": "中文一句",
   "before": "",
   "after": "",
+  "trigger": "",
   "new_risk": "",
   "only_lead": "",
   "solved_by": "",
@@ -551,16 +556,21 @@ Settle these in the outline before Chapter 1; three real manuscripts went wrong 
   - The rule that stops the lead must still hurt when the lead is rich or strong: write down what they lose if they break it.
   - The ladder: the size of the reward in Ch.1, 5, 10, 20 and 30. The biggest one is not in the first third, and each buys a change the reader can see.
   - One country. School, food, police, manners and money jokes all belong to it.
-  - The rival wants something for himself and is afraid of losing it. The helper is wrong at least once.
+  - One sentence for the whole book and one for the first arc: he wants ___ because ___, but ___ stands in the way, and if he fails ___. The goal is
+    something anybody can see done or not done ("get stronger" is not). The rival wants something for himself and is afraid of losing it. The helper is
+    wrong at least once. The lead has a flaw that makes trouble: one of his strengths, used where it does not help.
+  - A system has a limit that makes plot: what it cannot do, what it costs, what goes wrong when it is ignored, and in which chapter the limit bites.
+    Before it arrives the lead does one thing that shows who he is.
+  - The next three opponents: what each wants, and a different way each is beaten. Not one fight after another.
   - The lead wants one plain thing (money, not dying, making his parents proud), and sees everything that happens through it. Ch.1 shows it in an act.
   - The first thirty chapters, with a chapter number for each: a gift or edge he can use (about Ch.4, earlier when the title sells a system), the first
-    real win over a rival (about 8), a scheme only this lead would think of that pays (about 10), one public defeat that costs him something and changes
+    real win over a rival (about 8; the trouble that opened the book is settled by about 10, and at least two new ones are already running), a scheme only this lead would think of that pays (about 10), one public defeat that costs him something and changes
     how he thinks (by about 17), and the same rival paid back (by about 30).
   - One number the reader can follow through the book: money owed or days left. It comes up again every few chapters.
   - Names: none from the author's other books, and no two alike at a glance (Lin and Ling, Chen and Cheng, Wan and Wang).
   - How the lead wins fits what the title sells. A cultivation or fighting book shows the power in use and a step up at least every five chapters.
   - Whatever is announced with a date (a trial, a duel) has a chapter number in the outline.
-Useful: references/channels.md, references/payoff-engine.md, references/chart-craft.md, references/web-serials.md, references/outline-guide.md in the skill folder."""
+Useful: references/channels.md, references/payoff-engine.md, references/chart-craft.md, references/web-serials.md, references/academies.md, references/outline-guide.md in the skill folder."""
 
 POSITION = {
     "first": "Chapter 1: the promise in the synopsis starts here, on the first page. Within 150 words someone wants something and is in "
