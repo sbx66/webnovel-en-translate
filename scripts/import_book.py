@@ -228,6 +228,11 @@ def bring_in(source, a):
     if done.returncode:
         raise ValueError(done.stderr.strip() or "没能建好书的文件夹")
     folder = book / ("source_zh" if zh else "chapters")
+    cfg = book / "book_config.json"
+    if not layout and not zh and cfg.is_file():  # finished chapters are held to the normal minimum, not to the ideal of a new book
+        d = json.loads(cfg.read_text(encoding="utf-8"))
+        d.pop("words_per_chapter", None)
+        cfg.write_text(json.dumps(d, ensure_ascii=False, indent=2), encoding="utf-8")
     for n, head, body in parts:
         write(folder / f"ch{n:03d}.md", f"# {head}\n\n{spaced(body)}\n")
     for name, text in other:

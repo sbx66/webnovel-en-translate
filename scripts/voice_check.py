@@ -64,6 +64,7 @@ def canon_name(raw: str):
 
 def explicit_speaker(para, narrator_label="Narrator (I)"):
     """Pass-1 attribution: only explicit dialogue tags ("..." Tess said / said Owen / I said)."""
+    para = QUOTE.sub('""', para)  # "I said no," Elena told him: the words inside the quotes name no speaker
     if FIRST_PERSON_TAG.search(para):
         return narrator_label
     for pat in (

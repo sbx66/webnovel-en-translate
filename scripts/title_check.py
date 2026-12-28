@@ -71,7 +71,7 @@ def check_title_case(title: str):
     """Return list of capitalization suggestions under standard English Title Case."""
     # Strip bracketed system prefixes like [Quest] or leading chapter prefixes
     clean = re.sub(r"^\[|\]$", "", title.strip())
-    tokens = re.findall(r"[A-Za-z0-9'’#-]+|[:—–-]", clean)
+    tokens = re.findall(r"[A-Za-z0-9'’#-]+|[:—–.?!-]", clean)
     if not tokens:
         return []
     word_indices = [i for i, t in enumerate(tokens) if re.search(r"[A-Za-z]", t)]
@@ -81,7 +81,7 @@ def check_title_case(title: str):
     bad = []
     after_break = False
     for idx, tok in enumerate(tokens):
-        if tok in (":", "—", "–", "-"):
+        if tok in (":", "—", "–", "-", "?", "!") or tok == "." and idx and tokens[idx - 1].lower() not in ("mr", "mrs", "ms", "dr", "st", "vs"):
             after_break = True
             continue
         if not re.search(r"[A-Za-z]", tok):

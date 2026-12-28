@@ -42,7 +42,7 @@ HUMAN_VERB_RE = re.compile(
 NON_PERSON_SUFFIX = re.compile(
     r"\s+(?:Street|St\.|Avenue|Ave\.|Boulevard|Blvd|Road|Rd\.|Lane|Drive|Park|Plaza|Square|Bridge|"
     r"Hospital|Center|Station|Hotel|Airport|Bank|Fleet|Vendors|Association|App|Airlines|Motors|"
-    r"Operations|Hub|University|College|School|Department|Corp|Inc|LLC)\b"
+    r"Operations|Hub|University|College|School|Department|Corp|Inc|LLC|Logistics|Freight|Capital|Partners|Holdings|Foundation|Development|Clinic|Hall|Auditorium)\b"
 )
 
 
@@ -111,6 +111,65 @@ def infer_gender(name: str, sentences):
     return None
 
 
+def pronoun_after_name(variants, bodies):
+    """(he, she): how often the pronoun that follows the name as the subject is he or she. A lead's own "he" stays out of it."""
+    name = r"(?:" + "|".join(re.escape(v) for v in sorted(variants, key=len, reverse=True)) + r")(?![\w’'])"
+    starts = re.compile(r"^\W*" + name)
+    tag = re.compile(r'""\W*(?:' + name + r"\s+\w+|" + voice_check.TAG + r"\s+" + name + r")(.*)")
+    own = re.compile(r"\b(?:(he|his|himself)|(she|herself|her(?=\s+(?!(?:to|for|with|and|at|in|on|as|from|the|a|if|when|like|then|back|up|down)\b)[a-z])))\b", re.I)
+    count = [0, 0]
+    for body in bodies:
+        for para in qa_check.split_paragraphs(body):
+            sents = re.split(r"(?<=[.!?])\s+|(?<=\"\")\s+(?=[A-Z][a-z]+ [a-z]+ed\b)", voice_check.QUOTE.sub('""', para))
+            for s, after in zip(sents, [*sents[1:], ""]):
+                m, t = starts.match(s), tag.search(s)
+                rest = t.group(1) if t else s[m.end():] if m else None
+                if rest is None:
+                    continue
+                p = own.search(rest) or re.match(r"\W*(?:(He|His)|(She|Her))\b", after)
+                if p:
+                    count[0 if p.group(1) else 1] += 1
+    return tuple(count)
+
+
+def gender_of(canon, variants, sentences, bodies):
+    titles = {v.split()[0] for v in variants if " " in v}
+    if bool(titles & FEMALE_TITLES) != bool(titles & MALE_TITLES):
+        return "she" if titles & FEMALE_TITLES else "he"
+    he, she = pronoun_after_name(variants, bodies)
+    if max(he, she) >= 2 and max(he, she) >= 2 * min(he, she) and he != she:
+        return "he" if he > she else "she"
+    return infer_gender(canon, sentences) if he + she == 0 else None
+
+
+def one_person(merged, bodies):
+    """Put 'Nora', 'Dr. Quinn' and 'Nora Quinn' together under the full name, when the text itself uses the full name."""
+    text = " ".join(bodies)
+    firsts = {k.split()[-1] if HONORIFIC_RE.match(k) else k for k in merged if len(k.split()) == 1 or HONORIFIC_RE.match(k)}
+    full = {}
+    for f in firsts:
+        found = {}
+        for last in re.findall(r"\b" + re.escape(f) + r" ([A-ZÀ-ÖØ-Þ][a-zß-öø-ÿ]{2,})(?![\w’'-])", text):
+            if last not in bible_check.NOT_NAMES and last not in voice_check.NOT_SPEAKER and not NON_PERSON_SUFFIX.match(" " + last):
+                found[last] = found.get(last, 0) + 1
+        if len(found) == 1:
+            full[f] = f"{f} {next(iter(found))}"
+    full.update({k.split()[0]: k for k in merged if len(k.split()) == 2 and not HONORIFIC_RE.match(k)})
+    full = {f: n for f, n in full.items() if n.split()[1] not in full}
+    out = {}
+    for key, variants in merged.items():
+        title, bare = (key.split()[0], key.split(None, 1)[1]) if HONORIFIC_RE.match(key) else ("", key)
+        target = full.get(bare) or (bare if bare in full.values() else None)
+        if not target:
+            same = [n for n in full.values() if n.split()[1] == bare]
+            if len(same) > 1 and title in FEMALE_TITLES | MALE_TITLES:
+                want = "she" if title in FEMALE_TITLES else "he"
+                same = [n for n in same if gender_of(n, {n, n.split()[0]}, [], bodies) == want]
+            target = same[0] if len(same) == 1 else key
+        out.setdefault(target, set()).update(variants | {key} | ({target, target.split()[0]} if target != key and target in full.values() else set()))
+    return out
+
+
 def discover_characters(chapters, bible_path=None, cards_dir=None, min_mentions=3, narrator=None):
     """Scan chapters for unrecorded living characters with verified dialogue/action evidence."""
     known_tokens, corpus_low = existing_character_index(bible_path, cards_dir)
@@ -177,6 +236,9 @@ def discover_characters(chapters, bible_path=None, cards_dir=None, min_mentions=
         if first in merged and first != fn:
             merged[fn] |= merged.pop(first)
 
+    bodies = [b for _, _, b in parsed_chapters]
+    merged = one_person(merged, bodies)
+
     discovered = []
     for canon, variants in sorted(merged.items()):
         check_parts = {canon.lower()} | {p.lower() for v in variants for p in re.split(r"[\s.]+", v) if len(p) >= 3 and p not in ("Mr", "Mrs", "Ms", "Dr")}
@@ -216,7 +278,7 @@ def discover_characters(chapters, bible_path=None, cards_dir=None, min_mentions=
         if total_mentions < min_mentions:
             continue
 
-        gender = infer_gender(canon, all_sentences)
+        gender = gender_of(canon, variants, all_sentences, bodies)
         seen_q = []
         for cl, q in quotes:
             if q not in [x[1] for x in seen_q] and 2 <= len(q.split()) <= 30:

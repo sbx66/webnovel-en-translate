@@ -26,7 +26,12 @@ import bible_check  # noqa: E402
 
 PANEL = re.compile(r"\[([^\[\]\n]{2,400})\](?!\()")
 AMOUNT = r"\$\s?(\d[\d,]*(?:\.\d+)?)"
-SPEND = re.compile(r"^(Tip|Amount|Spent|Spend|Spending|Purchase|Expense|Cost)\s*:\s*" + AMOUNT, re.I)
+SPEND = re.compile(r"^(Investment(?= Confirmed| Detected)|Starter Fund(?= Fully Deployed)|Tip|Amount|Spent|Spend|Spending|Purchase|Expense|Cost)(?: Confirmed| Detected| Fully Deployed)?\s*:\s*" + AMOUNT, re.I)
+PAID = re.compile(r"^(?:Ding\b|Cashback Triggered\b)[^$]*?\+?" + AMOUNT + r"|" + AMOUNT + r" (?:has been |have been |was |were )(?:wired|credited|deposited|transferred)\b", re.I)  # paid at once, no pending step
+RATE_NOW = re.compile(r"\b(?:Multiplier|Triggered)\b[^\d]*(?:[\d,]+\s*[x×]\s*(?:→|->)\s*)?([\d,]+)\s*[x×]", re.I)
+AFFECTION = re.compile(r"\bAffection\s*(?:([+−-]\s?\d+)\s*(?:→|->)\s*(\d+)|:\s*(\d+))", re.I)
+AFFECTION_LIST = re.compile(r"[A-Z][\w’' -]+:\s*(\d{1,3})(?=\s*(?:\||$))")
+BALANCE = re.compile(r"\bAvailable Balance:\s*" + AMOUNT, re.I)
 # Must open the panel or a sentence in it; "$12.50 × 10,000" is the sum being done, not its result.
 # "Payout" is left out on purpose: job panels use it for ordinary pay.
 PENDING = re.compile(r"(?:^|[.;]\s*)((?:Total |Current )?(?:Pending|Rebate|Cashback|Return))\s*:\s*" + AMOUNT + r"(?![\d.,]*\s*[x×*]\s*\d)", re.I)
@@ -55,6 +60,34 @@ def read_panels(chapters):
         for i, line in enumerate(text.splitlines(), 1):
             if not line.lstrip().startswith("#"):
                 out += [(n, i, m.group(1).strip()) for m in PANEL.finditer(line)]
+    return out
+
+
+def counters(chapters):
+    """Numbers that have to follow from each other: affection (+2 → 17 needs a 15 before it) and the bank balance."""
+    out, seen, balance, credits = [], set(), None, 0
+    for n, text in chapters:
+        for i, line in enumerate(text.splitlines(), 1):
+            for m in PANEL.finditer(line):
+                p = m.group(1).strip()
+                paid = PAID.search(p)
+                credits += num(paid.group(1) or paid.group(2)) if paid else 0
+                for a in AFFECTION.finditer(p):
+                    if a.group(1):
+                        step, now = int(re.sub(r"\s", "", a.group(1)).replace("−", "-")), int(a.group(2))
+                        if seen and now - step not in seen:
+                            out.append((n, i, f"affection {a.group(1)} → {now} means it was {now - step} before, and no panel ever showed {now - step}"))
+                        seen.add(now)
+                    else:
+                        seen.add(int(a.group(3)))
+                if "|" in p and "$" not in p:
+                    seen.update(int(x) for x in AFFECTION_LIST.findall(p))
+            b = BALANCE.search(line)
+            if b:
+                now = num(b.group(1))
+                if balance is not None and credits and now > balance + credits + 0.01:
+                    out.append((n, i, f"the balance is {money(now)}, but {money(balance)} plus {money(credits)} from the system is only {money(balance + credits)}"))
+                balance, credits = now, 0
     return out
 
 
@@ -104,7 +137,8 @@ def trace(chapters):
                 note("REVIEW", spend["chapter"], spend["line"], f"{money(spend['spend'])} was returned, but no pending amount is shown")
             spend = {"chapter": ch, "line": line, "spend": num(s.group(2)), "rate": None, "tier": None, "pending": None}
             rate = tier = None
-            wording("spend", s.group(1).title(), ch)
+            if s.group(1).lower() != "starter fund":
+                wording("spend", s.group(1).title(), ch)
         t = TIER.search(p)
         if t:
             tier = t.group(1).strip()
@@ -119,6 +153,25 @@ def trace(chapters):
             rate = int(m.group(1).replace(",", ""))
         if spend and spend["pending"] is None:
             spend.update(rate=rate, tier=tier)
+        now = RATE_NOW.search(p)
+        if now:
+            rate = int(now.group(1).replace(",", ""))
+            if spend and spend["pending"] is None:
+                spend["rate"] = rate
+        paid = PAID.search(p)
+        if paid:
+            value = num(paid.group(1) or paid.group(2))
+            if not spend or spend["pending"] is not None:
+                note("REVIEW", ch, line, f"{money(value)} is paid, but no panel says what was spent")
+                continue
+            spend["pending"] = value
+            src = SOURCE.search(p)
+            rows.append({"chapter": ch, "line": line, "spend": spend["spend"], "tier": spend["tier"], "rate": spend["rate"], "pending": value, "paid": value,
+                         "status": "delivered", "delivered": ch, "source": src.group(1).strip() if src else None})
+            want = round(spend["spend"] * (spend["rate"] or 0), 2)
+            if want and abs(want - value) >= 0.01:
+                note("FAIL", ch, line, f"{money(spend['spend'])} x {spend['rate']:,} = {money(want)}, but the panel says {money(value)}")
+            continue
         src = SOURCE.search(p)
         if src and not s and not PENDING.search(p):
             last_source = (ch, line, src.group(1).strip())
@@ -174,6 +227,8 @@ def trace(chapters):
         if len(labels) > 1:
             shown = "; ".join(f"\"{k}\" in Ch.{', '.join(map(str, sorted(set(v))))}" for k, v in labels.items())
             note("REVIEW", 0, 0, f"{len(labels)} wordings for the {concept} panel: {shown}")
+    for ch, line, msg in counters(chapters):
+        note("REVIEW", ch, line, msg)
     arrived = [r for r in rows if r["status"] != "pending"]
     return {
         "payouts": rows,
