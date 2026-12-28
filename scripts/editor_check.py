@@ -12,6 +12,7 @@ a contract or tells who wrote a text. It is about what a reader gets tired of.
 """
 
 import argparse
+import difflib
 import hashlib
 import json
 import re
@@ -21,6 +22,7 @@ from pathlib import Path
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(SCRIPT_DIR))
+import character_cards  # noqa: E402
 import import_book  # noqa: E402
 import peers  # noqa: E402
 import qa_check  # noqa: E402
@@ -67,6 +69,46 @@ def promise_chapters(title, texts):
     if not big:
         return None, []
     return big, [n for n, t in texts if any(p.lstrip("* ").startswith(("[", "【", "{")) and big in multipliers(RANGE.sub("", p)) and not IDLE_PANEL.search(p) for p in qa_check.split_paragraphs(t))]
+
+
+def biggest_multiplier(texts):
+    """{chapter: the biggest multiplier a system panel paid in it}. Rules, ranges and idle panels do not count."""
+    out = {}
+    for n, t in texts:
+        got = [m for p in qa_check.split_paragraphs(t) if p.lstrip("* ").startswith(("[", "【")) and not IDLE_PANEL.search(p) for m in multipliers(RANGE.sub("", p))]
+        if got:
+            out[n] = max(got)
+    return out
+
+
+GROWS = re.compile(r"cultivat|immortal|level|\brank|evol|dungeon|awaken|strongest|martial|realm", re.I)
+STEP = re.compile(r"\b(?:Layer|Level|Lv\.?|Stage|Rank|Tier|Star)\s*:?\s*(\d+)\b", re.I)
+
+
+def steps_up(texts):
+    """Chapters where a panel shows the lead one or two steps higher. Panels about other people jump and are passed over."""
+    now, out = None, []
+    for n, t in texts:
+        for p in qa_check.split_paragraphs(t):
+            m = STEP.search(p) if p.lstrip("* ").startswith(("[", "【")) and "(" not in p else None
+            k = int(m.group(1)) if m else None
+            if k and (now is None or now < k <= now + 2):
+                now = k
+                out += [n] if n not in out else []
+    return out
+
+
+def look_alike(chapters):
+    """Pairs of names an English reader mixes up: the same first letter and nearly the same spelling (Lin, Ling)."""
+    names = {}
+    for c in character_cards.discover_characters(chapters):
+        if c["mentions"] >= 10:
+            for w in re.findall(r"[A-Z][a-z]+", c["name"]):
+                if w not in character_cards.BARE_TITLES and w not in ("Mr", "Mrs", "Ms", "Dr", "Old", "Young", "Hall", "Steward", "Uncle", "Aunt"):
+                    names[w] = max(names.get(w, 0), c["mentions"])
+    got = sorted(names)
+    return [(a, b) for i, a in enumerate(got) for b in got[i + 1:]
+            if a[0] == b[0] and difflib.SequenceMatcher(None, a, b).ratio() >= 0.75]
 
 
 def siblings(root):
@@ -133,6 +175,20 @@ def scan(texts, title, tables=None):
     later = max((pay.get(n, 0) for n in rest), default=0)
     if len(pay) >= 3 and len(rest) >= GAP and later < pay[top] / 4:
         out.append({"reason": "pace", "what": f"系统到账在第 {top} 章到顶（${pay[top]:,.0f}），后面 {len(rest)} 章里最多的一章只有 ${later:,.0f}。看看后面拿什么代替这种爽感"})
+    times = biggest_multiplier(texts)
+    peak = max(times, key=times.get, default=None)
+    after = [n for n, _ in texts if peak and n > peak]
+    best = max((times.get(n, 0) for n in after), default=0)
+    if len(times) >= 4 and len(after) >= GAP and best < times[peak] / 4:
+        out.append({"reason": "pace", "what": f"最高倍数在第 {peak} 章就给了（{times[peak]:,} 倍），后面 {len(after)} 章里最多只有 {best:,} 倍。读者等的是越来越大"})
+    ups = steps_up(texts) if GROWS.search(title) else []
+    if len(ups) >= 3:
+        holes = [(a + 1, b - 1) for a, b in zip(ups, [*ups[1:], last + 1]) if b - a - 1 >= GAP]
+        if holes:
+            out.append({"reason": "pace", "what": f"书名卖的是变强，主角升级在第 {'、'.join(map(str, ups))} 章；" + "、".join(f"第 {a}–{b} 章" for a, b in holes) + "一次也没有。那几章得有别的看得见的长进"})
+    twins = look_alike([(f"Ch.{n}", t) for n, t in texts])
+    if twins:
+        out.append({"reason": "characters", "what": "名字太像，英文读者会认错人：" + "；".join(f"{a} / {b}" for a, b in twins[:6]) + "。改掉戏少的那个"})
     pooled = qa_check.habit_rates("\n\n".join(t for _, t in texts))
     heavy = [f"{NAMES[k]} {c} 处（{'占长段落的 ' if k == 'punchline paragraphs' else '每千词 '}{rate}{'%' if k == 'punchline paragraphs' else ''}，真人小说样本整本不超过 {USUAL[k]}）"
              for k, (c, rate, _, _) in pooled.items() if c >= len(texts) / 2 and rate > 2 * USUAL[k] * (0.6 if k == "punchline paragraphs" else 1)]
@@ -142,6 +198,9 @@ def scan(texts, title, tables=None):
     lazy = [n for n in ends if ends[n]]
     if len(lazy) >= 4 and len(lazy) >= len(texts) / 4:
         out.append({"reason": "formula", "what": f"{len(texts)} 章里有 {len(lazy)} 章靠手机或系统面板收尾（第 {'、'.join(map(str, lazy))} 章）。换成当面发生的事：有人推门、有人撒谎、主角当场做了决定"})
+    said = [n for n, t in texts if '"' in qa_check.straight((qa_check.split_paragraphs(t) or [""])[-1])]
+    if len(texts) >= 8 and len(said) >= len(texts) / 2:
+        out.append({"reason": "formula", "what": f"{len(texts)} 章里有 {len(said)} 章停在某个人说的一句话上（对过的 8 本老小说，多数不到三成）。连着读会猜到：换几章停在动作、东西或主角的决定上"})
     if len(texts) >= 16:
         def rate(part):
             whole = "\n\n".join(t for _, t in part)
@@ -172,7 +231,7 @@ Save only this JSON to:
 
 {
   "promise": "中文：读者看了书名，等着看到什么",
-  "chapters": [{"n": 1, "shape": "中文一句：这一章的骨架，不写名字，如“遇到可怜人，推让，收下，系统到账”", "wins": "lead | rival | nobody", "gain": "中文：主角得到了什么、能不能马上用；没有就空着", "promise": true}],
+  "chapters": [{"n": 1, "shape": "中文一句：这一章的骨架，不写名字，如“遇到可怜人，推让，收下，系统到账”", "wins": "lead | rival | nobody", "gain": "中文：主角得到了什么、能不能马上用；没有就空着", "promise": true, "by": "strength | talk | trick | money | helper | gift | nobody"}],
   "same": [{"what": "中文：哪种骨架、段落收尾或小动作反复出现", "chapters": [4, 6, 8], "quotes": [{"chapter": 4, "quote": ""}, {"chapter": 6, "quote": ""}], "fix": "中文：留哪一次，其余怎么改"}],
   "voices": [{"who": ["name", "name"], "why": "中文：盖住名字分不出是谁，差在哪", "chapter": 5, "quote": "", "fix": "中文：这个人该怎么说话"}],
   "findings": [{"reason": "opening | pace | characters | formula | market", "why": "中文", "fix": "中文：具体改哪里", "chapter": 1, "quote": ""}],
@@ -182,6 +241,12 @@ Save only this JSON to:
 
 - `chapters`: one entry for each chapter. Use the same words for the same skeleton, so that repetition shows. `promise` is true
   only when the chapter gives what the title sells, not when it talks about it.
+- `by`: what settled the chapter's main trouble. strength = the lead's own power or skill; talk = arguing, bluffing, papers and rules;
+  trick = a plan that works; helper = somebody stronger or an official steps in; gift = the system hands over exactly the missing thing.
+- Set `by` against the title: somebody who opens a cultivation or fighting book waits to see that power used. If the lead mostly talks,
+  is rescued, or is handed the answer, that belongs in `findings` (market or characters).
+- What was announced with a date or a name (a trial, a duel, the big enemy) and has still not come? Does one joke or one kind of comparison
+  about the lead's past come back in most chapters?
 - Ask three things of the whole book. Does the lead's reason for holding back still hold after what they have gained since?
   Is it one country throughout (schools, food, police, manners)? Are the first chapters weaker than the later ones, which a new reader never reaches?
 - `same`: only what happens three times or more, the most tiring first.
@@ -194,7 +259,7 @@ def check(data, pages, numbers):
     """-> (the answer with checked quotes, problems)."""
     bad, out = [], {"promise": text_of(data.get("promise")), "stop": {"chapter": number(obj(data.get("stop")).get("chapter")), "why": text_of(obj(data.get("stop")).get("why"))}}
     rows = {number(c.get("n")): c for c in objects(data.get("chapters")) if text_of(c.get("shape"))}
-    out["chapters"] = [{"n": n, "shape": text_of(rows[n]["shape"]), "wins": text_of(rows[n].get("wins")), "gain": text_of(rows[n].get("gain")), "promise": rows[n].get("promise") is True} for n in numbers if n in rows]
+    out["chapters"] = [{"n": n, "shape": text_of(rows[n]["shape"]), "wins": text_of(rows[n].get("wins")), "gain": text_of(rows[n].get("gain")), "promise": rows[n].get("promise") is True, "by": text_of(rows[n].get("by"))} for n in numbers if n in rows]
     if len(out["chapters"]) < len(numbers):
         bad.append(f"chapters: a shape is missing for Ch.{', '.join(str(n) for n in numbers if n not in rows)}")
 
@@ -222,9 +287,28 @@ def check(data, pages, numbers):
     return out, bad
 
 
+BY = {"strength": "自己的本事", "talk": "讲道理、吓唬", "trick": "计策", "money": "花钱", "helper": "别人出手", "gift": "系统送来", "nobody": "没解决"}
+
+
+def solved(rows):
+    """What the `by` column says about the whole book, as findings in the shape of scan()."""
+    at = {k: [c["n"] for c in rows if c.get("by") == k] for k in BY}
+    known, out = sum(map(len, at.values())), []
+    if known < 6:
+        return out
+    lent = sorted(at["helper"] + at["gift"])
+    if len(lent) >= known / 3:
+        out.append({"reason": "characters", "what": f"{known} 章里有 {len(lent)} 章的难关是别人出手或系统正好送来的（第 {'、'.join(map(str, lent))} 章）。主角自己的决定要能定输赢：帮手只帮一半，或者帮了要付代价"})
+    top = max(("strength", "talk", "trick", "money"), key=lambda k: len(at[k]))
+    if len(at[top]) >= known / 2:
+        out.append({"reason": "formula", "what": f"{known} 章里有 {len(at[top])} 章都靠“{BY[top]}”过关（第 {'、'.join(map(str, at[top]))} 章）。换一种赢法，也让这一招失灵一次"})
+    return out
+
+
 def report(title, numbers, counted, r=None):
     def at(ns):
         return "第 " + "、".join(map(str, ns)) + " 章"
+    counted = counted + solved(r["chapters"]) if r else counted
     out = [f"# 编辑视角：{title}", "", f"看了第 {numbers[0]}–{numbers[-1]} 章。不打分，不预测能不能签约，也判断不了是不是 AI 写的。", ""]
     if r and r["stop"]["why"]:
         out += [f"**随便看看的读者可能在第 {r['stop']['chapter']} 章放下**：{r['stop']['why']}", ""]
@@ -242,8 +326,8 @@ def report(title, numbers, counted, r=None):
     if r:
         wins = [c for c in r["chapters"] if c["wins"] == "rival"]
         out += ["## 每章在做什么", "", f"读者等的是：{r['promise']}。真正给到的：{at([c['n'] for c in r['chapters'] if c['promise']]) if any(c['promise'] for c in r['chapters']) else '没有'}。" + (f"对手赢的：{at([c['n'] for c in wins])}。" if wins else ""), "",
-                "| 章 | 骨架 | 谁赢 | 主角得到什么 |", "| ---: | :--- | :--- | :--- |",
-                *[f"| {c['n']} | {import_book.cell(c['shape'])} | {({'lead': '主角', 'rival': '对手', 'nobody': '没人'}).get(c['wins'], '-')} | {import_book.cell(c['gain'])} |" for c in r["chapters"]], ""]
+                "| 章 | 骨架 | 谁赢 | 靠什么 | 主角得到什么 |", "| ---: | :--- | :--- | :--- | :--- |",
+                *[f"| {c['n']} | {import_book.cell(c['shape'])} | {({'lead': '主角', 'rival': '对手', 'nobody': '没人'}).get(c['wins'], '-')} | {BY.get(c['by'], '-')} | {import_book.cell(c['gain'])} |" for c in r["chapters"]], ""]
         if r["keep"]:
             out += ["## 改稿时别丢掉", "", *[x for k in r["keep"] for x in (f"- 第 {k['chapter']} 章：{k['why']}", f"  > {k['quote']}")], ""]
     return "\n".join(out)

@@ -666,7 +666,7 @@ def build_contract_audit(report) -> str:
         f"- **Channel / Mode**: `{report['channel']}` / `{report['mode']}`",
         f"- **Written Volume**: `{report['chapters_count']}` chapters, `{tw:,}` words -> **{window}**",
         "- **Not a verdict**: WebNovel signs about one book in ten. The lines below show where to look, not what the editor will say.",
-        "- **High scores prove nothing**: a book rejected in 2026-12 for its opening, its pace and suspected AI had 100/100 in the opening checklist and 96/100 for appeal. Read it in one go: `webnovel.py editor <book>`",
+        "- **High scores prove nothing**: three books rejected in 2026-12 for their opening, their pace and suspected AI had 91, 100 and 100/100 in the opening checklist. Read it in one go: `webnovel.py editor <book>`",
         "- **A letter that says \"reapplying for a contract is no longer possible\" is final**: do not send that book again, also not under a new title",
         "",
         "## 1. The opening does not grab (Golden Three Chapters)",

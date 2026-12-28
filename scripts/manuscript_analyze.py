@@ -200,6 +200,8 @@ def audit_golden_three(ch_triples, channel="ML"):
         notes.insert(0, f"REPETITION: {f} repeats its own text word for word")
     if dups or pasted:
         total = min(total, 40)
+    notes.append("Four real manuscripts scored 91 to 100 here and three of them were rejected: a high score only means nothing is missing. "
+                 "What wears a reader out shows over many chapters: webnovel.py editor <book>")
     verdict = "REPEATED TEXT (Rewrite First)" if dups or pasted else "CHECKLIST STRONG" if total >= 85 else ("CHECKLIST GAPS" if total >= 70 else "CHECKLIST WEAK")
     return {
         "available": True,

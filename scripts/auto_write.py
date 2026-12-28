@@ -61,6 +61,7 @@ FAMILY = {
 }
 NO_QUOTE_NEEDED = {"no_payoff", "no_stakes", "no_change", "weak_hook", "tidy_ending", "voice_same", "too_easy"}
 LANGUAGE = {"grammar", "wrong_word", "typo", "format", "pronoun_unclear"}
+SOLVED = ("strength", "talk", "trick", "money", "helper", "gift", "nobody")
 SURE = ("fact", "language", "script", "author")  # fixed in both versions, so a rollback never brings the error back
 
 
@@ -768,6 +769,9 @@ class Chapter:
         lazy = [k for k, e in recent if e]
         if len(lazy) >= 2:
             out += ["", f"Ch.{', '.join(map(str, lazy))} ended on a phone or a system panel. End this one on something a person does in the scene."]
+        solved = [x for x in self.solved_before() if x]
+        if solved:
+            out += ["", f"What settled the last chapters: {', '.join(solved)}. Not the same a third time; helper or gift at most once in three chapters."]
         big, paid = editor_check.promise_chapters(self.proj["title"], [(k, read(f)) for k, f in sorted(self.files.items()) if k < self.n])
         if big and self.n > 1:
             out += ["", f"The title promises {big:,}x. " + (f"It was last paid out in Ch.{paid[-1]}." if paid else "No chapter has paid it out yet.")
@@ -870,6 +874,13 @@ class Chapter:
         for k in ("title", "opening", "new_risk", "only_lead"):
             if not text_of(p.get(k)):
                 bad.append(f"{k}: missing")
+        how, before = text_of(p.get("solved_by")).lower(), self.solved_before()
+        if how not in SOLVED:
+            bad.append("solved_by: one of " + ", ".join(SOLVED))
+        elif how in ("helper", "gift") and any(x in ("helper", "gift") for x in before[-2:]):
+            bad.append("solved_by: the lead was already helped out in one of the last two chapters; let the lead's own choice settle this one")
+        elif how != "nobody" and before[-2:] == [how, how]:
+            bad.append(f"solved_by: {how} would be the third in a row; let the lead win, or lose, in another way")
         if len(items_of(p.get("scenes"))) < 3:
             bad.append("scenes: write at least three lines")
         said = json.dumps([p.get(k) for k in ("payoffs", "why", "scenes", "wants", "new_risk")], ensure_ascii=False)
@@ -878,6 +889,16 @@ class Chapter:
         if self.last_requests() and not text_of(p.get("wants")):
             bad.append("wants: say which reader request this chapter moves on, or why it waits")
         return bad
+
+    def solved_before(self):
+        """What settled the last chapters, from their plans: ["talk", "gift"]."""
+        out = []
+        for k in range(max(1, self.n - 2), self.n):
+            try:
+                out.append(text_of(obj(load_json(self.root / f"ch{k:03d}" / "plan.json")).get("solved_by")).lower())
+            except (OSError, ValueError):
+                out.append("")
+        return out
 
     # -- 2 draft --
 
@@ -905,7 +926,7 @@ class Chapter:
                         *[f"  {i}. {text_of(s)}" for i, s in enumerate(items_of(p.get("scenes")), 1)],
                         f"- Payoff ({pay.get('type', '')}): {text_of(pay.get('what'))}", f"- Who sees it: {text_of(pay.get('witness'))}",
                         f"- What the reader wants next: {text_of(pay.get('next_want'))}", f"- At the end: {text_of(p.get('after'))}", f"- New risk: {text_of(p.get('new_risk'))}",
-                        f"- What only this lead would do: {text_of(p.get('only_lead'))}",
+                        f"- What only this lead would do: {text_of(p.get('only_lead'))}", f"- What settles it: {text_of(p.get('solved_by'))}",
                         f"- Ending ({shape}): {text_of(end.get('what'))}", f"- The question it leaves: {text_of(end.get('question'))}"]
                 said = self.said() or {}
                 lines = [f"- {label}: {said[k]}" for k, label in (("does", "What the lead does or says at the key moment"), ("real", "Something the author has seen or lived through; use it"), ("more", "Also")) if said.get(k)]

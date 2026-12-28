@@ -46,9 +46,13 @@ Then run the same command again. A script checks the plan before you write.
    has by now: if their money or power already answers it, or answers their reason for holding back, find another.
    `only_lead`: one thing the lead says or does here that the usual hero of this genre would not. It comes from what this
    person wants, fears or is ashamed of. Editors reject books for characters who are "not distinct enough".
+   `solved_by`: what settles the chapter's trouble: strength, talk, trick, money, helper, gift or nobody. `helper` = somebody
+   stronger or an official steps in. `gift` = the system hands over exactly the missing thing. The lead's own choice decides
+   the turn; help comes half-way or costs something. In a cultivation or fighting book the lead's power has to be used
+   regularly, not only talked about.
 5. `endings`: three candidate last scenes, each with `type` (emotional, physical or narrative), `form` (from the list
    below), `what` happens and the `question` it leaves. Then `end_pick`. The ending is cut at the moment the reader needs
-   the next page, not after it. It does not have to be danger: of 21 endings in charting books one was a threat.
+   the next page, not after it. Not every chapter stops on a line somebody says. It does not have to be danger: of 21 endings in charting books one was a threat.
 6. `opening`: what is happening in the first 100 words. It picks up the last chapter's ending at once.
 7. `scenes`: 3 to 6 lines. Each one: who wants what, who or what is in the way, how it turns.
 8. `wants`: which request in section B this chapter moves on, or why it waits. Requests are a signal, not an order:
@@ -74,6 +78,7 @@ Ending forms: <<forms>>
   "after": "",
   "new_risk": "",
   "only_lead": "",
+  "solved_by": "",
   "scenes": ["", "", ""],
   "endings": [
     {"id": "1", "type": "emotional", "form": "", "what": "", "question": ""},
@@ -115,6 +120,7 @@ Read it first if you have not. Then write from this plan.
   before they are described, and nobody "didn't say anything" as a sign of feeling: they do something only they would do.
 - Bystanders: no room that goes silent, explodes or freezes. One of them, with a name or a hat, does one particular thing.
   No "for a long moment", no "his voice was low". A phone may buzz once in the chapter, and not to end a scene.
+- The lead's old job, or any running joke: one comparison in a chapter at most, and none when the scene is serious.
 - One person in the scene may be witty. The others are blunt, slow, wordy, wrong or busy, each in their own way.
 - Trust the reader. When the scene has shown it, do not say it again. No line about what this moment meant or what the
   lead had learned.
@@ -546,7 +552,9 @@ Settle these in the outline before Chapter 1; three real manuscripts went wrong 
   - The ladder: the size of the reward in Ch.1, 5, 10, 20 and 30. The biggest one is not in the first third, and each buys a change the reader can see.
   - One country. School, food, police, manners and money jokes all belong to it.
   - The rival wants something for himself and is afraid of losing it. The helper is wrong at least once.
-  - Names: none from the author's other books.
+  - Names: none from the author's other books, and no two alike at a glance (Lin and Ling, Chen and Cheng, Wan and Wang).
+  - How the lead wins fits what the title sells. A cultivation or fighting book shows the power in use and a step up at least every five chapters.
+  - Whatever is announced with a date (a trial, a duel) has a chapter number in the outline.
 Useful: references/channels.md, references/payoff-engine.md, references/chart-craft.md, references/outline-guide.md in the skill folder."""
 
 POSITION = {

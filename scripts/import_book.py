@@ -238,6 +238,11 @@ def bring_in(source, a):
     for name, text in other:
         safe = re.sub(r"[^\w（）-]+", "_", name)
         write(book / "_import" / "other" / f"{safe}.md", text)
+    gl = book / "glossary.json"
+    if not zh and gl.is_file() and sum(bool(re.search(r"\[[^\]\n]*\bHost\b", b)) for _, _, b in parts) >= 3:
+        d = json.loads(gl.read_text(encoding="utf-8"))  # the panels of this book say Host all along; that is the author's word, not a slip
+        gl.write_text(json.dumps({**d, "宿主": "Host"}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        notes.append("系统面板一直把主角叫 Host，已记进术语表，不当错误报")
     if parts:
         total = sum(size(b) for _, _, b in parts)
         notes.insert(0, f"分成 {len(parts)} 章，共 {total:,} {'字' if zh else '词'}；原稿没有动，这是复制出来的一份")
@@ -338,7 +343,7 @@ Save only this JSON to:
 - They must sound different from each other: length of sentences, what they avoid, one habit. No catchphrases.
 - Three to five threads: one main one that carries the first arc, the others smaller and settled earlier. Each `truth` is decided now, so that no clue has to be taken back.
 - `planted` and `by` are chapter numbers. Spread the `by` numbers; at least one is settled within the first ten chapters.
-- Names fit the place and time. Not the names machines like (Elara, Lyra, Voss, Thorne, Sarah Chen). First names start with different letters.
+- Names fit the place and time. Not the names machines like (Elara, Lyra, Voss, Thorne, Sarah Chen). First names start with different letters; in an Eastern setting English readers also mix up Lin and Ling, Chen and Cheng, Wan and Wang.
 - Inside the JSON write ' instead of ".
 """
 

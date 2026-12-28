@@ -407,6 +407,9 @@ def overused_phrases(texts, sizes=(3, 4, 5), min_chapters=3, min_total=4, limit=
     Returns [(phrase, total uses, chapters)]. A single chapter never shows this habit; a reader who binges does see it.
     """
     small = STOPWORDS | {"my", "me", "him", "them", "its", "our", "your"}
+    whole = mask_panels("\n".join(t for _, t in texts))  # words written small somewhere are no names
+    lower, upper = set(re.findall(r"\b[a-z]+\b", whole)), {w.lower() for w in re.findall(r"(?<=[a-z,] )[A-Z][a-z]+\b", whole)}
+    names = upper - lower
     seen = {}
     for n, text in texts:
         for s in split_sentences(mask_panels(text)):
@@ -414,7 +417,7 @@ def overused_phrases(texts, sizes=(3, 4, 5), min_chapters=3, min_total=4, limit=
             for k in sizes:
                 for i in range(len(t) - k + 1):
                     g = tuple(t[i:i + k])
-                    if sum(w in small for w in g) >= k - 1 or any(c.isdigit() for w in g for c in w):
+                    if sum(w in small for w in g) >= k - 1 or any(c.isdigit() for w in g for c in w) or any(re.sub(r"'s$", "", w) in names for w in g):
                         continue
                     seen.setdefault(g, {})[n] = seen.get(g, {}).get(n, 0) + 1
     hits = [(" ".join(g), sum(d.values()), sorted(d)) for g, d in seen.items() if len(d) >= min_chapters and sum(d.values()) >= min_total]

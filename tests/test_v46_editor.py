@@ -2,6 +2,7 @@
 
 import json
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -10,7 +11,7 @@ sys.path[:0] = [str(ROOT / "scripts"), str(ROOT / "tests")]
 import editor_check as ec  # noqa: E402
 import qa_check  # noqa: E402
 import webnovel  # noqa: E402
-from auto_agents import Agents, Book, chapter, run  # noqa: E402
+from auto_agents import Agents, Book, call, chapter, run, tasks_in  # noqa: E402
 
 TITLE = "Ferry Clerk: Every Coin I Give Returns 5,000x!"
 PEERS = ([{"title": f"{i}: 5,000x Gains"} for i in range(3)] + [{"title": "Quiet Harbor"}], [], [{"chapter": 1, "first_system_at": x} for x in (90, 200, None)], {})
@@ -67,6 +68,47 @@ class Scan(unittest.TestCase):
         self.assertNotIn("market", self.what(self.texts({1}), "Ferry Clerk 77x"))
 
 
+class FourthBook(unittest.TestCase):
+    """A clean book that was rejected all the same: what only shows over many chapters."""
+
+    def said(self, texts, title="Quiet Harbor"):
+        return " ".join(r["what"] for r in ec.scan(texts, title, PEERS))
+
+    def test_the_multiplier_peaks_too_early(self):
+        texts = [(n, page(n, f"[Rebate! {m}x!]")) for n, m in enumerate((20, 900, 40, 30, 10, 50, 60, 20), 1)]
+        self.assertIn("第 2 章就给了（900 倍），后面 6 章里最多只有 60 倍", self.said(texts))
+        self.assertNotIn("最高倍数", self.said(texts[:-1] + [(8, page(8, "[Rebate! 800x!]"))]))
+
+    def test_no_step_up_for_too_long(self):
+        up = {1: 1, 2: 2, 3: 3, 10: 4}
+        texts = [(n, page(n, f"[Realm: Tide Gathering, Layer {up[n]}.]" if n in up else "[Realm: Tide Gathering, Layer 9]")) for n in range(1, 12)]
+        self.assertEqual(ec.steps_up(texts), [1, 2, 3, 10])
+        self.assertIn("第 4–9 章一次也没有", self.said(texts, "Immortal Ferryman"))
+        self.assertNotIn("升级", self.said(texts))
+
+    def test_names_that_look_alike(self):
+        body = "\n\n".join(f'"Row {i}," said {w}. {w} nodded.' for i in range(6) for w in ("Lin", "Ling", "Mara", "Joss"))
+        self.assertEqual(ec.look_alike([("Ch.1", body)]), [("Lin", "Ling")])
+
+    def test_chapters_that_stop_on_a_spoken_line(self):
+        texts = [(n, page(n) + ('\n\n"Not yet," said Joss.' if n % 2 else "")) for n in range(1, 9)]
+        self.assertIn("8 章里有 4 章停在某个人说的一句话上", self.said(texts))
+        self.assertNotIn("停在某个人", self.said(texts[1:] + [(9, page(9))]))
+
+    def test_what_settles_the_chapters(self):
+        def rows(*by):
+            return " ".join(x["what"] for x in ec.solved([{"n": n, "by": b} for n, b in enumerate(by, 1)]))
+        self.assertIn("6 章里有 2 章的难关是别人出手或系统正好送来的（第 1、4 章）", rows("helper", "talk", "trick", "gift", "strength", "nobody"))
+        self.assertIn("都靠“讲道理、吓唬”过关（第 1、2、3 章）", rows("talk", "talk", "talk", "trick", "strength", "money"))
+        self.assertEqual(rows("", "", "talk", "helper"), "")
+
+    def test_names_are_no_worn_phrases(self):
+        texts = [(n, f"Then Mara Voll said yes. She put the green lamp down. Old rope {n}.") for n in range(1, 6)]
+        found = [w for w, _, _ in qa_check.overused_phrases(texts)]
+        self.assertTrue(any("green lamp" in w for w in found))
+        self.assertFalse([w for w in found if "mara" in w or "voll" in w])
+
+
 class Habits(unittest.TestCase):
     PLAIN = "Mara carried the crate down to the ferry and tied it beside the others. The rope was wet. She had to do the knot twice before the captain waved her off."
 
@@ -110,7 +152,7 @@ class Reading(Book):
 
     def answer(self, **more):
         q = lambda n: {"chapter": n, "quote": f"The lamp on pier {n} went out before anyone spoke."}  # noqa: E731
-        d = {"promise": "变富", "chapters": [{"n": n, "shape": "数木板", "wins": "rival" if n == 2 else "lead", "gain": "", "promise": n == 1} for n in range(1, 7)],
+        d = {"promise": "变富", "chapters": [{"n": n, "shape": "数木板", "wins": "rival" if n == 2 else "lead", "gain": "", "promise": n == 1, "by": "helper"} for n in range(1, 7)],
              "same": [{"what": "灯灭", "chapters": [1, 2, 3], "quotes": [q(1), q(2)], "fix": "留一次"}], "voices": [{"who": ["Mara", "Joss"], "why": "一样", "fix": "改", **q(3)}],
              "findings": [{"reason": "pace", "why": "慢", "fix": "删", **q(4)}], "keep": [{"why": "安静", **q(5)}], "stop": {"chapter": 2, "why": "没事发生"}, **more}
         self.out.write_text(json.dumps(d, ensure_ascii=False), encoding="utf-8")
@@ -125,7 +167,7 @@ class Reading(Book):
         text, code = self.go()
         self.assertEqual((code, "STATE: DONE" in text), (0, True))
         page_ = self.read("编辑视角.md")
-        for x in ("第 2 章放下", "灯灭（第 1、2、3 章）", "Mara、Joss：一样", "对手赢的：第 2 章", "| 6 | 数木板 | 主角 |", "不预测能不能签约"):
+        for x in ("第 2 章放下", "灯灭（第 1、2、3 章）", "Mara、Joss：一样", "对手赢的：第 2 章", "| 6 | 数木板 | 主角 | 别人出手 |", "6 章里有 6 章的难关是别人出手", "不预测能不能签约"):
             self.assertIn(x, page_)
         self.assertEqual(ec.load_shapes(self.book)[6], "数木板")
         (self.book / "chapters/ch6.md").write_text(page(6) + " New.", encoding="utf-8")
@@ -152,7 +194,34 @@ class Reading(Book):
             self.go()
 
 
+class Host(unittest.TestCase):
+    def test_the_author_s_own_word_is_kept_on_import(self):
+        import test_v45_import as imp
+        for panels, kept in ((3, True), (1, False)):
+            with tempfile.TemporaryDirectory() as tmp:
+                f = Path(tmp) / "ferry.md"
+                f.write_text("\n\n".join(imp.book_text(1, first=n) + ("\n\n[Host may now see the tide.]" if n <= panels else "") for n in range(1, 5)), encoding="utf-8")
+                imp.go(f, "channel=ml", f"dir={tmp}")
+                words = json.loads(next(Path(tmp).glob("*/glossary.json")).read_text(encoding="utf-8"))
+                self.assertEqual(words.get("宿主") == "Host", kept)
+
+
 class Writing(Book):
+    def test_the_lead_is_not_helped_out_every_time(self):
+        class Helped(Agents):
+            def plan(self, text):
+                return {**super().plan(text), "solved_by": "helper" if self.number(text) == 1 or not self.fixed else "strength"}
+            fixed = False
+        a = Helped(clean=True)
+        run(self.book, a)
+        text = call(self.book, "--chapters", "1")[0]
+        a.do(tasks_in(text)[0])
+        self.assertIn("already helped out", call(self.book)[0])
+        self.assertIn("What settled the last chapters: helper.", self.read("_auto/ch002/1_plan.md"))
+        a.fixed = True
+        a.do(self.book / "_auto/ch002/1_plan.md")
+        self.assertIn("step 2/7 draft", call(self.book)[0])
+
     def test_the_next_plan_knows_the_skeletons(self):
         class Shapes(Agents):
             def close(self, text):
@@ -193,7 +262,7 @@ class Writing(Book):
         cfg.write_text(json.dumps({**d, "title": TITLE}), encoding="utf-8")
         (self.book / "chapters/ch1.md").write_text(chapter(1), encoding="utf-8")
         c = auto_write.Chapter.__new__(auto_write.Chapter)
-        c.proj, c.n = webnovel.resolve_project(self.book), 2
+        c.proj, c.n, c.root = webnovel.resolve_project(self.book), 2, self.book / "_auto"
         c.files = {1: self.book / "chapters/ch1.md"}
         self.assertIn("No chapter has paid it out yet", "\n".join(c.whole_book()))
 

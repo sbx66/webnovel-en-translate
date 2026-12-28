@@ -37,7 +37,7 @@ PLAN = {
                 {"id": "B", "type": "face_slap", "what": "Dale's boss signs for the order", "answers": "new", "witness": "crew", "next_want": "revenge"},
                 {"id": "C", "type": "rescue", "what": "Owen pays Tess's clinic bill", "answers": "new", "witness": "Tess", "next_want": "her trust"}],
     "pick": "A", "why": "最想看", "before": "Owen has nine dollars and no job", "after": "Owen has the rent but Dale saw the balance",
-    "new_risk": "Dale wants a cut", "only_lead": "Owen pays Dale's fine for him", "scenes": ["Dale fires Owen", "Owen buys Tess soup", "The refund lands"],
+    "new_risk": "Dale wants a cut", "only_lead": "Owen pays Dale's fine for him", "solved_by": "trick", "scenes": ["Dale fires Owen", "Owen buys Tess soup", "The refund lands"],
     "endings": [{"id": "1", "type": "emotional", "what": "Tess finds the notice", "question": "Will she leave?"},
                 {"id": "2", "type": "physical", "what": "Dale blocks the van", "question": "Will he get out?"},
                 {"id": "3", "type": "narrative", "what": "The panel shows a second user", "question": "Who is it?"}],
@@ -100,7 +100,7 @@ class Agents:
     def plan(self, text):
         p, n = json.loads(json.dumps(PLAN)), self.number(text)
         if n % 2 == 0:
-            p.update(pick="C", end_pick="1")
+            p.update(pick="C", end_pick="1", solved_by="talk")
         return p
 
     def draft(self, text):
