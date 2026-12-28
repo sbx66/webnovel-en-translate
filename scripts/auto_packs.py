@@ -104,6 +104,10 @@ Read it first if you have not. Then write from this plan.
 - Dialogue: everyone in the exchange wants something from it. They dodge, interrupt, answer a different question, or
   say the polite thing and mean the other. Nobody explains what both of them already know. They rarely use each
   other's names. A stranger should be able to tell two speakers apart with the tags covered.
+- No writing on autopilot. A paragraph does not need a clever last line: most just stop. Compare a thing with an
+  imagined person or situation ("like it owed him money") once at most. No "Not a dog. Not a man." No looking at things
+  before they are described, and nobody "didn't say anything" as a sign of feeling: they do something only they would do.
+- One person in the scene may be witty. The others are blunt, slow, wordy, wrong or busy, each in their own way.
 - Trust the reader. When the scene has shown it, do not say it again. No line about what this moment meant or what the
   lead had learned.
 <<channel_rules>>- Not everything works out. Leave one thing awkward, lost or unfinished.
@@ -444,9 +448,12 @@ Then run the same command again.
   "planted": ["埋下的伏笔"],
   "settled": [],
   "cards": [{"name": "a name from the list below", "change": "中文：这个人变了什么（伤势、工作、关系、知道了什么）", "quote": "the line that shows it"}],
-  "new_names": ["Name: 中文身份, he 或 she"]
+  "new_names": ["Name: 中文身份, he 或 she"],
+  "shape": "中文一句：这一章的骨架，不写名字，如“遇到可怜人，推让，收下，系统到账”"
 }
 
+- `shape`: what kind of chapter this is, so that the next ones can be different. Use the words of an earlier one if it is the same kind:
+<<shapes>>
 - Payoff types: <<types>>
 - Items the reader is waiting for now:
 <<waiting>>

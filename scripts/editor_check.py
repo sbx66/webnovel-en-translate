@@ -1,0 +1,265 @@
+#!/usr/bin/env python3
+"""编辑视角: read the book the way an editor does, many chapters in a row, against the reasons in real rejection letters.
+
+  python3 scripts/editor_check.py <book_dir> [--book-title "..."]   # what a script can count, and a task sheet for one reading agent
+  python3 scripts/editor_check.py <book_dir>                        # again when the agent is done: the report
+  python3 scripts/editor_check.py <book_dir> --scan                 # only the counting, no agent
+  python3 scripts/editor_check.py <book_dir> --again                # after a rewrite: read once more
+
+Checks of single chapters cannot see that seven chapters have the same skeleton. A book that editors rejected for its opening, its
+pace and "suspected AI" had 100/100 in the opening checklist of this skill. So there is no score here, and nothing here predicts
+a contract or tells who wrote a text. It is about what a reader gets tired of.
+"""
+
+import argparse
+import hashlib
+import json
+import re
+import shlex
+import sys
+from pathlib import Path
+
+SCRIPT_DIR = Path(__file__).resolve().parent
+sys.path.insert(0, str(SCRIPT_DIR))
+import import_book  # noqa: E402
+import peers  # noqa: E402
+import qa_check  # noqa: E402
+from auto_packs import fill  # noqa: E402
+from auto_write import dump, items_of, load_json, number, obj, objects, text_of, write  # noqa: E402
+
+UP_TO = 30          # editors judge the first 10 to 30 chapters
+TRIES = 3
+GAP = 5             # chapters in a row without what the title promises
+MULTI = re.compile(r"\b(\d[\d,]*)\s?x\b|[x×]\s?(\d[\d,]*)\b", re.I)
+IDLE_PANEL = re.compile(r"\b(?:locked|available|unavailable|capped|requires?)\b", re.I)
+NAMES = {"imagined comparisons": "想象出来的比喻（像谁欠了它钱似的）", "looked at": "“看了看……”", "Not X. fragments": "“Not X.” 碎句", "silence as a reaction": "用不说话表示感动或生气",
+         "punchline paragraphs": "段尾甩一句五个词以内的金句"}
+USUAL = {"imagined comparisons": 0.1, "looked at": 1.1, "Not X. fragments": 0.1, "silence as a reaction": 0.3, "punchline paragraphs": 22}  # highest whole-book rate in seven older human books
+REASONS = {"opening": "开头不抓人", "pace": "节奏拖", "characters": "人物没特点", "formula": "读着像套模板", "market": "不适合平台的读者"}
+
+
+def multipliers(text):
+    return {int((a or b).replace(",", "")) for a, b in MULTI.findall(text)} - {0, 1}
+
+
+def promise_chapters(title, texts):
+    """(the multiplier in the title, chapters where a system panel pays it out). (None, []) for a title without one."""
+    big = max(multipliers(title), default=None)
+    if not big:
+        return None, []
+    return big, [n for n, t in texts if any(p.lstrip().startswith(("[", "【", "{")) and big in multipliers(p) and not IDLE_PANEL.search(p) for p in qa_check.split_paragraphs(t))]
+
+
+def dry(chapters, first, last):
+    """The longest run of chapters without the promise: (from, to) or None."""
+    marks = [first - 1, *chapters, last + 1]
+    a, b = max(zip(marks, marks[1:]), key=lambda x: x[1] - x[0])
+    return (a + 1, b - 1) if b - a > 1 else None
+
+
+def scan(texts, title, tables=None):
+    """What can be counted. texts: [(number, text)] in order. Returns a list of {reason, what}."""
+    out, last = [], texts[-1][0]
+    books, _, chapters, _ = tables or peers.load()
+    one = dict(texts).get(1)
+    if one and re.search(r"system|\d\s?x\b", title, re.I):
+        here = peers.measure(one, strict=True)
+        rows = [r["first_system_at"] for r in chapters if r["chapter"] == 1 and r["first_system_at"] is not None]
+        at = here["first_system_at"]
+        if rows and (at is None or at > max(rows)):
+            out.append({"reason": "opening", "what": (f"书名卖的是系统，第 1 章到第 {at} 词才出现（全章 {here['words']} 词）" if at is not None else "书名卖的是系统，第 1 章里没有出现")
+                        + f"；同类上榜书是第 {min(rows)}–{max(rows)} 词（样本只有 {len(rows)} 本）"})
+    big, paid = promise_chapters(title, texts)
+    if big:
+        hole = dry(paid, texts[0][0], last)
+        if hole and hole[1] - hole[0] + 1 >= GAP:
+            out.append({"reason": "pace", "what": f"书名答应 {big:,} 倍，系统面板真正给到的只有{'第 ' + '、'.join(map(str, paid)) + ' 章' if paid else ' 0 章'}；第 {hole[0]}–{hole[1]} 章都没有"})
+        same = [r["title"] for r in books if big in multipliers(r["title"])]
+        if len(same) >= 3:
+            out.append({"reason": "market", "what": f"{len(books)} 本上榜书的样本里，已有 {len(same)} 本书名也写着 {big:,} 倍。光靠倍数大不新鲜，得有别的理由选你"})
+    pooled = qa_check.habit_rates("\n\n".join(t for _, t in texts))
+    heavy = [f"{NAMES[k]} {c} 处（{'占长段落的 ' if k == 'punchline paragraphs' else '每千词 '}{rate}{'%' if k == 'punchline paragraphs' else ''}，真人小说样本整本不超过 {USUAL[k]}）"
+             for k, (c, rate, _, _) in pooled.items() if c >= len(texts) / 2 and rate > 2 * USUAL[k] * (0.6 if k == "punchline paragraphs" else 1)]
+    if heavy:
+        out.append({"reason": "formula", "what": "写法用得太多：" + "；".join(heavy) + "。样本是几位老作家，只说明偏多，不能证明是谁写的"})
+    need = max(4, round(len(texts) / 5))
+    worn = qa_check.overused_phrases(texts, min_chapters=need, min_total=need, limit=8) if len(texts) >= need else []
+    if worn:
+        out.append({"reason": "formula", "what": "反复出现的说法：" + "；".join(f"“{w}” {c} 次，{len(ch)} 章" for w, c, ch in worn)})
+    return out
+
+
+SHEET = """# Read a Novel the Way an Editor Does
+
+The author wants to know why readers or editors might stop. Read these chapters in order, in one go:
+<<files>>
+
+Title: <<title>>
+<<synopsis>>
+Do not praise to be kind, and do not invent faults. Well-written sentences are not the question; look at what the chapters do.
+Nothing here is about who or what wrote the text: do not guess that. Every quote is copied exactly (5 to 25 words); a script
+looks it up. Write in Chinese, quotes as they stand.
+
+Save only this JSON to:
+<<out>>
+
+{
+  "promise": "中文：读者看了书名，等着看到什么",
+  "chapters": [{"n": 1, "shape": "中文一句：这一章的骨架，不写名字，如“遇到可怜人，推让，收下，系统到账”", "wins": "lead | rival | nobody", "gain": "中文：主角得到了什么、能不能马上用；没有就空着", "promise": true}],
+  "same": [{"what": "中文：哪种骨架、段落收尾或小动作反复出现", "chapters": [4, 6, 8], "quotes": [{"chapter": 4, "quote": ""}, {"chapter": 6, "quote": ""}], "fix": "中文：留哪一次，其余怎么改"}],
+  "voices": [{"who": ["name", "name"], "why": "中文：盖住名字分不出是谁，差在哪", "chapter": 5, "quote": "", "fix": "中文：这个人该怎么说话"}],
+  "findings": [{"reason": "opening | pace | characters | formula | market", "why": "中文", "fix": "中文：具体改哪里", "chapter": 1, "quote": ""}],
+  "keep": [{"why": "中文：好在哪，改稿时不能丢", "chapter": 1, "quote": ""}],
+  "stop": {"chapter": 5, "why": "中文：如果只是随便看看，你会在哪一章放下，为什么"}
+}
+
+- `chapters`: one entry for each chapter. Use the same words for the same skeleton, so that repetition shows. `promise` is true
+  only when the chapter gives what the title sells, not when it talks about it.
+- `same`: only what happens three times or more, the most tiring first.
+- `findings`: at most eight, the most serious first. A finding a reader of this genre would not mind does not belong here.
+- `keep`: at most four. Lists you do not need stay empty. Inside the JSON write ' instead of ".
+"""
+
+
+def check(data, pages, numbers):
+    """-> (the answer with checked quotes, problems)."""
+    bad, out = [], {"promise": text_of(data.get("promise")), "stop": {"chapter": number(obj(data.get("stop")).get("chapter")), "why": text_of(obj(data.get("stop")).get("why"))}}
+    rows = {number(c.get("n")): c for c in objects(data.get("chapters")) if text_of(c.get("shape"))}
+    out["chapters"] = [{"n": n, "shape": text_of(rows[n]["shape"]), "wins": text_of(rows[n].get("wins")), "gain": text_of(rows[n].get("gain")), "promise": rows[n].get("promise") is True} for n in numbers if n in rows]
+    if len(out["chapters"]) < len(numbers):
+        bad.append(f"chapters: a shape is missing for Ch.{', '.join(str(n) for n in numbers if n not in rows)}")
+
+    def quoted(it, where):
+        at = pages.find(it.get("quote"), number(it.get("chapter")))
+        if at is None:
+            bad.append(f"{where}: the quote is not in the book; copy it exactly or delete the entry")
+        return at
+    for key in ("voices", "findings", "keep"):
+        out[key] = []
+        for i, it in enumerate(objects(data.get(key)), 1):
+            at = quoted(it, f"{key} {i}")
+            if key == "findings" and text_of(it.get("reason")) not in REASONS:
+                bad.append(f"findings {i}: reason must be one of {', '.join(REASONS)}")
+            elif at is not None and text_of(it.get("why")):
+                out[key].append({"who": [text_of(x) for x in items_of(it.get("who"))], "reason": text_of(it.get("reason")), "why": text_of(it["why"]), "fix": text_of(it.get("fix")), "chapter": at, "quote": text_of(it["quote"])})
+    out["same"] = []
+    for i, it in enumerate(objects(data.get("same")), 1):
+        quotes = [{"chapter": at, "quote": text_of(q["quote"])} for q in objects(it.get("quotes")) if (at := quoted(q, f"same {i}")) is not None]
+        chapters = sorted({k for k in map(number, items_of(it.get("chapters"))) if k in numbers})
+        if len(chapters) < 3 or len({q["chapter"] for q in quotes}) < 2:
+            bad.append(f"same {i}: name three chapters or more, with quotes from at least two of them")
+        else:
+            out["same"].append({"what": text_of(it.get("what")), "chapters": chapters, "quotes": quotes, "fix": text_of(it.get("fix"))})
+    return out, bad
+
+
+def report(title, numbers, counted, r=None):
+    def at(ns):
+        return "第 " + "、".join(map(str, ns)) + " 章"
+    out = [f"# 编辑视角：{title}", "", f"看了第 {numbers[0]}–{numbers[-1]} 章。不打分，不预测能不能签约，也判断不了是不是 AI 写的。", ""]
+    if r and r["stop"]["why"]:
+        out += [f"**随便看看的读者可能在第 {r['stop']['chapter']} 章放下**：{r['stop']['why']}", ""]
+    for key, name in REASONS.items():
+        lines = [f"- （脚本数的）{c['what']}" for c in counted if c["reason"] == key]
+        if r:
+            if key == "formula":
+                for s in r["same"]:
+                    lines += [f"- {s['what']}（{at(s['chapters'])}）", *[f"  > 第 {q['chapter']} 章：{q['quote']}" for q in s["quotes"]], f"  - 改法：{s['fix']}"]
+            extra = [{**v, "why": f"{'、'.join(v['who'])}：{v['why']}"} for v in r["voices"]] if key == "characters" else []
+            for f in extra + [f for f in r["findings"] if f["reason"] == key]:
+                lines += [f"- 第 {f['chapter']} 章：{f['why']}", f"  > {f['quote']}", f"  - 改法：{f['fix']}"]
+        if lines:
+            out += [f"## {name}", "", *lines, ""]
+    if r:
+        wins = [c for c in r["chapters"] if c["wins"] == "rival"]
+        out += ["## 每章在做什么", "", f"读者等的是：{r['promise']}。真正给到的：{at([c['n'] for c in r['chapters'] if c['promise']]) if any(c['promise'] for c in r['chapters']) else '没有'}。" + (f"对手赢的：{at([c['n'] for c in wins])}。" if wins else ""), "",
+                "| 章 | 骨架 | 谁赢 | 主角得到什么 |", "| ---: | :--- | :--- | :--- |",
+                *[f"| {c['n']} | {import_book.cell(c['shape'])} | {({'lead': '主角', 'rival': '对手', 'nobody': '没人'}).get(c['wins'], '-')} | {import_book.cell(c['gain'])} |" for c in r["chapters"]], ""]
+        if r["keep"]:
+            out += ["## 改稿时别丢掉", "", *[x for k in r["keep"] for x in (f"- 第 {k['chapter']} 章：{k['why']}", f"  > {k['quote']}")], ""]
+    return "\n".join(out)
+
+
+def shapes_file(root):
+    return root / "_auto" / "shapes.json"
+
+
+def load_shapes(root):
+    try:
+        return {int(k): text_of(v) for k, v in json.loads(shapes_file(root).read_text(encoding="utf-8")).items()}
+    except (OSError, ValueError, AttributeError):
+        return {}
+
+
+def save_shapes(root, new):
+    dump(shapes_file(root), {str(k): v for k, v in sorted({**load_shapes(root), **new}.items())})
+
+
+def step(book, title=None, only_scan=False, again=False):
+    import webnovel  # noqa: E402
+    proj = webnovel.resolve_project(book)
+    files = {n: f for n, f in import_book.chapters_of({**proj, "source_zh": None}).items() if n}
+    numbers = sorted(files)[:UP_TO]
+    if len(numbers) < 3:
+        raise ValueError("至少要有三章英文正文，才看得出整本书的问题")
+    title = title or peers.english_title(proj) or proj["title"]
+    texts = [(n, files[n].read_text(encoding="utf-8")) for n in numbers]
+    counted, folder = scan(texts, title), proj["root"] / "_editor"
+    if only_scan:
+        return report(title, numbers, counted).split("\n"), 0
+    task, out, state = folder / "read.md", folder / "read.json", folder / "state.json"
+    print_of = hashlib.sha1("\n".join(t for _, t in texts).encode("utf-8")).hexdigest()[:12]
+    s = json.loads(state.read_text(encoding="utf-8")) if state.is_file() else {}
+    if again or s.get("text") != print_of:
+        for f in (task, out):
+            if f.is_file():
+                f.replace(f.with_name(f"old_{f.name}"))
+        s = {"text": print_of, "tries": []}
+        dump(state, s)
+    cmd = f"python3 {shlex.quote(str(SCRIPT_DIR / 'webnovel.py'))} editor {shlex.quote(str(proj['root']))}"
+    if not task.is_file():
+        about = [f for f in (proj["root"] / "pitch-pack.md", *sorted((proj["root"] / "_import" / "other").glob("*.md"))) if f.is_file()]
+        write(task, fill(SHEET, files="\n".join(f"- {files[n]}" for n in numbers), title=title, out=out, synopsis="Synopsis, if it is filled in: " + ", ".join(map(str, about)) + "\n" if about else ""))
+    if not out.is_file():
+        return [f"告诉用户：正在像编辑那样连读第 {numbers[0]}–{numbers[-1]} 章", *[f"  - 脚本先数出来的：{c['what']}" for c in counted], "DO NOW:",
+                "  Start one agent with a fresh context (it must not know the author's plans) and give it only this line:", f'  [strongest model] Read "{task}" and do exactly what it says.', "THEN RUN AGAIN:", f"  {cmd}", "STATE: WAIT"], 0
+    try:
+        r, bad = check(load_json(out), import_book.Pages({n: files[n] for n in numbers}), numbers)
+    except ValueError as e:
+        r, bad = None, [str(e)]
+    if bad:
+        now = hashlib.sha1(out.read_bytes()).hexdigest()[:12]
+        s["tries"] = [*[x for x in s["tries"] if x != now], now]
+        dump(state, s)
+        if r is None or len(s["tries"]) < TRIES:
+            stop = r is None and len(s["tries"]) >= TRIES
+            return ["告诉用户：" + ("阅读结果三次都读不出来，需要重来" if stop else "阅读结果有几处要核对，正在改"), "DO NOW:", f"  Fix {out}:" if not stop else f"  Delete {out} and run the command again.",
+                    *[f"  - {b}" for b in bad[:12]], "THEN RUN AGAIN:", f"  {cmd}", "STATE: BLOCKED" if stop else "STATE: WAIT"], int(stop)
+    page = proj["root"] / "编辑视角.md"
+    write(page, report(title, numbers, counted, r))
+    save_shapes(proj["root"], {c["n"]: c["shape"] for c in r["chapters"]})
+    return [f"告诉用户：看完了，报告在 {page}", f"  - 可能在第 {r['stop']['chapter']} 章放下：{r['stop']['why']}", *[f"  - {s['what']}（{len(s['chapters'])} 章）" for s in r["same"][:3]],
+            "DO NOW:", "  Tell the author the three things that matter most, in plain words. Ask what THEY want to change before rewriting anything.", "STATE: DONE"], 0
+
+
+def main():
+    ap = argparse.ArgumentParser(description="编辑视角：连读前 30 章，对照真实拒签信里的理由找问题")
+    ap.add_argument("book_dir", type=Path)
+    ap.add_argument("--book-title")
+    ap.add_argument("--scan", action="store_true", help="only what the script can count")
+    ap.add_argument("--again", action="store_true", help="read once more")
+    a = ap.parse_args()
+    if not a.book_dir.is_dir():
+        print(f"找不到文件夹：{a.book_dir}", file=sys.stderr)
+        return 2
+    try:
+        lines, code = step(a.book_dir, a.book_title, a.scan, a.again)
+    except ValueError as e:
+        print(e, file=sys.stderr)
+        return 2
+    print("\n".join(lines))
+    return code
+
+
+if __name__ == "__main__":
+    sys.exit(main())

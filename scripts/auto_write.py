@@ -723,6 +723,7 @@ class Chapter:
         out += ["", "## B. What new readers asked for last time", *(last or ["- nothing yet"])]
         recent = [f"- Ch.{c['n']}: payoff {thrills.payoff_label(c['type']) or '-'} ({c['size']}), ending {'/'.join(x for x in (c['hook'], c['form']) if x) or '-'}" for c in r["recent"]]
         out += ["", "## C. The last chapters (do not repeat their pattern)", *(recent or ["- none"])]
+        out += self.whole_book()
         rules = [packs.POSITION[k] for k, on in (
             ("first", self.n == 1), ("three", self.n <= 3), ("three_fl", self.n <= 3 and self.channel == "FL"), ("fl", self.channel == "FL" and self.proj["mode"] != "translate"), ("ten", self.n <= 10), ("later", self.n > 10),
             ("before_wall", self.paywall and self.n == self.paywall - 1), ("wall", self.paywall and self.n == self.paywall)) if on]
@@ -734,6 +735,23 @@ class Chapter:
         if world:
             out += ["", "## F. Settings", world]
         return "\n".join(out) + "\n\n" + self.web.build_context_pack(self.proj, self.n)
+
+    def shapes(self, last=12):
+        """["- Ch.3: skeleton"] of the chapters before this one."""
+        import editor_check  # noqa: E402  (it imports this file)
+        return [f"- Ch.{n}: {x}" for n, x in sorted(editor_check.load_shapes(self.proj["root"]).items()) if n < self.n and x][-last:]
+
+    def whole_book(self):
+        """What only shows when many chapters are read in a row; single-chapter reviews miss it."""
+        import editor_check  # noqa: E402
+        out, rows = [], self.shapes()
+        if rows:
+            out += ["", "Skeletons of these chapters. A reader who binges sees them side by side: do not use one that is already there twice.", *rows]
+        big, paid = editor_check.promise_chapters(self.proj["title"], [(k, read(f)) for k, f in sorted(self.files.items()) if k < self.n])
+        if big and self.n > 1:
+            out += ["", f"The title promises {big:,}x. " + (f"It was last paid out in Ch.{paid[-1]}." if paid else "No chapter has paid it out yet.")
+                    + f" After {editor_check.GAP} chapters without it, readers who came for the title feel cheated: plan when it comes next, and what it changes."]
+        return out
 
     def last_requests(self):
         f = self.root / "readers.json"
@@ -874,7 +892,7 @@ class Chapter:
                           ("fl_force", "a scene with force; it must not read as romance, and her no has to count"),
                           ("check_terms", "maybe a literal translation; change it only if it is one"), ("body_reactions", "feelings done with body parts; use an action, a plain sentence, or nothing"),
                           ("smell_imagery", "many smells; keep one at most"), ("recites_setting", "somebody says what both already know"),
-                          ("names_in_dialogue", "people keep calling each other by name"), ("announced_insight", "announces that something matters"),
+                          ("names_in_dialogue", "people keep calling each other by name"), ("announced_insight", "announces that something matters"), ("style_habits", "a habit used far more often than in ordinary fiction"),
                           ("emotion_labeling", "stock emotion phrase"), ("contrast_framing", "not X but Y"), ("flat_ending", "the last line closes the scene")):
             if iss[key]:
                 out.append(f"{hint}: " + "; ".join(f"line {ln} \"{x.strip()}\"" for ln, x in iss[key][:6]))
@@ -1382,7 +1400,7 @@ class Chapter:
             thrills.forget_chapter(led, self.n)
             wait = "\n".join(f"  - {e['id']}: {e['what']}（第 {e['planted']} 章埋下）" for e in thrills.open_items(led, self.n)) or "  - (nothing yet)"
             types = ", ".join(f"{k}（{v[0]}）" for k, v in thrills.PAYOFFS.items() if self.channel in v[2])
-            write(task, packs.fill(packs.WRAP, n=self.n, text_file=self.dir / "final.md", out=out, type="one of the types below, or empty", types=types, forms=" | ".join(thrills.FORMS), waiting=wait, by=self.n + 6, people=", ".join(self.card_files()) or "(nobody; leave the list empty)",
+            write(task, packs.fill(packs.WRAP, n=self.n, text_file=self.dir / "final.md", out=out, type="one of the types below, or empty", types=types, forms=" | ".join(thrills.FORMS), waiting=wait, by=self.n + 6, shapes="\n".join("  " + x for x in self.shapes()) or "  - none yet", people=", ".join(self.card_files()) or "(nobody; leave the list empty)",
                                    threads="\n".join(f"  - {t['id']}: {t['setup']}" for t in self.threads()) or "  - (the table has no open item)"))
         if not out.is_file():
             return self.ask("close", "定稿了，正在记台账和手记", [f'Open "{task}" and do what it says (you, or an agent on a mid model).'])
@@ -1520,6 +1538,9 @@ class Chapter:
             self.append_notes(data, title)
             self.settle_threads(data)
             self.update_cards(data)
+            if text_of(data.get("shape")):
+                import editor_check  # noqa: E402
+                editor_check.save_shapes(p["root"], {self.n: text_of(data["shape"])})
         if self.run["mode"] == "write":
             cards = character_cards.sync_cards(p["chapters"], p["bible"], p["cards"], 3, p["narrator"], write=True)
             self.run["new_cards"] = [Path(f).stem for f in cards["written_files"]]

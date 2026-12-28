@@ -156,6 +156,18 @@ ANNOUNCED = (
     r"and (?:that|it) changed everything|that was the moment (?:everything|it all) changed|here'?s the (?:thing|kicker)|"
     r"the truth was simple|nothing would ever be the same|in that moment,? (?:he|she|they|I) (?:understood|knew))\b"
 )
+# Habits of a rejected 24-chapter book that no older check saw. Limits sit at or above what 99% of 249 chapter-sized pieces
+# of five older human authors reach (Carroll, Chesterton, Burgess, Bryant, Edgeworth): they flag a habit, not one use of it.
+# name: (pattern in narration, per 1,000 words, at least this often, what to do)
+HABITS = {
+    "imagined comparisons": (r"\blike (?:he|she|it|they|I|you|we|somebody|someone|something|(?:a|an|the) \w+(?: \w+)?(?: who| that)?|people)\s(?:\w+ ){0,3}?"
+                             r"(?:was|were|had|might|would|could|did|owed|got)\b|\bthe way (?:you|people|somebody|someone|a \w+) ", 0.8, 2,
+                             "keep the best one, say the others plainly"),
+    "looked at": (r"\b(?:look(?:ed|s)?|star(?:ed|es)|glanc(?:ed|es)) (?:(?:back|down|up|over) )?at\b", 2.2, 5, "cut the look; go to what is seen, said or done"),
+    "Not X. fragments": (r"(?:^|(?<=[.!?] ))Not [^.!?\n]{2,50}[.!?]", 0.5, 2, "say what it is"),
+    "silence as a reaction": (r"\b(?:didn't|did not|doesn't) (?:say|answer|look up|move|blink|smile|laugh)\b|\bsaid nothing\b", 1.0, 3, "let the person do or say something only they would"),
+}
+PUNCH = (35, 4)     # percent of longer narration paragraphs that close on a line of five words or fewer; at least this many
 EMOTION_LABEL = (
     r"\b(?:a mix(?:ture)? of [a-z]+ and [a-z]+|mixed emotions|complex emotions|complicated feelings|"
     r"(?:felt|feeling) both [a-z]+ and [a-z]+|a (?:flicker|hint|glint|flash|trace) of [a-z]+ (?:in|crossed|flashed)|"
@@ -476,6 +488,27 @@ def hook_type(paras):
     return "unclear"
 
 
+def habit_rates(text):
+    """{habit: (count, rate, over the limit, hits)}: per 1,000 words; for "punchline paragraphs" percent of narration paragraphs."""
+    text = straight(text)
+    n, narration, out = max(1, len(words(text))), mask_quotes(text), {}
+    for name, (pattern, limit, least, _fix) in HABITS.items():
+        hits = find_all(pattern, narration, re.M if name.startswith("Not") else re.I | re.M)
+        rate = 1000 * len(hits) / n
+        out[name] = (len(hits), round(rate, 1), len(hits) >= least and rate > limit, hits)
+    long_ones, hits = 0, []
+    for p in split_paragraphs(text):
+        s = [x for x in split_sentences(p) if words(x)]
+        if '"' in p or p.startswith(("[", "#", "【")) or len(s) < 3:
+            continue
+        long_ones += 1
+        if len(words(s[-1])) <= 5:
+            hits.append((line_of(text, text.find(p)), s[-1].strip()))
+    share = 100 * len(hits) / long_ones if long_ones else 0
+    out["punchline paragraphs"] = (len(hits), round(share), len(hits) >= PUNCH[1] and share > PUNCH[0], hits)
+    return out
+
+
 def compute_mattr(toks, window=100):
     """Moving-Average Type-Token Ratio (length-invariant lexical diversity, 0.0-1.0)."""
     if not toks:
@@ -562,6 +595,9 @@ def check(text, exact_terms=None, banned_terms=None, wc_range=None, channel="ML"
     iss["fl_stock_lines"] = stock if len(stock) > max(2, 2 * per_k) else []
     iss["fl_forgiveness"] = find_all(FL_FORGIVE, text) if fl else []
     iss["fl_force"] = find_all(FL_FORCE, narration) if fl else []
+    habits = {k: v for k, v in habit_rates(text).items() if v[2]}
+    iss["style_habits"] = [(v[3][0][0], f"{k} x{v[0]} ({HABITS[k][3] if k in HABITS else 'cut the closing line where the paragraph has already said it'}): "
+                            + " / ".join(f"line {ln} {h.strip()}" for ln, h in v[3][:6])) for k, v in habits.items()]
     quotes = said(text)
     iss["recites_setting"] = [(line_of(text, at), m.group(0)) for at, q in quotes for m in re.finditer(EXPOSITION, q, re.I)]
     called = names_as_address(text)
@@ -693,6 +729,7 @@ def check(text, exact_terms=None, banned_terms=None, wc_range=None, channel="ML"
     score += min(6, len(iss["fl_stock_lines"]))
     score += 3 if iss["names_in_dialogue"] else 0
     score += min(8, len(iss["metronome_rhythm"]) * 4)
+    score += min(24, len(iss["style_habits"]) * 8)
     score += 4 if iss["connector_overuse"] else 0
     score += 4 if iss["tricolon_overuse"] else 0
     score += 5 if iss["low_lexical_diversity"] else 0

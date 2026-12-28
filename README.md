@@ -10,7 +10,7 @@
 
 <br>
 
-![version](https://img.shields.io/badge/version-4.5-4F46E5?style=for-the-badge)
+![version](https://img.shields.io/badge/version-4.6-4F46E5?style=for-the-badge)
 ![python](https://img.shields.io/badge/python-3.9+-3776AB?style=for-the-badge&logo=python&logoColor=white)
 ![deps](https://img.shields.io/badge/依赖-零-22C55E?style=for-the-badge)
 [![Tests](https://img.shields.io/github/actions/workflow/status/sbx66/webnovel-en-translate/test.yml?branch=main&style=for-the-badge&label=tests)](https://github.com/sbx66/webnovel-en-translate/actions/workflows/test.yml)
@@ -162,6 +162,7 @@ python3 scripts/webnovel.py dashboard ~/Desktop/my-system-novel
 - **数据分析**（`webnovel.py data`）：把后台截图或表格给 AI，用大白话告诉你读者在哪一章走掉、最近是涨是跌、换封面书名有没有用
 - **黄金三章漏斗**（`webnovel.py golden3`）：按四种常见开篇范式检查前三章的抓力、钩子接力和收藏点（经验规则，不是平台数据）
 - **1~N 章子智能体连读总诊 & 后续推演**（`webnovel.py analyze`）：追读心电图 + 并行子智能体精读 + 接下来 3–5 章高留存走法处方
+- **编辑视角**（`webnovel.py editor`）：一个没看过大纲的智能体连读前 30 章，对照真实拒签信的理由，找单章检查看不出的毛病：书名的承诺多久没兑现、同一种场面写了几遍、哪些人物说话一个样、读者可能在哪一章放下。每条带原文，不打分
 - **签约风险清单**（`webnovel.py contract`）：逐条对照官方公布的拒签原因，不打总分、不假装能预测结果
 - **投稿包**（`webnovel.py submit`）：简介、申请表三栏、标签、封面提示词逐项查规则，正文转成可直接粘贴的纯文本；从不替你上传
 - 官方门槛、AI 规定、前三章要求整理成一页，每条带链接和日期
@@ -235,7 +236,7 @@ flowchart LR
 
 | 脚本 | 用途 | 什么时候用 |
 | :--- | :--- | :--- |
-| **`webnovel.py`** | **统一总控 CLI & 交互菜单（`auto / import / season / thrills / submit / menu / init / doctor / check / golden3 / analyze / cards / titles / context / dashboard / contract / continuity / payouts / impact / data / peers / compare`）** | **日常首选入口** |
+| **`webnovel.py`** | **统一总控 CLI & 交互菜单（`auto / import / editor / season / thrills / submit / menu / init / doctor / check / golden3 / analyze / cards / titles / context / dashboard / contract / continuity / payouts / impact / data / peers / compare`）** | **日常首选入口** |
 | **`auto_write.py`** | **自动写审改的流程控制：排步骤、核对引用、合并意见、盲比、退回、交稿页** | **写每一章** |
 | **`season.py`** | **特殊季节模式：节日列表、日期、赶不赶得上发布，下一章围绕节日写** | **过节前两周** |
 | **`thrills.py`** | **爽点台账：读者在等什么、过期没还、接下来五章的安排** | **定下一章之前** |
@@ -244,6 +245,7 @@ flowchart LR
 | `init_book.py` | 一键建好书的文件夹，或 `--bind` 绑定已有项目（只加配置文件） | 开新书 |
 | `qa_check.py` | 质检 + 双评分 + MATTR + 整卷体检 | 每章写完 |
 | **`import_book.py`** | **导入旧书（读完建人物卡、伏笔表、评估），或给新书定人物和伏笔** | **接入旧书 / 开新书** |
+| **`editor_check.py`** | **编辑视角：连读前 30 章，对照真实拒签理由** | **申请签约前 / 被拒后** |
 | `character_cards.py` | 自动发现漏记角色并在 `characters/` 或 `设定/角色/` 生成草稿卡片 | 有新配角出场时 |
 | `title_check.py` | 书名检查清单（手机截断预览；分数只当参考）+ 章节标题防剧透/去 AI 腔 | 开书起名 & 每章命名 |
 | `story_graph.py` | 伏笔逾期/临期追踪、连续平淡章冷却、常驻角色掉线 | 每章 / 每卷 |
@@ -675,6 +677,7 @@ webnovel-en-translate/
 │   ├── manuscript_analyze.py   # 黄金三章连续转化漏斗 + 1~N 章追读心电图与子智能体分窗器
 │   ├── init_book.py            # 一键开书 / --bind 绑定现有目录
 │   ├── import_book.py          # 导入旧书 / 新书的人物和伏笔
+│   ├── editor_check.py         # 编辑视角：整本连读，对照拒签理由
 │   ├── qa_check.py             # 质检 + AI 味评分 + 频道感知吸引力 + MATTR
 │   ├── character_cards.py      # 自动发现未建卡角色并生成带原话样本的草稿卡片
 │   ├── season.py               # 特殊季节模式：节日表、日期、节日章规则
@@ -711,6 +714,7 @@ webnovel-en-translate/
 │   ├── test_v43_season.py      # v4.3 特殊季节模式
 │   ├── test_v44.py             # v4.4 新用户试用发现的问题
 │   ├── test_v45_import.py      # v4.5 导入旧书、新书人物和伏笔
+│   ├── test_v46_editor.py      # v4.6 编辑视角
 │   └── auto_agents.py          # 测试用的假智能体
 └── references/                 # AI 按需读取，不会一次全读
     ├── official-rules.md       # 官方规则一页：门槛、AI、前三章、简介、拒签原因（带链接和日期）
@@ -819,6 +823,7 @@ webnovel-en-translate/
 
 | 版本 | 内容 |
 | :--- | :--- |
+| **v4.6** <sub>2026-12</sub> | **拿真实的拒签信改检查**：一本被拒的书在旧检查里开头 100 分，说明单章检查看不出整本书的毛病。新增 `editor` 编辑视角；去 AI 味多查五种用滥的写法（段尾金句、想象比喻、“看了看”、“Not X.” 碎句、用不说话代替反应），自动写作时先提醒、写完再改；自动写作记住每章的骨架，不再反复写同一种场面，书名里有倍数的会提醒多久没兑现；签约清单写明分数高不代表能签、什么样的信是永久拒绝 |
 | **v4.5** <sub>2026-12</sub> | **导入旧书，新书先定人物和伏笔**：新增 `import`，整本 txt / md / docx 自动拆章，智能体分段读完，整理出人物卡、伏笔表、每章概要和评估，每条都核对原文，你点头才写进书里；`--setup` 给新书定人物卡和伏笔；写完一章自动更新人物卡；脚本猜角色时不再把 Captain 这类称呼当成人，性别没把握就写待确认 |
 | **v4.4** <sub>2026-12</sub> | **从零试用一遍后修的问题**：写完的章会把设定集里揭开的伏笔标成已回收；中文书名各有各的文件夹；`analyze` 写错范围不再报一堆代码，爽点、对白标准和质检一致，结尾用同一套七种名字；两个菜单编号对上，终端菜单改成中文并加上季节模式；节日认得“xmas”“过年”等叫法，打错会提示；爽点排期不再超过期限；改稿时新加的场景会再核对一次；段落太长会说是哪一段；船名、公司名不再当成漏记的人；已经改掉的句子不再问你 |
 | **v4.3** <sub>2026-12</sub> | **特殊季节模式**：新增 `season`，约 40 个节日按日期列表，选一个，下一章就围绕它写（点缀 / 融入主线 / 番外）；方案必须写清故事里是几号、去掉节日会少什么；算出赶不赶得上节日当天发；大节前 14 天提醒一次；写完自动关闭。同时修复：节日名被当成人名、书名里的 Don't 被当成黑帮题材词 |
