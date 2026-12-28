@@ -37,7 +37,7 @@ IDLE_PANEL = re.compile(r"\b(?:locked|available|unavailable|capped|requires?)\b"
 NAMES = {"imagined comparisons": "想象出来的比喻（像谁欠了它钱似的）", "looked at": "“看了看……”", "Not X. fragments": "“Not X.” 碎句", "silence as a reaction": "用不说话表示感动或生气",
          "the room freezes or explodes": "全场安静、炸锅、有人愣住", "for a long moment": "“过了好一会儿”", "his voice was low": "“声音很低、很平”",
          "punchline paragraphs": "段尾甩一句五个词以内的金句"}
-USUAL = {"imagined comparisons": 0.1, "looked at": 1.1, "Not X. fragments": 0.1, "silence as a reaction": 0.3, "the room freezes or explodes": 0.2, "for a long moment": 0.9, "his voice was low": 0.05, "punchline paragraphs": 22}  # highest whole-book rate in fifteen older human books (one set in the frozen north left out for "frozen")
+USUAL = {"imagined comparisons": 0.4, "looked at": 2.2, "Not X. fragments": 0.1, "silence as a reaction": 0.3, "the room freezes or explodes": 0.6, "for a long moment": 0.9, "his voice was low": 0.05, "punchline paragraphs": 22}  # highest rate in fifteen older human books and in Ch.1-30 of three translated web novels
 REASONS = {"opening": "开头不抓人", "pace": "节奏拖", "characters": "人物没特点", "formula": "读着像套模板", "market": "不适合平台的读者"}
 
 
@@ -190,10 +190,10 @@ def scan(texts, title, tables=None):
     if twins:
         out.append({"reason": "characters", "what": "名字太像，英文读者会认错人：" + "；".join(f"{a} / {b}" for a, b in twins[:6]) + "。改掉戏少的那个"})
     pooled = qa_check.habit_rates("\n\n".join(t for _, t in texts))
-    heavy = [f"{NAMES[k]} {c} 处（{'占长段落的 ' if k == 'punchline paragraphs' else '每千词 '}{rate}{'%' if k == 'punchline paragraphs' else ''}，真人小说样本整本不超过 {USUAL[k]}）"
+    heavy = [f"{NAMES[k]} {c} 处（{'占长段落的 ' if k == 'punchline paragraphs' else '每千词 '}{rate}{'%' if k == 'punchline paragraphs' else ''}，出名的书里最多 {USUAL[k]}）"
              for k, (c, rate, _, _) in pooled.items() if c >= len(texts) / 2 and rate > 2 * USUAL[k] * (0.6 if k == "punchline paragraphs" else 1)]
     if heavy:
-        out.append({"reason": "formula", "what": "写法用得太多：" + "；".join(heavy) + "。样本是几位老作家，只说明偏多，不能证明是谁写的"})
+        out.append({"reason": "formula", "what": "写法用得太多：" + "；".join(heavy) + "。对过老小说和三本翻译网文的前 30 章，只说明偏多，不能证明是谁写的"})
     ends = {n: ending(t) for n, t in texts}
     lazy = [n for n in ends if ends[n]]
     if len(lazy) >= 4 and len(lazy) >= len(texts) / 4:

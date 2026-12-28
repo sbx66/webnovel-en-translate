@@ -121,6 +121,16 @@ class Habits(unittest.TestCase):
         text = "\n\n".join([self.PLAIN] * 8 + ["He took the pen like it owed him money.", *['"Not a thief. Not a clerk. He looked at me like I was dirt," she said.'] * 5])
         self.assertEqual(self.found(text), "")
 
+    def test_looking_as_often_as_popular_web_novels_do_is_fine(self):
+        look = "Joss looked at the crate and carried it down to the ferry before the rain came in over the hills again."
+        text = "\n\n".join(([self.PLAIN] * 9 + [look]) * 6)
+        self.assertNotIn("looked at", self.found(text))
+
+    def test_a_new_book_plans_its_first_thirty_chapters(self):
+        import auto_packs
+        for x in ("wants one plain thing", "one public defeat", "web-serials.md"):
+            self.assertIn(x, auto_packs.SETUP)
+
     def test_the_writer_is_told(self):
         import auto_packs
         self.assertIn("autopilot", auto_packs.DRAFT)

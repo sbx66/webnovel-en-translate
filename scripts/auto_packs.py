@@ -44,7 +44,7 @@ Then run the same command again. A script checks the plan before you write.
 3. `before` / `after`: the lead's situation in the first scene and in the last. If they read the same, nothing happened.
 4. `new_risk`: what is closer, harder or more expensive after this chapter than before it. Check it against what the lead
    has by now: if their money or power already answers it, or answers their reason for holding back, find another.
-   `only_lead`: one thing the lead says or does here that the usual hero of this genre would not. It comes from what this
+   `only_lead`: one thing the lead says or does here that the usual hero of this genre would not. It comes from the one thing he wants and from what this
    person wants, fears or is ashamed of. Editors reject books for characters who are "not distinct enough".
    `solved_by`: what settles the chapter's trouble: strength, talk, trick, money, helper, gift or nobody. `helper` = somebody
    stronger or an official steps in. `gift` = the system hands over exactly the missing thing. The lead's own choice decides
@@ -553,12 +553,16 @@ Settle these in the outline before Chapter 1; three real manuscripts went wrong 
   - One country. School, food, police, manners and money jokes all belong to it.
   - The rival wants something for himself and is afraid of losing it. The helper is wrong at least once.
   - Each rival does one shady thing on the page early on, and later falls over exactly that. Write down the chapter and the way he falls; no two fall alike.
+  - The lead wants one plain thing (money, not dying, making his parents proud), and sees everything that happens through it. Ch.1 shows it in an act.
+  - The first thirty chapters, with a chapter number for each: a gift or edge he can use (about Ch.4, earlier when the title sells a system), the first
+    real win over a rival (about 8), a scheme only this lead would think of that pays (about 10), one public defeat that costs him something and changes
+    how he thinks (by about 17), and the same rival paid back (by about 30).
   - What the lead has in Ch.1 and who takes it away. The first good turn of fortune repays somebody small before it is used for revenge.
   - One number the reader can follow through the book: debts, days, enemies left. It comes up again every few chapters.
   - Names: none from the author's other books, and no two alike at a glance (Lin and Ling, Chen and Cheng, Wan and Wang).
   - How the lead wins fits what the title sells. A cultivation or fighting book shows the power in use and a step up at least every five chapters.
   - Whatever is announced with a date (a trial, a duel) has a chapter number in the outline.
-Useful: references/channels.md, references/payoff-engine.md, references/chart-craft.md, references/masters.md, references/outline-guide.md in the skill folder."""
+Useful: references/channels.md, references/payoff-engine.md, references/chart-craft.md, references/web-serials.md, references/masters.md, references/outline-guide.md in the skill folder."""
 
 POSITION = {
     "first": "Chapter 1: the promise in the synopsis starts here, on the first page. Within 150 words someone wants something and is in "
