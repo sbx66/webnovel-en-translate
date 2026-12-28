@@ -143,7 +143,7 @@ def gender_of(canon, variants, sentences, bodies):
 
 
 def one_person(merged, bodies):
-    """Put 'Nora', 'Dr. Quinn' and 'Nora Quinn' together under the full name, when the text itself uses the full name."""
+    """Put 'Petra', 'Dr. Lunde' and 'Petra Lunde' together under the full name, when the text itself uses the full name."""
     text = " ".join(bodies)
     firsts = {k.split()[-1] if HONORIFIC_RE.match(k) else k for k in merged if len(k.split()) == 1 or HONORIFIC_RE.match(k)}
     full = {}
