@@ -76,6 +76,9 @@ HEADING = re.compile(
 VOLUME = re.compile(r"^\s*[#*_ ]*(?:(?:volume|vol\.?|book|part|arc)\s+(?:\d+|[IVXLC]+|" + WORDS + r")(?:\s*[:：\-–—].*)?|第\s*[\d零〇一二两三四五六七八九十百]+\s*[卷部](?:[\s:：·].*)?)[*_ ]*$", re.I)
 
 
+SIDE = re.compile(r"^\s*(?:#{1,4}\s*)?[*_]*(?:side story|bonus chapter|extra chapter|番外)(?:\s*[\dIVX]*\s*[*_]*\s*$|\s*[\dIVX]*\s*[:：\-–—].*$)", re.I)
+
+
 def heading_no(m):
     """Number of a heading; 0 for a prologue, None for an epilogue."""
     if m["pre"]:
@@ -100,16 +103,22 @@ def size(text):
 
 def cut(text):
     """-> (what stands before the first chapter, [(number or None, heading, body)]). Entries of a table of contents go to the front part."""
-    marks, lines = [], text.split("\n")
+    marks, lines, side = [], text.split("\n"), set()
     for i, line in enumerate(lines):
         m = HEADING.match(line) if len(line) <= 120 else None
         if m:
             marks.append((i, heading_no(m)))
-    if not marks:
+        elif len(line) <= 120 and SIDE.match(line) and not (i and lines[i - 1].strip()):
+            side.add(len(marks))
+            marks.append((i, None))
+    if len(side) == len(marks):
         return text, []
     parts = [(n, lines[i].strip().strip("#*_ ").strip(), "\n".join(lines[i + 1:end]).strip("\n"))
              for (i, n), end in zip(marks, [*(i for i, _ in marks[1:]), len(lines)])]
-    later, front, out = [p[0] for p in parts], ["\n".join(lines[:marks[0][0]])], []
+    front, out = ["\n".join(lines[:marks[0][0]])], []
+    front += [f"\n番外（不算正文章节，原来排在{parts[k - 1][1] if k else '最前面'} 之后）：{parts[k][1]}\n\n{parts[k][2]}" for k in sorted(side)]  # a side story has no place in the count
+    parts = [p for k, p in enumerate(parts) if k not in side]
+    later = [p[0] for p in parts]
     for k, p in enumerate(parts):
         head, _, tail = p[2].rstrip().rpartition("\n")
         if k + 1 < len(parts) and len(tail) <= 60 and VOLUME.match(tail):  # the title of the next volume is not the end of this chapter

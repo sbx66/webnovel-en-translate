@@ -30,9 +30,19 @@ class Scan(unittest.TestCase):
 
     def test_the_promise_of_the_title(self):
         self.assertIn("第 1、9 章；第 2–8 章都没有", self.what(self.texts({1, 9}))["pace"])
-        self.assertIn("0 章", self.what(self.texts(set()))["pace"])
+        self.assertIn("一次也没", self.what(self.texts(set()))["pace"])
         self.assertNotIn("pace", self.what(self.texts({1, 5, 9})))
         self.assertNotIn("pace", self.what(self.texts(set()), "Quiet Harbor"))
+
+    def test_a_rule_is_not_a_payment(self):
+        texts = [(n, page(n, "[Rule: get 10x to 5,000x back.]\n\n[Up to 5,000x!]")) for n in range(1, 7)]
+        self.assertIn("一次也没", self.what(texts)["pace"])
+
+    def test_the_payouts_dry_up(self):
+        money = {1: "[Ding! $500 has been wired.]", 2: "[Cashback: +$90,000 credited.]", 4: "[Cashback: +$20 credited.]"}
+        texts = [(n, page(n, money.get(n, "[Pending: $99,000 not credited yet.]") + "\n\n[2 × 5,000]")) for n in range(1, 9)]
+        self.assertIn("第 2 章到顶（$90,000），后面 6 章加起来只有 $20", self.what(texts)["pace"])
+        self.assertNotIn("pace", self.what(texts[:5]))
 
     def test_the_system_comes_late(self):
         self.assertIn("第 90–200 词", self.what(self.texts({1}, late=True))["opening"])
@@ -66,6 +76,18 @@ class Habits(unittest.TestCase):
     def test_the_writer_is_told(self):
         import auto_packs
         self.assertIn("autopilot", auto_packs.DRAFT)
+
+
+class SideStory(unittest.TestCase):
+    def test_a_side_story_is_not_part_of_the_chapter_before(self):
+        import import_book
+        body = "Mara counted the planks of the pier one more time before she went home. " * 3
+        text = f"Chapter 1: Rope\n\n{body}\n\n## Side Story: The Lamp\n\nJoss lit a lamp.\n\nChapter 2: Tide\n\n{body}\n\nThe side story: nobody asked."
+        front, parts = import_book.cut(text)
+        self.assertEqual([p[0] for p in parts], [1, 2])
+        self.assertNotIn("lamp", parts[0][2])
+        self.assertIn("Joss lit a lamp.", front)
+        self.assertIn("nobody asked", parts[1][2])
 
 
 class Reading(Book):

@@ -42,12 +42,28 @@ def multipliers(text):
     return {int((a or b).replace(",", "")) for a, b in MULTI.findall(text)} - {0, 1}
 
 
+RANGE = re.compile(r"(?:up to|\d[\d,]*\s?x\s*(?:to|-|–))\s*\d[\d,]*\s?x", re.I)  # "10x to 10,000x" is a rule, not a payment
+PAID_OUT = re.compile(r"\b(?:credited|wired|deposited|delivered|received|cashback|returned)\b", re.I)
+DOLLARS = re.compile(r"[$€£]\s?(\d[\d,]*(?:\.\d+)?)")
+
+
+def paydays(texts):
+    """{chapter: dollars} that system panels pay out."""
+    out = {}
+    for n, t in texts:
+        got = [max(float(x.replace(",", "")) for x in DOLLARS.findall(p)) for p in qa_check.split_paragraphs(t)
+               if p.lstrip().startswith(("[", "【")) and PAID_OUT.search(p) and DOLLARS.search(p) and not re.search(r"pending|suggested|limit", p, re.I)]
+        if got:
+            out[n] = sum(got)
+    return out
+
+
 def promise_chapters(title, texts):
     """(the multiplier in the title, chapters where a system panel pays it out). (None, []) for a title without one."""
     big = max(multipliers(title), default=None)
     if not big:
         return None, []
-    return big, [n for n, t in texts if any(p.lstrip().startswith(("[", "【", "{")) and big in multipliers(p) and not IDLE_PANEL.search(p) for p in qa_check.split_paragraphs(t))]
+    return big, [n for n, t in texts if any(p.lstrip().startswith(("[", "【", "{")) and big in multipliers(RANGE.sub("", p)) and not IDLE_PANEL.search(p) for p in qa_check.split_paragraphs(t))]
 
 
 def dry(chapters, first, last):
@@ -73,7 +89,13 @@ def scan(texts, title, tables=None):
     if big:
         hole = dry(paid, texts[0][0], last)
         if hole and hole[1] - hole[0] + 1 >= GAP:
-            out.append({"reason": "pace", "what": f"书名答应 {big:,} 倍，系统面板真正给到的只有{'第 ' + '、'.join(map(str, paid)) + ' 章' if paid else ' 0 章'}；第 {hole[0]}–{hole[1]} 章都没有"})
+            out.append({"reason": "pace", "what": f"书名答应 {big:,} 倍，系统面板" + (f"真正给到的只有第 {'、'.join(map(str, paid))} 章；第 {hole[0]}–{hole[1]} 章都没有" if paid else "到现在一次也没真正给过")})
+        pay = paydays(texts)
+        top = max(pay, key=pay.get, default=None)
+        rest = [n for n, _ in texts if top and n > top]
+        small = sum(pay.get(n, 0) for n in rest)
+        if len(pay) >= 3 and len(rest) >= GAP and small < pay[top] / 100:
+            out.append({"reason": "pace", "what": f"系统到账在第 {top} 章到顶（${pay[top]:,.0f}），后面 {len(rest)} 章加起来只有 ${small:,.0f}。看看后面拿什么代替这种爽感"})
         same = [r["title"] for r in books if big in multipliers(r["title"])]
         if len(same) >= 3:
             out.append({"reason": "market", "what": f"{len(books)} 本上榜书的样本里，已有 {len(same)} 本书名也写着 {big:,} 倍。光靠倍数大不新鲜，得有别的理由选你"})
