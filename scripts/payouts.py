@@ -8,6 +8,8 @@ Understands panels such as
   [Tier: Low Tide (100x). Pending: $2,000.00.]
   [Rebate credited.]
   [Pending: $2,040.00. Released on signing.]
+  [Refuse to Receive: $5,000.00] ... [Deposit: $5,000.00]        a price for saying no
+  [Purchase Confirmed: $900.00] [Cashback rate: 10%] [Cashback Received: $90.00]
 
 Reports FAIL when spend x multiplier is not the pending amount, and REVIEW for money that never arrives, a pending
 amount that changes on the way, or two panel wordings for the same thing. It only covers the system's money: rent,
@@ -42,6 +44,10 @@ MULTIPLIER = re.compile(r"\b(?:Multiplier|Rate)\s*:\s*([\d,]+)\s*[x×]?", re.I)
 DELIVERED = re.compile(r"\b(?:funds|money|payment|cash|rebate|cashback|reward)s?\s+(?:have been |has been |was |were )?(?:delivered|received|credited|deposited|transferred|arrived)\b", re.I)
 DELIVERED_ON = re.compile(r"\b(?:delivered|released|payable)\s+(?:on|upon)\s+\w+", re.I)
 SOURCE = re.compile(r"\bSource\s*:\s*(.+?)\.?$", re.I)
+OFFER = re.compile(r"^(?:Reject|Refuse|Decline)\b(?:\s+to\s+(?:Receive|Earn|Get))?[.:]?\s*(?:Deposit|Reward)?\s*:?\s*" + AMOUNT, re.I)
+DEPOSIT = re.compile(r"^(?:Reject\w+ Confirmed\W*)?Deposit\s*:\s*" + AMOUNT, re.I)
+PERCENT = re.compile(r"\bCashback rate\s*:\s*(\d+(?:\.\d+)?)\s*%", re.I)
+CASH_IN = re.compile(r"^Cashback (?:Received|Credited)\s*:\s*" + AMOUNT, re.I)
 OPEN_LIMIT = 3  # chapters a payout may stay pending before it is worth asking
 
 
@@ -108,6 +114,8 @@ def trace(chapters):
     rows, problems, words = [], [], {}
     spend = rate = tier = None
     last_source = None
+    offer = percent = None
+    unpaid = []  # offers with no deposit panel after them
     waiting = None  # the delivery whose Source panel has not been seen yet
 
     def note(kind, ch, line, msg):
@@ -130,7 +138,34 @@ def trace(chapters):
         r.update(status="delivered", delivered=ch)
         return r
 
+    def paid_row(ch, line, spent, share, value):
+        rows.append({"chapter": ch, "line": line, "spend": spent, "tier": None, "rate": None, "percent": share, "pending": value, "paid": value,
+                     "status": "delivered", "delivered": ch, "source": None if spent else "for saying no"})
+
     for ch, line, p in panels:
+        o, d, c, g = OFFER.search(p), DEPOSIT.search(p), PERCENT.search(p), CASH_IN.search(p)
+        if o:
+            if offer and offer[2] != num(o.group(1)):
+                unpaid.append(offer)
+            offer = (ch, line, num(o.group(1)))
+            continue
+        if d:
+            value = num(d.group(1))
+            if offer and abs(offer[2] - value) >= 0.01:
+                note("FAIL", ch, line, f"the offer in Ch.{offer[0]} was {money(offer[2])}, but the deposit is {money(value)}")
+            offer = None
+            paid_row(ch, line, 0, None, value)
+            continue
+        if c:
+            percent = float(c.group(1))
+            continue
+        if g and percent and spend and spend["pending"] is None:
+            value, want = num(g.group(1)), round(spend["spend"] * percent / 100, 2)
+            spend["pending"] = value
+            paid_row(ch, line, spend["spend"], percent, value)
+            if abs(want - value) >= 0.01:
+                note("FAIL", ch, line, f"{percent:g}% of {money(spend['spend'])} = {money(want)}, but the panel says {money(value)}")
+            continue
         s = SPEND.search(p)
         if s:
             if spend and spend["pending"] is None and spend["rate"]:
@@ -219,6 +254,10 @@ def trace(chapters):
                 waiting = None
             wording("delivered", re.sub(r"\s+", " ", DELIVERED.search(p).group(0)).capitalize(), ch)
 
+    if offer:
+        unpaid.append(offer)
+    if unpaid and any(r["source"] == "for saying no" for r in rows):
+        note("REVIEW", 0, 0, "offers with no deposit panel after them: " + ", ".join(f"{money(v)} in Ch.{n}" for n, _, v in unpaid))
     latest = max((n for n, _ in chapters), default=0)
     for r in rows:
         if r["status"] == "pending" and latest - r["chapter"] >= OPEN_LIMIT:
@@ -247,9 +286,13 @@ def before(chapters, number):
         return ""
     open_rows = [f"{money(r['paid'])} from Ch.{r['chapter']}" for r in t["payouts"] if r["status"] == "pending"]
     last = t["payouts"][-1]
+    if last.get("percent") or last["source"] == "for saying no":
+        how = f"{last['percent']:g}% of {money(last['spend'])}" if last.get("percent") else f"{money(last['paid'])} for saying no"
+    else:
+        how = f"{money(last['spend'])} x {last['rate'] or '?'}"
     return (f"System payouts so far: {len(t['payouts'])}, {money(t['total_delivered'])} delivered; "
             + ("still pending: " + ", ".join(open_rows) if open_rows else "nothing pending")
-            + f". Last one: {money(last['spend'])} x {last['rate'] or '?'} in Ch.{last['chapter']}.")
+            + f". Last one: {how} in Ch.{last['chapter']}.")
 
 
 def report_lines(t, table=True):
@@ -260,7 +303,7 @@ def report_lines(t, table=True):
         out += ["", f"{'Ch':>4}  {'spend':>12}  {'x':>7}  {'pending':>14}  {'arrives':>14}  source"]
         for r in t["payouts"]:
             when = "not yet" if r["status"] == "pending" else f"Ch.{r['delivered']}" + (" (on hand)" if r["status"] == "on hand" else "")
-            out.append(f"{r['chapter']:>4}  {money(r['spend']):>12}  {(format(r['rate'], ',') if r['rate'] else '?'):>7}  "
+            out.append(f"{r['chapter']:>4}  {(money(r['spend']) if r['spend'] else '-'):>12}  {(format(r['rate'], ',') if r['rate'] else format(r['percent'], 'g') + '%' if r.get('percent') else '-' if not r['spend'] else '?'):>7}  "
                        f"{money(r['paid']):>14}  {when:>14}  {(r['source'] or '')[:60]}")
         out.append("")
     for p in t["problems"]:

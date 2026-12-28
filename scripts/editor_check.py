@@ -43,7 +43,7 @@ def multipliers(text):
 
 
 RANGE = re.compile(r"(?:up to|\d[\d,]*\s?x\s*(?:to|-|–))\s*\d[\d,]*\s?x", re.I)  # "10x to 10,000x" is a rule, not a payment
-PAID_OUT = re.compile(r"\b(?:credited|wired|deposited|delivered|received|cashback|returned)\b", re.I)
+PAID_OUT = re.compile(r"\b(?:credited|wired|deposit(?:ed)?|delivered|received|cashback|returned)\b", re.I)
 DOLLARS = re.compile(r"[$€£]\s?(\d[\d,]*(?:\.\d+)?)")
 
 
@@ -51,8 +51,9 @@ def paydays(texts):
     """{chapter: dollars} that system panels pay out."""
     out = {}
     for n, t in texts:
-        got = [max(float(x.replace(",", "")) for x in DOLLARS.findall(p)) for p in qa_check.split_paragraphs(t)
-               if p.lstrip().startswith(("[", "【")) and PAID_OUT.search(p) and DOLLARS.search(p) and not re.search(r"pending|suggested|limit", p, re.I)]
+        panels = [p.lstrip("* ").split("]")[0] + "]" for p in qa_check.split_paragraphs(t) if p.lstrip("* ").startswith(("[", "【"))]
+        got = [max(float(x.replace(",", "")) for x in DOLLARS.findall(p)) for p in panels
+               if PAID_OUT.search(p) and DOLLARS.search(p) and not re.search(r"pending|suggested|limit|^\W*reject\b", p, re.I)]
         if got:
             out[n] = sum(got)
     return out
@@ -63,7 +64,7 @@ def promise_chapters(title, texts):
     big = max(multipliers(title), default=None)
     if not big:
         return None, []
-    return big, [n for n, t in texts if any(p.lstrip().startswith(("[", "【", "{")) and big in multipliers(RANGE.sub("", p)) and not IDLE_PANEL.search(p) for p in qa_check.split_paragraphs(t))]
+    return big, [n for n, t in texts if any(p.lstrip("* ").startswith(("[", "【", "{")) and big in multipliers(RANGE.sub("", p)) and not IDLE_PANEL.search(p) for p in qa_check.split_paragraphs(t))]
 
 
 def dry(chapters, first, last):
@@ -90,15 +91,15 @@ def scan(texts, title, tables=None):
         hole = dry(paid, texts[0][0], last)
         if hole and hole[1] - hole[0] + 1 >= GAP:
             out.append({"reason": "pace", "what": f"书名答应 {big:,} 倍，系统面板" + (f"真正给到的只有第 {'、'.join(map(str, paid))} 章；第 {hole[0]}–{hole[1]} 章都没有" if paid else "到现在一次也没真正给过")})
-        pay = paydays(texts)
-        top = max(pay, key=pay.get, default=None)
-        rest = [n for n, _ in texts if top and n > top]
-        small = sum(pay.get(n, 0) for n in rest)
-        if len(pay) >= 3 and len(rest) >= GAP and small < pay[top] / 100:
-            out.append({"reason": "pace", "what": f"系统到账在第 {top} 章到顶（${pay[top]:,.0f}），后面 {len(rest)} 章加起来只有 ${small:,.0f}。看看后面拿什么代替这种爽感"})
         same = [r["title"] for r in books if big in multipliers(r["title"])]
         if len(same) >= 3:
             out.append({"reason": "market", "what": f"{len(books)} 本上榜书的样本里，已有 {len(same)} 本书名也写着 {big:,} 倍。光靠倍数大不新鲜，得有别的理由选你"})
+    pay = paydays(texts)
+    top = max(pay, key=pay.get, default=None)
+    rest = [n for n, _ in texts if top and n > top]
+    later = max((pay.get(n, 0) for n in rest), default=0)
+    if len(pay) >= 3 and len(rest) >= GAP and later < pay[top] / 4:
+        out.append({"reason": "pace", "what": f"系统到账在第 {top} 章到顶（${pay[top]:,.0f}），后面 {len(rest)} 章里最多的一章只有 ${later:,.0f}。看看后面拿什么代替这种爽感"})
     pooled = qa_check.habit_rates("\n\n".join(t for _, t in texts))
     heavy = [f"{NAMES[k]} {c} 处（{'占长段落的 ' if k == 'punchline paragraphs' else '每千词 '}{rate}{'%' if k == 'punchline paragraphs' else ''}，真人小说样本整本不超过 {USUAL[k]}）"
              for k, (c, rate, _, _) in pooled.items() if c >= len(texts) / 2 and rate > 2 * USUAL[k] * (0.6 if k == "punchline paragraphs" else 1)]
@@ -137,6 +138,8 @@ Save only this JSON to:
 
 - `chapters`: one entry for each chapter. Use the same words for the same skeleton, so that repetition shows. `promise` is true
   only when the chapter gives what the title sells, not when it talks about it.
+- Ask three things of the whole book. Does the lead's reason for holding back still hold after what they have gained since?
+  Is it one country throughout (schools, food, police, manners)? Are the first chapters weaker than the later ones, which a new reader never reaches?
 - `same`: only what happens three times or more, the most tiring first.
 - `findings`: at most eight, the most serious first. A finding a reader of this genre would not mind does not belong here.
 - `keep`: at most four. Lists you do not need stay empty. Inside the JSON write ' instead of ".

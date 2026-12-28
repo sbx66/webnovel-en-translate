@@ -42,7 +42,7 @@ HUMAN_VERB_RE = re.compile(
 NON_PERSON_SUFFIX = re.compile(
     r"\s+(?:Street|St\.|Avenue|Ave\.|Boulevard|Blvd|Road|Rd\.|Lane|Drive|Park|Plaza|Square|Bridge|"
     r"Hospital|Center|Station|Hotel|Airport|Bank|Fleet|Vendors|Association|App|Airlines|Motors|"
-    r"Operations|Hub|University|College|School|Department|Corp|Inc|LLC|Logistics|Freight|Capital|Partners|Holdings|Foundation|Development|Clinic|Hall|Auditorium)\b"
+    r"Operations|Hub|University|College|School|Department|Corp|Inc|LLC|Logistics|Freight|Capital|Partners|Holdings|Group|Estate|Tower|Foundation|Development|Clinic|Hall|Auditorium)\b"
 )
 
 
@@ -146,7 +146,7 @@ def one_person(merged, bodies):
     """Put 'Petra', 'Dr. Lunde' and 'Petra Lunde' together under the full name, when the text itself uses the full name."""
     text = " ".join(bodies)
     firsts = {k.split()[-1] if HONORIFIC_RE.match(k) else k for k in merged if len(k.split()) == 1 or HONORIFIC_RE.match(k)}
-    full = {}
+    full, seen = {}, {}
     for f in firsts:
         found = {}
         for last in re.findall(r"\b" + re.escape(f) + r" ([A-ZÀ-ÖØ-Þ][a-zß-öø-ÿ]{2,})(?![\w’'-])", text):
@@ -154,8 +154,12 @@ def one_person(merged, bodies):
                 found[last] = found.get(last, 0) + 1
         if len(found) == 1:
             full[f] = f"{f} {next(iter(found))}"
+            seen[f] = found[next(iter(found))]
     full.update({k.split()[0]: k for k in merged if len(k.split()) == 2 and not HONORIFIC_RE.match(k)})
-    full = {f: n for f, n in full.items() if n.split()[1] not in full}
+    # "Petra Lunde" and a headline "Petra Lunde Wins": the pair that is used more is the name, and a surname starts no name
+    worth = {f: seen.get(f, 1) for f in full}
+    full = {f: n for f, n in full.items() if worth[f] > worth.get(n.split()[1], 0)
+            and not any(m.split()[1] == f and worth[g] >= worth[f] for g, m in full.items() if g != f)}
     out = {}
     for key, variants in merged.items():
         title, bare = (key.split()[0], key.split(None, 1)[1]) if HONORIFIC_RE.match(key) else ("", key)

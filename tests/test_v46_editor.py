@@ -41,7 +41,7 @@ class Scan(unittest.TestCase):
     def test_the_payouts_dry_up(self):
         money = {1: "[Ding! $500 has been wired.]", 2: "[Cashback: +$90,000 credited.]", 4: "[Cashback: +$20 credited.]"}
         texts = [(n, page(n, money.get(n, "[Pending: $99,000 not credited yet.]") + "\n\n[2 × 5,000]")) for n in range(1, 9)]
-        self.assertIn("第 2 章到顶（$90,000），后面 6 章加起来只有 $20", self.what(texts)["pace"])
+        self.assertIn("第 2 章到顶（$90,000），后面 6 章里最多的一章只有 $20", self.what(texts)["pace"])
         self.assertNotIn("pace", self.what(texts[:5]))
 
     def test_the_system_comes_late(self):

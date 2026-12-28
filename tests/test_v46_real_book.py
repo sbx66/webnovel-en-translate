@@ -7,6 +7,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "scripts")]
 import character_cards  # noqa: E402
+import editor_check  # noqa: E402
 import payouts  # noqa: E402
 import title_check  # noqa: E402
 import voice_check  # noqa: E402
@@ -42,6 +43,10 @@ class People(unittest.TestCase):
     def test_one_card_for_one_person(self):
         self.assertEqual(sorted(self.cards()), ["Joss", "Petra Lunde"])
 
+    def test_a_company_and_a_headline_are_no_people(self):
+        text = SCENE + "\n\nLunde Group sank. Petra nodded. *Petra Lunde Wins It All*\n\nLunde Group rose.\n\nPetra Lunde sat. Petra Lunde smiled."
+        self.assertEqual(sorted(self.cards(text)), ["Joss", "Petra Lunde"])
+
     def test_a_family_shares_a_name(self):
         text = SCENE + "\n\nMr. Lunde waved. Mr. Lunde sat.\n\nAnders Lunde nodded. He sat down with his pipe.\n\nAnders shrugged. He lit his pipe.\n\nAnders smiled. He was done."
         got = self.cards(text)
@@ -65,6 +70,18 @@ class Money(unittest.TestCase):
 
     def broken(self, old, new):
         return " ".join(p["message"] for p in payouts.trace([(n, t.replace(old, new)) for n, t in self.BOOK])["problems"])
+
+    NO = [(1, "**[Reject to Receive: $5,000]**\n\n**[Rejection Confirmed]**\n\n**[Deposit: $5,000]**"),
+          (2, "[Purchase Confirmed: $900]\n\n[Single purchase. Cashback rate: 10%]\n\n[Cashback Received: $90. Yours to keep.]\n\n[Reject. Deposit: $700]")]
+
+    def test_money_for_saying_no(self):
+        r = payouts.trace(self.NO)
+        self.assertEqual([(p["spend"], p["percent"], p["paid"]) for p in r["payouts"]], [(0, None, 5000), (900, 10, 90)])
+        self.assertEqual([p["message"] for p in r["problems"]], ["offers with no deposit panel after them: $700.00 in Ch.2"])
+        self.assertIn("10% of $900.00", payouts.before(self.NO, 3))
+        wrong = payouts.trace([(n, t.replace("[Deposit: $5,000]", "[Deposit: $500]").replace("$90.", "$99.")) for n, t in self.NO])
+        self.assertEqual(len(wrong["errors"]), 2)
+        self.assertEqual(editor_check.paydays(self.NO), {1: 5000, 2: 90})
 
     def test_wrong_numbers_are_found(self):
         self.assertIn("$10.00 x 50 = $500.00", self.broken("+$500.00", "+$5,000.00"))
