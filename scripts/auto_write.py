@@ -946,8 +946,10 @@ class Chapter:
                 return self.block([f"初稿改了 {MAX_TRIES} 次还有硬错误：{b}" for b in bad] + [f"稿子在 {out}，改好再跑", f"想整章重来：先跑 --stop，再跑 --chapter {self.n} --rewrite"])
             return self.ask("draft", "初稿有硬错误，先修掉再送审", [f"Fix {out}:", *[f"- {b}" for b in bad]])
         habits = self.habits(text)
-        if habits and not self.run.get("polished"):
-            self.run["polished"] = True
+        seen = self.run.get("polished") or []  # fingerprints of the drafts already sent back; a second pass only when the first one changed something
+        seen, now = seen if isinstance(seen, list) else [""] * 2, hashlib.sha256(text.encode()).hexdigest()[:12]
+        if habits and (not seen or len(seen) == 1 and seen[0] != now and len(self.checks(text)["issues"]["style_habits"]) >= 3):
+            self.run["polished"] = [*seen, now]
             return self.ask("draft", "初稿写完了，送审前先把几处套话改掉", [
                 f"A script found habits that readers get tired of. Look at each one in {out}: change what deserves it, leave what works.", *[f"- {h}" for h in habits]])
         head, paras = split_heading(text)

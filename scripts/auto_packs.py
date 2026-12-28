@@ -123,6 +123,9 @@ Read it first if you have not. Then write from this plan.
 - No writing on autopilot. A paragraph does not need a clever last line: most just stop. Compare a thing with an
   imagined person or situation ("like it owed him money") once at most. No "Not a dog. Not a man." No looking at things
   before they are described, and nobody "didn't say anything" as a sign of feeling: they do something only they would do.
+- Most sentences run 8 to 20 words with the cause and the time inside them. Lines of five words or fewer: a quarter of the narration at most.
+- Hands off the props. No folding, tapping, sliding, setting down or thumbs along edges between lines of talk, unless the thing changes what happens
+  next. Nobody stops, pauses or "didn't look up" to show a feeling. No counting what nobody would count (eleven steps, forty seconds).
 - Bystanders: no room that goes silent, explodes or freezes. One of them, with a name or a hat, does one particular thing.
   No "for a long moment", no "his voice was low". A phone may buzz once in the chapter, and not to end a scene.
 - The lead's old job, or any running joke: one comparison in a chapter at most, and none when the scene is serious.

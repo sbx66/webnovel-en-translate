@@ -729,7 +729,7 @@ MENU_ITEMS = [
 
 
 # Commands that live in their own script and take their own options
-OWN_SCRIPT = {"auto": "auto_write.py", "thrills": "thrills.py", "submit": "submit_pack.py", "season": "season.py", "import": "import_book.py", "editor": "editor_check.py"}
+OWN_SCRIPT = {"auto": "auto_write.py", "thrills": "thrills.py", "submit": "submit_pack.py", "season": "season.py", "import": "import_book.py", "editor": "editor_check.py", "deai": "deai.py"}
 
 
 def auto_running(book_dir):
@@ -825,6 +825,8 @@ def main():
     sub.add_parser("import", help="bring in an existing book (cards, foreshadowing, review), or --setup for a new one (导入旧书 / 新书人物和伏笔)")
 
     sub.add_parser("editor", help="read up to 30 chapters in a row the way an editor does, against the reasons in real rejection letters (编辑视角)")
+
+    sub.add_parser("deai", help="rework one chapter until worn-out AI habits are gone; facts stay, at most three rounds (强力去 AI 味)")
 
     p_init = sub.add_parser("init", help="create new book scaffold or bind existing project")
     p_init.add_argument("title")

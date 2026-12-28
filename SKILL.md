@@ -109,7 +109,7 @@ python3 scripts/webnovel.py auto <书> --chapter 5 --fix 1,3        # 用户回�
 
 - **`[3]` 黄金三章**：先对 [golden-three-benchmarks.md](./references/golden-three-benchmarks.md) 开头的官方要求，再跑 `golden3`；自己读完三章再下判断，清单满分不等于好看。想知道陌生读者怎么看，跑 `auto <书> --chapter 1 --chapters 3`。
 - **`[4]` 整本连读**：读 [manuscript-analysis.md](./references/manuscript-analysis.md) → `analyze` 拿曲线和分窗 → 按窗口并行开**只读**子智能体（默认轻量模型）精读原文 → 主智能体汇总：最该改的 3 处、读者正等着什么（对照 `thrills`）、接下来 3–5 章的 2–3 条路线。
-- **`[5]` 去 AI 味 + 全面检查**：先跑 `check <书>` 看全局，再按 [de-ai-rules.md](./references/de-ai-rules.md)。先查剧情层（讲道理、太顺、没支线、结尾太圆满），再删总结句、解释句，再拆句式，最后换词。档位：`detect` 只标出来 / `edit` 局部改（默认）/ `rewrite` 整章重写但事实不变。
+- **`[5]` 去 AI 味 + 全面检查**：先跑 `check <书>` 看全局，再按 [de-ai-rules.md](./references/de-ai-rules.md)。先查剧情层（讲道理、太顺、没支线、结尾太圆满），再删总结句、解释句，再拆句式，最后换词。档位：`detect` 只标出来 / `edit` 局部改 / **强力**（用户说“强力去 AI 味”“AI 味太重”，或者 `style_habits` 标出三种以上）：跑 `webnovel.py deai <书> --chapter N`，照 `DO NOW` 开新智能体重写，再跑同一条命令直到 `STATE: DONE`；把报告和改后的正文给用户看，**他点头才 `--apply`**。一次先改一章，满意再往下。没有书的文件夹就直接给文件路径。
 - **`[6]` 标题**：[title-naming-guide.md](./references/title-naming-guide.md) + `title_check.py`，给 3–5 个备选。
 - **`[7]` 防吃书**：`cards`、`bible_check.py`、`story_graph.py`；发现常驻新角色，问过用户再 `--write`。
 - **`[8]` 投稿**：`contract` 出风险清单（对照官方拒签原因，**不打总分、不模拟录用决定**）→ `submit` 补齐并打包 → 用户自己读改一遍 → 上网页填表的规矩见 [auto-write.md](./references/auto-write.md) 第七节。封面看 [cover-guide.md](./references/cover-guide.md)。
@@ -135,6 +135,7 @@ python3 scripts/webnovel.py auto <书> --chapter 5 --fix 1,3        # 用户回�
 | `compare 旧.md 新.md --out 目录` | 整章盲比；结果用 `blind_compare.py reveal` 揭晓 |
 | `cards <书> [--write]` / `titles <书>` | 角色草稿卡 / 书名和章节标题 |
 | `editor <书>` | 编辑视角：连读前 30 章，对照真实拒签理由找整本书的毛病，每条带原文 |
+| `deai <书> --chapter N [--apply]` | 强力去 AI 味：标出每一处用滥的写法，重写，核对事实，最多三轮 |
 | `contract <书>` / `data <书>` | 签约风险清单 / 后台数据 |
 | `peers <书> [--per-day N] [--paywall N]` | 和男频上榜书比开头、节奏、收费章、书名 |
 | `dashboard <书>` / `doctor <书>` / `menu` | 可视化看板 / 目录体检 / 终端菜单（编号和上面的菜单一样） |

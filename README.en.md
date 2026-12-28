@@ -100,6 +100,7 @@ python3 scripts/webnovel.py auto BOOK --chapter 5 --fix 1,3         # carry out 
 | **`thrills.py`** | **Payoff ledger and a plan for the next five chapters** | **Before planning a chapter** |
 | **`submit_pack.py`** | **Checks synopsis and application form, builds the pack** | **Before applying** |
 | `manuscript_analyze.py` | **Golden Three Add-to-Library funnel (0–100) + 1..N binge-read drop-off radar & subagent window planner** | **Ch.1–3 & arc reviews** |
+| **`deai.py`** | **Reworks one chapter until worn-out habits are back to what published web novels do: marks each place, checks that figures, panels and names survive, counts again, at most three rounds. Better prose, not detector evasion** | A chapter reads machine-made |
 | **`editor_check.py`** | **Reads up to 30 chapters in a row against the reasons in a real rejection letter: broken title promise, repeated scenes, voices that sound alike. Quotes, no score** | **Before applying, after a rejection** |
 | **`import_book.py`** | **Existing book: cards, foreshadowing, summaries, review. New book (`--setup`): cast and foreshadowing** | **Old or new book** |
 | `init_book.py` | Book scaffold or `--bind` existing English/Chinese project folder | New or existing book |

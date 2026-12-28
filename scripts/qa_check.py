@@ -165,7 +165,7 @@ HABITS = {
                              "keep the best one, say the others plainly"),
     "looked at": (r"\b(?:look(?:ed|s)?|star(?:ed|es)|glanc(?:ed|es)) (?:(?:back|down|up|over) )?at\b", 3.8, 5, "cut the look; go to what is seen, said or done"),
     "Not X. fragments": (r"(?:^|(?<=[.!?] ))Not [^.!?\n]{2,50}[.!?]", 0.5, 2, "say what it is"),
-    "silence as a reaction": (r"\b(?:didn't|did not|doesn't) (?:say|answer|look up|move|blink|smile|laugh)\b|\bsaid nothing\b", 0.8, 3, "let the person do or say something only they would"),
+    "silence as a reaction": (r"\b(?:didn't|did not|doesn't) (?:say|answer|look|move|ask|turn|touch|sit|smile|laugh|blink|stop|reach|take|wait|argue|explain|finish)\b|\bsaid nothing\b", 1.3, 3, "let the person do or say something only they would"),
     "the room freezes or explodes": (r"\b(?:room|hall|hallway|crowd|auditorium|classroom|office|car|table|place|floor|lobby|kitchen|line|store|diner|dorm|everyone|everybody|nobody|no one|the whole \w+)\b"
                                      r"[^.!?\n\"]{0,25}\b(?:went|fell|was|were|got|had gone|turned)\s+(?:\w+ )?(?:quiet|silent|still)\b|\b(?:exploded|erupted|blew up|went wild)\b|"
                                      r"\b(?:nobody|no one) (?:spoke|moved|breathed|said (?:a word|anything))\b|\b(?:froze|frozen|went (?:very |completely |perfectly )?(?:still|rigid|pale|white|blank))\b|"
@@ -173,7 +173,17 @@ HABITS = {
     "for a long moment": (r"\bfor (?:a|one|two|three|several)\s+(?:\w+ )?(?:long )?(?:seconds?|moment|beat|while|time|minute)\b", 1.9, 3, "cut the pause or fill it with what happens"),
     "his voice was low": (r"\bvoice (?:was |went |dropped |came out )?(?:\w+ )?(?:low|quiet|soft|flat|even|level|barely|cracked|shaking|hoarse)\b|\b(?:his|her|my|their) voice (?:dropped|shook|trembled|cracked)\b",
                           0.9, 2, "let the words carry the tone"),
+    # Four manuscripts by one author (87 chapters) used the next five 5 to 25 times as often as those 105 chapters
+    "small business with objects": (r"\b(?:folded|unfolded|refolded|tapped|slid|tucked|smoothed|straightened|wiped|flipped|nudged|unscrewed|capped|uncapped|peeled) (?:\w+ )?"
+                                    r"(?:it|them|this|that|the|his|her|my|a|an|one|both|two|each)\b|\b(?:set|put|laid) (?:it|them|(?:the|his|her|my) \w+) (?:back )?(?:down|aside)\b|"
+                                    r"\bturned (?:it|them|the \w+) over\b", 1.2, 3, "cut it unless the thing changes what happens next"),
+    "fingers and thumbs": (r"\b(?:thumbs?|fingers?|fingertips?|knuckles?|(?:both|two) hands)\b", 2.0, 4, "leave the hands alone; say what the person wants or does"),
+    "stopped or paused": (r"\b(?:stopped|paused)\b(?! (?:\w+ )?(?:him|her|it|them|me|us)\b)", 1.5, 3, "cut the pause and go on"),
+    "somebody, nobody": (r"\b(?:somebody|nobody)\b", 1.5, 3, "say who, or leave the bystanders out"),
+    "exact small numbers": (r"\b(?:eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|(?:twenty|thirty|forty|fifty)-\w+|forty)\b", 1.8, 4,
+                            "keep the ones the story needs; for the rest say a few, or nothing"),
 }
+CHOPPED = (33, 30)  # percent of narration sentences with five words or fewer; at least this many. No chapter of the 105 is above 31
 PUNCH = (22, 4)     # percent of longer narration paragraphs that close on a line of five words or fewer; at least this many
 EMOTION_LABEL = (
     r"\b(?:a mix(?:ture)? of [a-z]+ and [a-z]+|mixed emotions|complex emotions|complicated feelings|"
@@ -498,8 +508,21 @@ def hook_type(paras):
     return "unclear"
 
 
+def unit(habit):
+    return "" if habit in HABITS else "%"
+
+
+def limit_of(habit):
+    return HABITS[habit][1] if habit in HABITS else (PUNCH if habit.startswith("punch") else CHOPPED)[0]
+
+
+def fix_of(habit):
+    return HABITS[habit][3] if habit in HABITS else ("cut the closing line where the paragraph has already said it" if habit.startswith("punch")
+                                                     else "join them: most sentences run 8 to 20 words")
+
+
 def habit_rates(text):
-    """{habit: (count, rate, over the limit, hits)}: per 1,000 words; for "punchline paragraphs" percent of narration paragraphs."""
+    """{habit: (count, rate, over the limit, hits)}: per 1,000 words; percent for punchline paragraphs and chopped sentences."""
     text = straight(text)
     n, narration, out = max(1, len(words(text))), mask_quotes(text), {}
     for name, (pattern, limit, least, _fix) in HABITS.items():
@@ -516,6 +539,10 @@ def habit_rates(text):
             hits.append((line_of(text, text.find(p)), s[-1].strip()))
     share = 100 * len(hits) / long_ones if long_ones else 0
     out["punchline paragraphs"] = (len(hits), round(share), len(hits) >= PUNCH[1] and share > PUNCH[0], hits)
+    plain = [(at, s) for s, at, talk in sentence_spans(text) if not talk and words(s)]
+    hits = [(line_of(text, at), s.strip()) for at, s in plain if len(words(s)) <= 5]
+    share = 100 * len(hits) / len(plain) if plain else 0
+    out["chopped sentences"] = (len(hits), round(share), len(hits) >= CHOPPED[1] and share > CHOPPED[0], hits)
     return out
 
 
@@ -606,7 +633,7 @@ def check(text, exact_terms=None, banned_terms=None, wc_range=None, channel="ML"
     iss["fl_forgiveness"] = find_all(FL_FORGIVE, text) if fl else []
     iss["fl_force"] = find_all(FL_FORCE, narration) if fl else []
     habits = {k: v for k, v in habit_rates(text).items() if v[2]}
-    iss["style_habits"] = [(v[3][0][0], f"{k} x{v[0]} ({HABITS[k][3] if k in HABITS else 'cut the closing line where the paragraph has already said it'}): "
+    iss["style_habits"] = [(v[3][0][0], f"{k} x{v[0]} ({fix_of(k)}): "
                             + " / ".join(f"line {ln} {h.strip()}" for ln, h in v[3][:6])) for k, v in habits.items()]
     quotes = said(text)
     iss["recites_setting"] = [(line_of(text, at), m.group(0)) for at, q in quotes for m in re.finditer(EXPOSITION, q, re.I)]
