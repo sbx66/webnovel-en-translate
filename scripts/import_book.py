@@ -342,7 +342,6 @@ Save only this JSON to:
 - Three to six characters: the lead, whoever stands in the way, an ally or love interest. Everyone wants something of their own, and nobody is only good or only bad.
 - They must sound different from each other: length of sentences, what they avoid, one habit. No catchphrases.
 - Three to five threads: one main one that carries the first arc, the others smaller and settled earlier. Each `truth` is decided now, so that no clue has to be taken back.
-- One thread is something shady a rival does early on, in front of the reader, and later falls over.
 - `planted` and `by` are chapter numbers. Spread the `by` numbers; at least one is settled within the first ten chapters.
 - Names fit the place and time. Not the names machines like (Elara, Lyra, Voss, Thorne, Sarah Chen). First names start with different letters; in an Eastern setting English readers also mix up Lin and Ling, Chen and Cheng, Wan and Wang.
 - Inside the JSON write ' instead of ".

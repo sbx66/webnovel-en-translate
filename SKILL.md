@@ -77,7 +77,7 @@ python3 scripts/webnovel.py auto <书> --chapter 5 --fix 1,3        # 用户回�
 
 ## 四、手动流程
 
-**开新书**（菜单 `[1]`）：定频道 → 拆 1–2 本同类热门书（[deconstruct.md](./references/deconstruct.md)，只记结构）→ 定卖点、书名（`title_check.py` 只当检查清单，分数和票数没关系）、简介、大纲（先填 [web-serials.md](./references/web-serials.md) 和 [masters.md](./references/masters.md) 第六节的两张表，再看 [outline-guide.md](./references/outline-guide.md)、[pitch-templates.md](./references/pitch-templates.md)）→ `webnovel.py init`；男频再跑 `webnovel.py peers <书>`，和同类上榜书比开头长度、更新速度、收费章。
+**开新书**（菜单 `[1]`）：定频道 → 拆 1–2 本同类热门书（[deconstruct.md](./references/deconstruct.md)，只记结构）→ 定卖点、书名（`title_check.py` 只当检查清单，分数和票数没关系）、简介、大纲（先填 [web-serials.md](./references/web-serials.md) 第七节的表，再看 [outline-guide.md](./references/outline-guide.md)、[pitch-templates.md](./references/pitch-templates.md)）→ `webnovel.py init`；男频再跑 `webnovel.py peers <书>`，和同类上榜书比开头长度、更新速度、收费章。
 
 建好文件夹以后、写第 1 章之前，跑 `import <书> --setup --idea "用户的点子"`：定 3–6 张人物卡和 3–5 条伏笔（真相先想好）→ 照 `STATE: CONFIRM` 用大白话讲给用户听 → 他点头才 `--confirm` 写进去。
 
@@ -149,7 +149,6 @@ python3 scripts/webnovel.py auto <书> --chapter 5 --fix 1,3        # 用户回�
 | [auto-write.md](./references/auto-write.md) | 第一次用自动写作；写完投稿 |
 | [payoff-engine.md](./references/payoff-engine.md) | 设计爽点、钩子，排接下来几章 |
 | [web-serials.md](./references/web-serials.md) | 定大纲、写前 30 章：六本翻译网文怎么立人物、第几章给宝物、第几章赢、第几章输 |
-| [masters.md](./references/masters.md) | 定整本书骨架、改前三章：八本连载老名著怎么开头、怎么排仇人和回报 |
 | [chart-craft.md](./references/chart-craft.md) | 写第 1–10 章：上榜书怎么开场、放系统、收尾、引评论 |
 | [channels.md](./references/channels.md) | 每次开工：男女频的爽点、文风、雷区 |
 | [female-lead.md](./references/female-lead.md) | 女频书的大纲、细纲、正文：感情线六步、追妻四级、题材、男主套话 |

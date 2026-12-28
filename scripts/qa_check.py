@@ -156,27 +156,25 @@ ANNOUNCED = (
     r"and (?:that|it) changed everything|that was the moment (?:everything|it all) changed|here'?s the (?:thing|kicker)|"
     r"the truth was simple|nothing would ever be the same|in that moment,? (?:he|she|they|I) (?:understood|knew))\b"
 )
-# Habits of a rejected 24-chapter book that no older check saw. Limits sit at or above what 99% of 249 chapter-sized pieces
-# of five older human authors reach (Carroll, Chesterton, Burgess, Bryant, Edgeworth): they flag a habit, not one use of it.
-# "looked at" and "for a long moment" were raised to what 95% of 105 chapters of six well-known translated web novels stay under.
+# Habits of a rejected 24-chapter book that no older check saw. Limits sit at what about 95% of 105 chapters of six well-known
+# translated web novels stay under: they flag a habit, not one use of it.
 # name: (pattern in narration, per 1,000 words, at least this often, what to do)
 HABITS = {
     "imagined comparisons": (r"\blike (?:he|she|it|they|I|you|we|somebody|someone|something|(?:a|an|the) \w+(?: \w+)?(?: who| that)?|people)\s(?:\w+ ){0,3}?"
-                             r"(?:was|were|had|might|would|could|did|owed|got)\b|\bthe way (?:you|people|somebody|someone|a \w+) ", 0.8, 2,
+                             r"(?:was|were|had|might|would|could|did|owed|got)\b|\bthe way (?:you|people|somebody|someone|a \w+) ", 1.0, 2,
                              "keep the best one, say the others plainly"),
     "looked at": (r"\b(?:look(?:ed|s)?|star(?:ed|es)|glanc(?:ed|es)) (?:(?:back|down|up|over) )?at\b", 3.8, 5, "cut the look; go to what is seen, said or done"),
     "Not X. fragments": (r"(?:^|(?<=[.!?] ))Not [^.!?\n]{2,50}[.!?]", 0.5, 2, "say what it is"),
-    "silence as a reaction": (r"\b(?:didn't|did not|doesn't) (?:say|answer|look up|move|blink|smile|laugh)\b|\bsaid nothing\b", 1.0, 3, "let the person do or say something only they would"),
-    # The next three: over the limit in 5, 8 and 0 of 1,422 pieces of older human fiction, and in up to 18 of 25 chapters of a real manuscript.
+    "silence as a reaction": (r"\b(?:didn't|did not|doesn't) (?:say|answer|look up|move|blink|smile|laugh)\b|\bsaid nothing\b", 0.8, 3, "let the person do or say something only they would"),
     "the room freezes or explodes": (r"\b(?:room|hall|hallway|crowd|auditorium|classroom|office|car|table|place|floor|lobby|kitchen|line|store|diner|dorm|everyone|everybody|nobody|no one|the whole \w+)\b"
                                      r"[^.!?\n\"]{0,25}\b(?:went|fell|was|were|got|had gone|turned)\s+(?:\w+ )?(?:quiet|silent|still)\b|\b(?:exploded|erupted|blew up|went wild)\b|"
                                      r"\b(?:nobody|no one) (?:spoke|moved|breathed|said (?:a word|anything))\b|\b(?:froze|frozen|went (?:very |completely |perfectly )?(?:still|rigid|pale|white|blank))\b|"
-                                     r"\bstopped (?:dead|mid-\w+)\b", 0.9, 2, "one named person does one particular thing"),
+                                     r"\bstopped (?:dead|mid-\w+)\b", 1.0, 2, "one named person does one particular thing"),
     "for a long moment": (r"\bfor (?:a|one|two|three|several)\s+(?:\w+ )?(?:long )?(?:seconds?|moment|beat|while|time|minute)\b", 1.9, 3, "cut the pause or fill it with what happens"),
     "his voice was low": (r"\bvoice (?:was |went |dropped |came out )?(?:\w+ )?(?:low|quiet|soft|flat|even|level|barely|cracked|shaking|hoarse)\b|\b(?:his|her|my|their) voice (?:dropped|shook|trembled|cracked)\b",
                           0.9, 2, "let the words carry the tone"),
 }
-PUNCH = (35, 4)     # percent of longer narration paragraphs that close on a line of five words or fewer; at least this many
+PUNCH = (22, 4)     # percent of longer narration paragraphs that close on a line of five words or fewer; at least this many
 EMOTION_LABEL = (
     r"\b(?:a mix(?:ture)? of [a-z]+ and [a-z]+|mixed emotions|complex emotions|complicated feelings|"
     r"(?:felt|feeling) both [a-z]+ and [a-z]+|a (?:flicker|hint|glint|flash|trace) of [a-z]+ (?:in|crossed|flashed)|"
