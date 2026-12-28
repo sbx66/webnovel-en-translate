@@ -69,6 +69,29 @@ def promise_chapters(title, texts):
     return big, [n for n, t in texts if any(p.lstrip("* ").startswith(("[", "【", "{")) and big in multipliers(RANGE.sub("", p)) and not IDLE_PANEL.search(p) for p in qa_check.split_paragraphs(t))]
 
 
+def siblings(root):
+    """English titles of the author's other books that lie next to this one."""
+    out = []
+    for f in sorted(root.resolve().parent.glob("*/book_config.json")):
+        if f.parent != root.resolve():
+            try:
+                out.append(text_of(obj(load_json(f)).get("title")))
+            except (OSError, ValueError):
+                continue
+    return [t for t in out if t]
+
+
+SMALL = set("a an the i my me you your he she his her it to of in on for with and or is are was every all by from at".split())
+
+
+def same_idea(title, others):
+    """Titles that sell the same thing: the same multiplier, or half of the words."""
+    def core(t):
+        return {w for w in re.findall(r"[a-z]{2,}", t.lower())} - SMALL
+    a = core(title)
+    return [t for t in others if t != title and (multipliers(title) & multipliers(t) or a and core(t) and len(a & core(t)) >= max(2, min(len(a), len(core(t))) / 2))]
+
+
 def ending(text):
     """'panel' or 'phone' when the last lines are a system panel or a phone, else ''."""
     last = qa_check.split_paragraphs(text)[-3:]
@@ -251,6 +274,9 @@ def step(book, title=None, only_scan=False, again=False):
     title = title or peers.english_title(proj) or proj["title"]
     texts = [(n, files[n].read_text(encoding="utf-8")) for n in numbers]
     counted, folder = scan(texts, title), proj["root"] / "_editor"
+    twins = same_idea(title, siblings(proj["root"]))
+    if twins:
+        counted.append({"reason": "market", "what": f"和作者自己的书撞点子：{'；'.join(twins)}。编辑会一起看到，一次只交一本，下一本换点子"})
     if only_scan:
         return report(title, numbers, counted).split("\n"), 0
     task, out, state = folder / "read.md", folder / "read.json", folder / "state.json"

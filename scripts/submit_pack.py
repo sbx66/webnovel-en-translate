@@ -13,6 +13,7 @@ It never logs in, uploads or submits anything. The limits come from the Writers 
 """
 
 import argparse
+import difflib
 import json
 import re
 import shlex
@@ -191,6 +192,36 @@ def reader_lines(proj, files):
     return [f"- [{'x' if yes * 2 > len(last) else ' '}] 模拟新读者从头读到第 {last[0]['chapter']} 章：{len(last)} 个里 {yes} 个会点下一章"]
 
 
+def author_share(proj, files):
+    """(chapters written by the automatic loop, chapters where the author decided something, percent of their words that are not the loop's)."""
+    made = asked = words = own = 0
+    for n, f in files.items():
+        runs = [d for d in (proj["root"] / "_auto").glob(f"ch{n:03d}*") if (d / "run.json").is_file() and (d / "final.md").is_file()]
+        if not any(json.loads(read(d / "run.json")).get("mode") == "write" for d in runs):
+            continue
+        made += 1
+        asked += any((d / "author.json").is_file() and any(json.loads(read(d / "author.json")).values()) for d in runs)
+        now = qa_check.words(read(f))
+        kept = max(sum(b.size for b in difflib.SequenceMatcher(None, qa_check.words(read(d / "final.md")), now, autojunk=False).get_matching_blocks()) for d in runs)
+        words, own = words + len(now), own + len(now) - kept
+    return made, asked, round(100 * own / words) if words else 0
+
+
+def rejection_lines(proj, files, title):
+    """The reasons in real rejection letters that can be looked at before applying."""
+    import editor_check  # noqa: E402
+    made, asked, own = author_share(proj, files)
+    out = []
+    if made:
+        out.append(f"- [ ] 疑似 AI：{made} 章是自动写的，其中 {asked} 章你拿过主意，你亲手改过的约占 {own}% 的词。官方没给合格线，只说几乎全由 AI 写、很少人工改的不签。这几个数只给你自己看，填表时照实说")
+    page = proj["root"] / "编辑视角.md"
+    fresh = page.is_file() and page.stat().st_mtime >= max(f.stat().st_mtime for f in files.values())
+    out.append(f"- [{'x' if fresh else ' '}] 开头、节奏、人物：" + ("`编辑视角.md` 是最新的，里面的问题改完再交" if fresh else "没有最新的 `编辑视角.md`，先跑 `webnovel.py editor <书>`"))
+    twins = editor_check.same_idea(title, editor_check.siblings(proj["root"]))
+    out.append(f"- [{' ' if twins else 'x'}] 市场：" + ("和你自己的书撞点子：" + "；".join(twins) + "。编辑会一起看到，别同时交" if twins else "旁边文件夹里没有撞点子的书（只比书名）"))
+    return out
+
+
 def build(proj, files, pitch, total, note):
     """Write the folder and return its path."""
     root, zh = proj["root"], thrills.is_zh(proj)
@@ -234,12 +265,13 @@ def build(proj, files, pitch, total, note):
              f"- [x] 申请表三栏都没超过 {BOX:,} 字符，人物 {len(people(pitch['people']))} 个（最多 {MAX_PEOPLE} 个），没用 MC/ML/FL 代称"]
     check += [f"- 书名打分 {score['score']}/100，只当参考：拿 60 本上榜书对过，这个分跟收藏和票数没关系", *reader_lines(proj, files),
               f"- [{'x' if cover else ' '}] 封面图" + (f"：{cover}" if cover else "：还没有，用申请表最后那段提示词生成，3:4 竖图，600×800"), *[f"- [ ] {x}" for x in note], "",
+              "## 照着真拒签信查一遍", "", "拒签信写过“不能再申请签约”，第一次申请就可能是最后一次。", "", *rejection_lines(proj, files, title), "",
               "## 只能你自己做", "",
               "- [ ] **从头到尾读一遍，把不像你写的地方改掉。** 官方编辑公开说过：几乎全由 AI 生成、很少人工修改的书不予签约。表里问到 AI 就照实填",
               "- [ ] 登录 Inkstone，建书，按 `建书和申请表.md` 填，传封面",
               "- [ ] 一章一章贴 `正文/` 里的文件（第一行是章节标题）",
               "- [ ] 申请签约后至少每两天更新一次，等结果期间别断更",
-              "- [ ] 被拒了先看原因再改，不要原样重交；同一本书最多申请 3 次", "",
+              "- [ ] 被拒了先看信里有没有“不能再申请”（reapplying … no longer possible）。没有才改完再交，最多 3 次，不要原样重交", "",
               "规则出处和日期见 skill 里的 `references/official-rules.md`，以 Inkstone 页面上的最新说明为准。"]
     (out / "清单.md").write_text("\n".join(check) + "\n", encoding="utf-8")
     return out, now

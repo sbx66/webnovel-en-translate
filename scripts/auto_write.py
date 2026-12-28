@@ -813,8 +813,33 @@ class Chapter:
             bad = [str(e)]
         if bad and self.tried("plan", read(out)) < MAX_TRIES:
             return self.ask("plan", "方案还差一点，正在补", [f"Fix {out}:", *[f"- {b}" for b in bad]])
+        if with_author(self.root):
+            res = self.ask_author(plan, out)
+            if res:
+                return res
         self.run["notes"] += [f"计划没通过检查，按现状继续：{b}" for b in bad]
         return "draft"
+
+    def said(self):
+        """What the author answered for this chapter, or {}."""
+        f = self.dir / "author.json"
+        try:
+            got = load_json(f) if f.is_file() else None
+        except ValueError:
+            return None
+        return {k: text_of(got.get(k)) for k in ("pick", "does", "real", "more")} if isinstance(got, dict) else None
+
+    def ask_author(self, plan, out):
+        """Stop once before writing, so that the author makes the decisions the chapter turns on."""
+        pays, said = objects(plan.get("payoffs")), self.said()
+        ids = [text_of(x.get("id")) for x in pays]
+        if said is None or (said["pick"] and said["pick"] not in ids):
+            return self.ask("plan", f"第 {self.n} 章的方案好了，有三件事要你来定", packs.fill(
+                packs.QUESTIONS, options="; ".join(f"{text_of(x.get('id'))} = {text_of(x.get('what'))}" for x in pays), pick=text_of(plan.get("pick")),
+                ids=" | ".join(ids), out=self.dir / "author.json").splitlines())
+        if said["pick"] and said["pick"] != text_of(plan.get("pick")):
+            return self.ask("plan", f"按你选的 {said['pick']} 改方案", [f"The author chose payoff {said['pick']}. In {out} set \"pick\" to it and rewrite after, new_risk, only_lead, scenes and endings to fit. Keep the three payoffs."])
+        return None
 
     def check_plan(self, p):
         bad, pays, ends = [], objects(p.get("payoffs")), objects(p.get("endings"))
@@ -842,7 +867,7 @@ class Chapter:
         a, b = text_of(p.get("before")), text_of(p.get("after"))
         if not a or not b or difflib.SequenceMatcher(None, a.lower(), b.lower()).ratio() > 0.9:
             bad.append("before / after: the situation has to change; say how it is at the start and at the end")
-        for k in ("title", "opening", "new_risk"):
+        for k in ("title", "opening", "new_risk", "only_lead"):
             if not text_of(p.get(k)):
                 bad.append(f"{k}: missing")
         if len(items_of(p.get("scenes"))) < 3:
@@ -880,11 +905,16 @@ class Chapter:
                         *[f"  {i}. {text_of(s)}" for i, s in enumerate(items_of(p.get("scenes")), 1)],
                         f"- Payoff ({pay.get('type', '')}): {text_of(pay.get('what'))}", f"- Who sees it: {text_of(pay.get('witness'))}",
                         f"- What the reader wants next: {text_of(pay.get('next_want'))}", f"- At the end: {text_of(p.get('after'))}", f"- New risk: {text_of(p.get('new_risk'))}",
+                        f"- What only this lead would do: {text_of(p.get('only_lead'))}",
                         f"- Ending ({shape}): {text_of(end.get('what'))}", f"- The question it leaves: {text_of(end.get('question'))}"]
+                said = self.said() or {}
+                lines = [f"- {label}: {said[k]}" for k, label in (("does", "What the lead does or says at the key moment"), ("real", "Something the author has seen or lived through; use it"), ("more", "Also")) if said.get(k)]
+                if self.n <= 3 and not with_author(self.root):
+                    self.run["notes"].append("这一章的主意全是 AI 拿的。官方不签几乎全由 AI 写的书；想自己定关键处，说“关键处问我”（--with-me）")
                 sample = self.voice_sample()
                 if not sample:
                     self.run["notes"].append("还没有作者自己写的样章。在书的文件夹里放一个 样章.md（自己写的几百到三千字，中文英文都行），写出来会更像作者本人")
-                write(task, packs.fill(packs.DRAFT, voice=packs.fill(packs.VOICE, sample=sample) if sample else "", channel_rules=packs.DRAFT_CHANNEL[self.channel] + (season.draft_rules(self.proj, self.n) if self.festive() else ""), plan="\n".join(plan), title=clean_title(text_of(p.get("title"))), **common))
+                write(task, packs.fill(packs.DRAFT, author=packs.fill(packs.AUTHOR, said="\n".join(lines)) if lines else "", voice=packs.fill(packs.VOICE, sample=sample) if sample else "", channel_rules=packs.DRAFT_CHANNEL[self.channel] + (season.draft_rules(self.proj, self.n) if self.festive() else ""), plan="\n".join(plan), title=clean_title(text_of(p.get("title"))), **common))
         if not out.is_file():
             return self.ask("draft", f"第 {self.n} 章：开始写正文", [f'Open "{task}" and do what it says (you, or a fresh agent on your strongest model).'])
         text = qa_check.normalize_paragraphs(read(out))
@@ -1752,6 +1782,15 @@ def open_run(proj, n, mode, again=False, **more):
     return bool(run) and run["stage"] not in ("start", "done")
 
 
+def with_author(root):
+    """True when the author wants to be asked before each new chapter."""
+    f = root / "author.json"
+    try:
+        return f.is_file() and load_json(f).get("with_me") is True
+    except (ValueError, AttributeError):
+        return False
+
+
 def start(proj, a, cmd):
     """Create the goal for a new run."""
     files = numbered_files(proj)
@@ -1818,6 +1857,8 @@ def drive(book, a):
     state = json.loads(read(f)) if f.is_file() else None
     cmd = f"python3 {shlex.quote(str(SCRIPT_DIR / 'webnovel.py'))} auto {shlex.quote(str(proj['root']))}"
     asked = any((a.chapter, a.chapters, a.until_words, a.fix, a.ask, a.rewrite))
+    if a.with_me or a.alone:
+        dump(root / "author.json", {"with_me": bool(a.with_me)})
     if a.status:
         return status_lines(proj, state), 0
     if a.stop:
@@ -1934,6 +1975,8 @@ def add_arguments(ap):
     ap.add_argument("--rewrite", action="store_true", help="write a chapter again from the plan, also one that was stopped half-way (the old text is backed up)")
     ap.add_argument("--fix", help="numbers from the last report to act on, e.g. 1,3")
     ap.add_argument("--ask", help="a change the author wants, in their own words")
+    ap.add_argument("--with-me", action="store_true", help="ask the author three questions before each new chapter is written; stays on for this book")
+    ap.add_argument("--alone", action="store_true", help="stop asking")
     ap.add_argument("--quick", action="store_true", help="two reviewers, no blind comparison, a new reader only at the end")
     ap.add_argument("--solo", action="store_true", help="this host has no separate agents")
     ap.add_argument("--desk", type=Path, help="scratch folder for the new readers' files, so that the path does not tell them the title")

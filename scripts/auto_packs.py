@@ -44,6 +44,8 @@ Then run the same command again. A script checks the plan before you write.
 3. `before` / `after`: the lead's situation in the first scene and in the last. If they read the same, nothing happened.
 4. `new_risk`: what is closer, harder or more expensive after this chapter than before it. Check it against what the lead
    has by now: if their money or power already answers it, or answers their reason for holding back, find another.
+   `only_lead`: one thing the lead says or does here that the usual hero of this genre would not. It comes from what this
+   person wants, fears or is ashamed of. Editors reject books for characters who are "not distinct enough".
 5. `endings`: three candidate last scenes, each with `type` (emotional, physical or narrative), `form` (from the list
    below), `what` happens and the `question` it leaves. Then `end_pick`. The ending is cut at the moment the reader needs
    the next page, not after it. It does not have to be danger: of 21 endings in charting books one was a threat.
@@ -71,6 +73,7 @@ Ending forms: <<forms>>
   "before": "",
   "after": "",
   "new_risk": "",
+  "only_lead": "",
   "scenes": ["", "", ""],
   "endings": [
     {"id": "1", "type": "emotional", "form": "", "what": "", "question": ""},
@@ -93,7 +96,7 @@ Read it first if you have not. Then write from this plan.
 ## The plan
 
 <<plan>>
-
+<<author>>
 ## How to write it
 
 - <<lo>> to <<hi>> words of English. First line `# Chapter <<n>>: <<title>>`. A blank line between paragraphs, most of
@@ -125,6 +128,23 @@ Save the chapter, text only, to:
 <<out>>
 Then run the same command again.
 """
+
+AUTHOR = """
+## The author decided this. It stands above the plan
+
+<<said>>
+
+Build the key scene on it. Keep the author's own words and details recognizable when you put them into English; do not make them
+smoother, nicer or cleverer. Add nothing that contradicts them.
+"""
+
+QUESTIONS = """Ask the author, in plain Chinese in your message, and wait for the reply. Do not answer for the author and do not guess.
+  1. 这一章最爽的一刻选哪个？ Put these into one short Chinese sentence each: <<options>>. The plan prefers <<pick>>.
+  2. 最关键的那一刻，主角会怎么做、说哪句话？ Tell the author what the moment is. 让他用自己的话说，语音也行，中文就行。
+  3. 有没有真见过、真经历过的一件小事能放进来？ 一个人、一句难听的话、一个价钱、一次丢脸都行，没有就算。
+Then save exactly what the author said, in the author's own words, as JSON to <<out>>:
+  {"pick": "<<ids>>", "does": "", "real": "", "more": ""}
+If the author leaves something to you, leave that field empty."""
 
 VOICE = """
 ## How the author writes

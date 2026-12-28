@@ -55,6 +55,7 @@ description: >-
 python3 scripts/webnovel.py auto <书> --chapters 1                 # 写下一章
 python3 scripts/webnovel.py auto <书> --chapters 3                 # 连写三章（只说“连写”时最多三章）
 python3 scripts/webnovel.py auto <书> --until-words 12000 --submit # 一路写到 12,000 词，做好投稿包
+python3 scripts/webnovel.py auto <书> --with-me --chapters 1       # 用户说“关键处问我”：写之前先问他三件事，等他回再写
 python3 scripts/webnovel.py auto <书> --chapter 5                  # 已有的章：审完直接改
 python3 scripts/webnovel.py auto <书> --chapter 5 --fix 1,3        # 用户回“改 1、3”；自由要求用 --ask "……"
 ```
