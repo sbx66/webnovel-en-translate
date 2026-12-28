@@ -581,6 +581,23 @@ class Chapter:
             parts.append(f"### {t}\n{x.strip()}")
         return "\n\n".join(parts) or "(the settings are empty)"
 
+    def voice_sample(self, limit=6000):
+        """Something the author wrote: 样章.md in the book folder, or the SampleChapter part of the settings (text, or the path of a file)."""
+        f, b = self.proj["root"] / "样章.md", self.proj.get("bible")
+        text = read(f) if f.is_file() else ""
+        for x in [] if text.strip() or not b or not b.exists() else [b] if b.is_file() else sorted(b.rglob("*.md")):
+            m = re.search(r"^#{1,4}[ \t]*SampleChapter[^\n]*\n(.*?)(?=^#{1,4}[ \t]+(?!chapter|第)|\Z)", read(x), re.M | re.S | re.I)
+            if m:
+                text = re.sub(r"^\(Paste one chapter[^\n]*$", "", m.group(1), flags=re.M)
+                break
+        text = text.strip()
+        if text and "\n" not in text and len(text) < 300 and re.search(r"\.(?:md|txt)$", text):
+            f = self.proj["root"] / text.strip("`\"' ")
+            text = read(f).strip() if f.is_file() else ""
+        if len(text) < 200:  # too short to show how somebody writes
+            return ""
+        return text if len(text) <= limit else text[:limit].rsplit("\n", 1)[0]
+
     def story_so_far(self):
         rows = [c for c in self.ledger()["chapters"] if c["n"] < self.n]
         out = []
@@ -860,7 +877,10 @@ class Chapter:
                         f"- Payoff ({pay.get('type', '')}): {text_of(pay.get('what'))}", f"- Who sees it: {text_of(pay.get('witness'))}",
                         f"- What the reader wants next: {text_of(pay.get('next_want'))}", f"- At the end: {text_of(p.get('after'))}", f"- New risk: {text_of(p.get('new_risk'))}",
                         f"- Ending ({shape}): {text_of(end.get('what'))}", f"- The question it leaves: {text_of(end.get('question'))}"]
-                write(task, packs.fill(packs.DRAFT, channel_rules=packs.DRAFT_CHANNEL[self.channel] + (season.draft_rules(self.proj, self.n) if self.festive() else ""), plan="\n".join(plan), title=clean_title(text_of(p.get("title"))), **common))
+                sample = self.voice_sample()
+                if not sample:
+                    self.run["notes"].append("还没有作者自己写的样章。在书的文件夹里放一个 样章.md（自己写的几百到三千字，中文英文都行），写出来会更像作者本人")
+                write(task, packs.fill(packs.DRAFT, voice=packs.fill(packs.VOICE, sample=sample) if sample else "", channel_rules=packs.DRAFT_CHANNEL[self.channel] + (season.draft_rules(self.proj, self.n) if self.festive() else ""), plan="\n".join(plan), title=clean_title(text_of(p.get("title"))), **common))
         if not out.is_file():
             return self.ask("draft", f"第 {self.n} 章：开始写正文", [f'Open "{task}" and do what it says (you, or a fresh agent on your strongest model).'])
         text = qa_check.normalize_paragraphs(read(out))

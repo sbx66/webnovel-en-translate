@@ -154,6 +154,27 @@ class Writing(Book):
         self.assertNotIn("The title promises", plan)
         self.assertEqual(sorted(ec.load_shapes(self.book)), [1, 2])
 
+    def test_the_author_s_own_writing_reaches_the_writer(self):
+        mine = "我最烦有人说随便。随便是什么意思？面都凉了。\n" * 12
+        for where, text in (("样章.md", mine), ("notes.txt", mine)):
+            f = self.book / where
+            f.write_text(text, encoding="utf-8")
+            a = Agents()
+            if where == "notes.txt":
+                (self.book / "样章.md").unlink()
+                b = webnovel.resolve_project(self.book)["bible"]
+                b = b if b.is_file() else b / "style.md"
+                b.write_text((b.read_text(encoding="utf-8") if b.exists() else "") + "\n## SampleChapter\nnotes.txt\n\n## Next\nx\n", encoding="utf-8")
+            run(self.book, a, *(() if where == "样章.md" else ("--chapters", 1)))
+            self.assertIn("面都凉了", a.tasks["draft"][-1][1])
+
+    def test_without_a_sample_the_author_hears_about_it(self):
+        a = Agents()
+        run(self.book, a)
+        self.assertIn("样章.md", self.read("_auto/ch001/report.md"))
+        self.assertNotIn("How the author writes", a.tasks["draft"][-1][1])
+        self.assertNotIn("<<", a.tasks["draft"][-1][1].split("## How")[0])
+
     def test_a_number_in_the_title_is_a_promise(self):
         import auto_write
         cfg = self.book / "book_config.json"

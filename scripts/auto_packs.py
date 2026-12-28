@@ -115,9 +115,20 @@ Read it first if you have not. Then write from this plan.
   checking it against them.
 - End on the planned ending and stop there.
 <<overused>>
+<<voice>>
 Save the chapter, text only, to:
 <<out>>
 Then run the same command again.
+"""
+
+VOICE = """
+## How the author writes
+
+The author wrote this. Before you start, notice what it pays attention to, what it finds funny or unfair, how long it stays on a
+thing, where it is blunt and where it jumps. Write the chapter with that temper. Take no sentence, name or event from it. If it
+is in Chinese, keep the attitude and write natural American English.
+
+<<sample>>
 """
 
 DRAFT_TRANSLATE = """# Translate Chapter <<n>>
@@ -289,6 +300,10 @@ How people talk:
 5. Feelings done with stock body parts and smells: tight chest, caught breath, clenched jaw, the scent of something.
    Plain statements such as "He was afraid" are fine. (cliche_body)
 6. The same word, gesture or sentence shape coming back until you notice it. (repetition)
+7. Comparisons that sound good and fall apart when you picture them. (unnatural)
+
+For 4, 6 and 7 try the empty replacement first: read on without the line. If nothing is missing, it goes. Do not polish lines
+that are only plain; plain is fine, and a chapter where every line is polished reads like a machine wrote it.
 
 For every issue give `replacement`: the words that should stand there instead of the quote, in the chapter's own voice.
 Leave it empty only when the line should simply go, or when it takes more than one line to fix.
