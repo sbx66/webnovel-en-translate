@@ -764,6 +764,10 @@ class Chapter:
         out, rows = [], self.shapes()
         if rows:
             out += ["", "Skeletons of these chapters. A reader who binges sees them side by side: do not use one that is already there twice.", *rows]
+        recent = [(k, editor_check.ending(read(f))) for k, f in sorted(self.files.items()) if self.n - 5 <= k < self.n]
+        lazy = [k for k, e in recent if e]
+        if len(lazy) >= 2:
+            out += ["", f"Ch.{', '.join(map(str, lazy))} ended on a phone or a system panel. End this one on something a person does in the scene."]
         big, paid = editor_check.promise_chapters(self.proj["title"], [(k, read(f)) for k, f in sorted(self.files.items()) if k < self.n])
         if big and self.n > 1:
             out += ["", f"The title promises {big:,}x. " + (f"It was last paid out in Ch.{paid[-1]}." if paid else "No chapter has paid it out yet.")

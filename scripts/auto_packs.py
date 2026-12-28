@@ -34,13 +34,16 @@ Then run the same command again. A script checks the plan before you write.
 ## What to decide
 
 1. `payoffs`: three different things this chapter could give the reader. Really different, not one idea in three sizes.
+   One of them turns on something small that both sides can see and that money or rank cannot fix: a price of a few
+   dollars, a promise, a rule used in a way nobody expected, an ordinary person who says no.
    For each: `type` (from the list below), `what` happens in one sentence, `answers` (the ID of the waiting item in
    section A it pays, or "new"), `witness` (who sees it happen), `next_want` (what the reader wants because of it).
 2. `pick` and `why`: the strongest one. Strongest = the reader has wanted it longest, or it changes the most, and the
    lead has to risk or lose something to get it. If the best choice is to hold back and build pressure, still give a
-   small payoff on the way.
+   small payoff on the way. "The lead calls someone, pays, and it is solved" is a payoff once in a book.
 3. `before` / `after`: the lead's situation in the first scene and in the last. If they read the same, nothing happened.
-4. `new_risk`: what is closer, harder or more expensive after this chapter than before it.
+4. `new_risk`: what is closer, harder or more expensive after this chapter than before it. Check it against what the lead
+   has by now: if their money or power already answers it, or answers their reason for holding back, find another.
 5. `endings`: three candidate last scenes, each with `type` (emotional, physical or narrative), `form` (from the list
    below), `what` happens and the `question` it leaves. Then `end_pick`. The ending is cut at the moment the reader needs
    the next page, not after it. It does not have to be danger: of 21 endings in charting books one was a threat.
@@ -107,6 +110,8 @@ Read it first if you have not. Then write from this plan.
 - No writing on autopilot. A paragraph does not need a clever last line: most just stop. Compare a thing with an
   imagined person or situation ("like it owed him money") once at most. No "Not a dog. Not a man." No looking at things
   before they are described, and nobody "didn't say anything" as a sign of feeling: they do something only they would do.
+- Bystanders: no room that goes silent, explodes or freezes. One of them, with a name or a hat, does one particular thing.
+  No "for a long moment", no "his voice was low". A phone may buzz once in the chapter, and not to end a scene.
 - One person in the scene may be witty. The others are blunt, slow, wordy, wrong or busy, each in their own way.
 - Trust the reader. When the scene has shown it, do not say it again. No line about what this moment meant or what the
   lead had learned.
@@ -516,6 +521,12 @@ SETUP = """This book is not ready for Chapter <<n>>. Fill in what is missing fir
 <<missing>>
 If the author gave an idea, build on it. If not, write three loglines for the <<channel>> channel, pick the one whose first
 chapter has the clearest want and the quickest payoff, and tell the author which one you picked and why.
+Settle these in the outline before Chapter 1; three real manuscripts went wrong here:
+  - The rule that stops the lead must still hurt when the lead is rich or strong: write down what they lose if they break it.
+  - The ladder: the size of the reward in Ch.1, 5, 10, 20 and 30. The biggest one is not in the first third, and each buys a change the reader can see.
+  - One country. School, food, police, manners and money jokes all belong to it.
+  - The rival wants something for himself and is afraid of losing it. The helper is wrong at least once.
+  - Names: none from the author's other books.
 Useful: references/channels.md, references/payoff-engine.md, references/chart-craft.md, references/outline-guide.md in the skill folder."""
 
 POSITION = {

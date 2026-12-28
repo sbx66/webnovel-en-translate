@@ -110,6 +110,11 @@
 **套路身体语言（命中即替换成本角色独有的动作）**
 - `jaw worked`, `throat tightened`, `said thickly`, `a wet laugh`, `with two fingers`, 捂嘴哭、膝盖咔响、胸口发紧、屏住呼吸、出冷汗、动不动写气味
 
+**围观和停顿的套话（2026-12，三本真稿子对 1,422 段老小说数出来的，qa_check.py 已自动扫描）**
+- 全场安静、炸锅、有人愣住：`The room went silent`, `The crowd exploded`, `He froze`。改成一个具体的人做一件具体的事：对着自己的茶说了一句，把帽子摘了
+- `for a long moment`, `for two full seconds`：删掉停顿，或写这几秒里发生了什么
+- `Her voice was low / flat / barely above a whisper`：让话本身带出语气
+
 **AI 高频名字（起名避开；qa_check.py 会提示）**
 - 人名：Elara, Lyra, Mira, Mara, Maren, Calder, Voss, Holloway, Hale, Ashby, Pell, Okafor
 - 地名/组织：Raven- 开头（Ravensmoor）、Ironhaven、The Northern Reaches、The Council

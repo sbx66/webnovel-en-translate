@@ -44,6 +44,17 @@ class Scan(unittest.TestCase):
         self.assertIn("第 2 章到顶（$90,000），后面 6 章里最多的一章只有 $20", self.what(texts)["pace"])
         self.assertNotIn("pace", self.what(texts[:5]))
 
+    def test_endings_on_a_phone_or_a_panel(self):
+        texts = [(n, page(n) + ("\n\nHer phone buzzed." if n % 2 else "")) for n in range(1, 9)]
+        self.assertIn("8 章里有 4 章靠手机或系统面板收尾（第 1、3、5、7 章）", " ".join(r["what"] for r in ec.scan(texts, "Quiet Harbor", PEERS)))
+        self.assertEqual([ec.ending("A.\n\n**[Reward: $5]**"), ec.ending("Joss shut the door.")], ["panel", ""])
+
+    def test_a_weak_front(self):
+        stock = "\n\nThe room went silent. Joss froze. Her voice was low. The crowd erupted."
+        texts = [(n, page(n, late=True) + (stock if n <= 10 else "")) for n in range(1, 21)]
+        self.assertIn("前 10 章的套路写法", " ".join(r["what"] for r in ec.scan(texts, "Quiet Harbor", PEERS)))
+        self.assertNotIn("前 10 章的套路写法", " ".join(r["what"] for r in ec.scan(texts[10:] + texts[:10], "Quiet Harbor", PEERS)))
+
     def test_the_system_comes_late(self):
         self.assertIn("第 90–200 词", self.what(self.texts({1}, late=True))["opening"])
         self.assertNotIn("opening", self.what(self.texts({1})))

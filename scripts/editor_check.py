@@ -33,8 +33,9 @@ GAP = 5             # chapters in a row without what the title promises
 MULTI = re.compile(r"\b(\d[\d,]*)\s?x\b|[x×]\s?(\d[\d,]*)\b", re.I)
 IDLE_PANEL = re.compile(r"\b(?:locked|available|unavailable|capped|requires?)\b", re.I)
 NAMES = {"imagined comparisons": "想象出来的比喻（像谁欠了它钱似的）", "looked at": "“看了看……”", "Not X. fragments": "“Not X.” 碎句", "silence as a reaction": "用不说话表示感动或生气",
+         "the room freezes or explodes": "全场安静、炸锅、有人愣住", "for a long moment": "“过了好一会儿”", "his voice was low": "“声音很低、很平”",
          "punchline paragraphs": "段尾甩一句五个词以内的金句"}
-USUAL = {"imagined comparisons": 0.1, "looked at": 1.1, "Not X. fragments": 0.1, "silence as a reaction": 0.3, "punchline paragraphs": 22}  # highest whole-book rate in seven older human books
+USUAL = {"imagined comparisons": 0.1, "looked at": 1.1, "Not X. fragments": 0.1, "silence as a reaction": 0.3, "the room freezes or explodes": 0.2, "for a long moment": 0.4, "his voice was low": 0.05, "punchline paragraphs": 22}  # highest whole-book rate in seven older human books
 REASONS = {"opening": "开头不抓人", "pace": "节奏拖", "characters": "人物没特点", "formula": "读着像套模板", "market": "不适合平台的读者"}
 
 
@@ -42,6 +43,7 @@ def multipliers(text):
     return {int((a or b).replace(",", "")) for a, b in MULTI.findall(text)} - {0, 1}
 
 
+DEVICE = re.compile(r"\b(?:phone|screen|voicemail|texted|(?:a|the|her|his) (?:text|message)|buzz\w*|rang|unknown number|hung up|line (?:went|cut)|dialed)\b", re.I)
 RANGE = re.compile(r"(?:up to|\d[\d,]*\s?x\s*(?:to|-|–))\s*\d[\d,]*\s?x", re.I)  # "10x to 10,000x" is a rule, not a payment
 PAID_OUT = re.compile(r"\b(?:credited|wired|deposit(?:ed)?|delivered|received|cashback|returned)\b", re.I)
 DOLLARS = re.compile(r"[$€£]\s?(\d[\d,]*(?:\.\d+)?)")
@@ -65,6 +67,14 @@ def promise_chapters(title, texts):
     if not big:
         return None, []
     return big, [n for n, t in texts if any(p.lstrip("* ").startswith(("[", "【", "{")) and big in multipliers(RANGE.sub("", p)) and not IDLE_PANEL.search(p) for p in qa_check.split_paragraphs(t))]
+
+
+def ending(text):
+    """'panel' or 'phone' when the last lines are a system panel or a phone, else ''."""
+    last = qa_check.split_paragraphs(text)[-3:]
+    if any(p.lstrip("* ").startswith(("[", "【")) for p in last[-2:]):
+        return "panel"
+    return "phone" if DEVICE.search(" ".join(last)) else ""
 
 
 def dry(chapters, first, last):
@@ -105,6 +115,17 @@ def scan(texts, title, tables=None):
              for k, (c, rate, _, _) in pooled.items() if c >= len(texts) / 2 and rate > 2 * USUAL[k] * (0.6 if k == "punchline paragraphs" else 1)]
     if heavy:
         out.append({"reason": "formula", "what": "写法用得太多：" + "；".join(heavy) + "。样本是几位老作家，只说明偏多，不能证明是谁写的"})
+    ends = {n: ending(t) for n, t in texts}
+    lazy = [n for n in ends if ends[n]]
+    if len(lazy) >= 4 and len(lazy) >= len(texts) / 4:
+        out.append({"reason": "formula", "what": f"{len(texts)} 章里有 {len(lazy)} 章靠手机或系统面板收尾（第 {'、'.join(map(str, lazy))} 章）。换成当面发生的事：有人推门、有人撒谎、主角当场做了决定"})
+    if len(texts) >= 16:
+        def rate(part):
+            whole = "\n\n".join(t for _, t in part)
+            return 1000 * sum(v[0] for k, v in qa_check.habit_rates(whole).items() if k in qa_check.HABITS) / max(1, len(qa_check.words(whole)))
+        front, back = rate(texts[:10]), rate(texts[10:])
+        if front > 3 and front > 1.5 * back:
+            out.append({"reason": "opening", "what": f"前 10 章的套路写法每千词 {front:.1f} 处，后面只有 {back:.1f} 处。新读者和编辑先看到的是差的那一段：照后面的写法把前 10 章顺一遍"})
     need = max(4, round(len(texts) / 5))
     worn = qa_check.overused_phrases(texts, min_chapters=need, min_total=need, limit=8) if len(texts) >= need else []
     if worn:
