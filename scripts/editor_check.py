@@ -37,7 +37,7 @@ IDLE_PANEL = re.compile(r"\b(?:locked|available|unavailable|capped|requires?)\b"
 NAMES = {"imagined comparisons": "想象出来的比喻（像谁欠了它钱似的）", "looked at": "“看了看……”", "Not X. fragments": "“Not X.” 碎句", "silence as a reaction": "用不说话表示感动或生气",
          "the room freezes or explodes": "全场安静、炸锅、有人愣住", "for a long moment": "“过了好一会儿”", "his voice was low": "“声音很低、很平”",
          "punchline paragraphs": "段尾甩一句五个词以内的金句"}
-USUAL = {"imagined comparisons": 0.1, "looked at": 1.1, "Not X. fragments": 0.1, "silence as a reaction": 0.3, "the room freezes or explodes": 0.2, "for a long moment": 0.4, "his voice was low": 0.05, "punchline paragraphs": 22}  # highest whole-book rate in seven older human books
+USUAL = {"imagined comparisons": 0.1, "looked at": 1.1, "Not X. fragments": 0.1, "silence as a reaction": 0.3, "the room freezes or explodes": 0.2, "for a long moment": 0.9, "his voice was low": 0.05, "punchline paragraphs": 22}  # highest whole-book rate in fifteen older human books (one set in the frozen north left out for "frozen")
 REASONS = {"opening": "开头不抓人", "pace": "节奏拖", "characters": "人物没特点", "formula": "读着像套模板", "market": "不适合平台的读者"}
 
 
@@ -198,9 +198,6 @@ def scan(texts, title, tables=None):
     lazy = [n for n in ends if ends[n]]
     if len(lazy) >= 4 and len(lazy) >= len(texts) / 4:
         out.append({"reason": "formula", "what": f"{len(texts)} 章里有 {len(lazy)} 章靠手机或系统面板收尾（第 {'、'.join(map(str, lazy))} 章）。换成当面发生的事：有人推门、有人撒谎、主角当场做了决定"})
-    said = [n for n, t in texts if '"' in qa_check.straight((qa_check.split_paragraphs(t) or [""])[-1])]
-    if len(texts) >= 8 and len(said) >= len(texts) / 2:
-        out.append({"reason": "formula", "what": f"{len(texts)} 章里有 {len(said)} 章停在某个人说的一句话上（对过的 8 本老小说，多数不到三成）。连着读会猜到：换几章停在动作、东西或主角的决定上"})
     if len(texts) >= 16:
         def rate(part):
             whole = "\n\n".join(t for _, t in part)
@@ -247,6 +244,8 @@ Save only this JSON to:
   is rescued, or is handed the answer, that belongs in `findings` (market or characters).
 - What was announced with a date or a name (a trial, a duel, the big enemy) and has still not come? Does one joke or one kind of comparison
   about the lead's past come back in most chapters?
+- Does each rival fall over something he himself did on the page, and each in another way? Is there one number a reader can follow
+  through the book (debts, days, enemies left)? Say so in `findings` only when it makes the book weaker.
 - Ask three things of the whole book. Does the lead's reason for holding back still hold after what they have gained since?
   Is it one country throughout (schools, food, police, manners)? Are the first chapters weaker than the later ones, which a new reader never reaches?
 - `same`: only what happens three times or more, the most tiring first.

@@ -52,7 +52,7 @@ Then run the same command again. A script checks the plan before you write.
    regularly, not only talked about.
 5. `endings`: three candidate last scenes, each with `type` (emotional, physical or narrative), `form` (from the list
    below), `what` happens and the `question` it leaves. Then `end_pick`. The ending is cut at the moment the reader needs
-   the next page, not after it. Not every chapter stops on a line somebody says. It does not have to be danger: of 21 endings in charting books one was a threat.
+   the next page, not after it. It does not have to be danger: of 21 endings in charting books one was a threat.
 6. `opening`: what is happening in the first 100 words. It picks up the last chapter's ending at once.
 7. `scenes`: 3 to 6 lines. Each one: who wants what, who or what is in the way, how it turns.
 8. `wants`: which request in section B this chapter moves on, or why it waits. Requests are a signal, not an order:
@@ -552,10 +552,13 @@ Settle these in the outline before Chapter 1; three real manuscripts went wrong 
   - The ladder: the size of the reward in Ch.1, 5, 10, 20 and 30. The biggest one is not in the first third, and each buys a change the reader can see.
   - One country. School, food, police, manners and money jokes all belong to it.
   - The rival wants something for himself and is afraid of losing it. The helper is wrong at least once.
+  - Each rival does one shady thing on the page early on, and later falls over exactly that. Write down the chapter and the way he falls; no two fall alike.
+  - What the lead has in Ch.1 and who takes it away. The first good turn of fortune repays somebody small before it is used for revenge.
+  - One number the reader can follow through the book: debts, days, enemies left. It comes up again every few chapters.
   - Names: none from the author's other books, and no two alike at a glance (Lin and Ling, Chen and Cheng, Wan and Wang).
   - How the lead wins fits what the title sells. A cultivation or fighting book shows the power in use and a step up at least every five chapters.
   - Whatever is announced with a date (a trial, a duel) has a chapter number in the outline.
-Useful: references/channels.md, references/payoff-engine.md, references/chart-craft.md, references/outline-guide.md in the skill folder."""
+Useful: references/channels.md, references/payoff-engine.md, references/chart-craft.md, references/masters.md, references/outline-guide.md in the skill folder."""
 
 POSITION = {
     "first": "Chapter 1: the promise in the synopsis starts here, on the first page. Within 150 words someone wants something and is in "

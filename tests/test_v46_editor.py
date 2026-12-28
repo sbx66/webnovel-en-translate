@@ -90,11 +90,6 @@ class FourthBook(unittest.TestCase):
         body = "\n\n".join(f'"Row {i}," said {w}. {w} nodded.' for i in range(6) for w in ("Lin", "Ling", "Mara", "Joss"))
         self.assertEqual(ec.look_alike([("Ch.1", body)]), [("Lin", "Ling")])
 
-    def test_chapters_that_stop_on_a_spoken_line(self):
-        texts = [(n, page(n) + ('\n\n"Not yet," said Joss.' if n % 2 else "")) for n in range(1, 9)]
-        self.assertIn("8 章里有 4 章停在某个人说的一句话上", self.said(texts))
-        self.assertNotIn("停在某个人", self.said(texts[1:] + [(9, page(9))]))
-
     def test_what_settles_the_chapters(self):
         def rows(*by):
             return " ".join(x["what"] for x in ec.solved([{"n": n, "by": b} for n, b in enumerate(by, 1)]))
