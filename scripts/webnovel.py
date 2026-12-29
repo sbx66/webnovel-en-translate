@@ -32,7 +32,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-VERSION = "4.6"
+VERSION = "4.7"
 # MGS (minimum guarantee) counts words per DAY; words_per_chapter is the per-chapter quality range
 MGS_DAILY_WORDS = 1500
 SCRIPT_DIR = Path(__file__).resolve().parent
@@ -724,12 +724,13 @@ MENU_ITEMS = [
     ("7", "角色卡 Character cards", "找出还没记下来的角色"),
     ("8", "投稿 Contract risks", "对照官方拒签原因；打投稿包用 submit"),
     ("9", "数据和看板 Dashboard", "生成 dashboard.html；后台数据用 data，存稿用 schedule.py，排版用 format_inkstone.py"),
+    ("0", "签约后 After the contract", "上架、保底的日子，存稿够不够，读者在哪走掉，怎么留人拉人"),
     ("s", "特殊季节模式 Holiday chapter", "列出节日，让下一章围绕它写"),
 ]
 
 
 # Commands that live in their own script and take their own options
-OWN_SCRIPT = {"auto": "auto_write.py", "thrills": "thrills.py", "submit": "submit_pack.py", "season": "season.py", "import": "import_book.py", "editor": "editor_check.py", "deai": "deai.py"}
+OWN_SCRIPT = {"auto": "auto_write.py", "thrills": "thrills.py", "submit": "submit_pack.py", "season": "season.py", "import": "import_book.py", "editor": "editor_check.py", "deai": "deai.py", "signed": "signed.py"}
 
 
 def auto_running(book_dir):
@@ -766,7 +767,7 @@ def run_menu(book_dir: Path, choice: str = None, list_only: bool = False) -> int
     sel = choice
     if sel is None:
         try:
-            sel = input("输入编号 [1-9 或 s，q 退出]: ").strip()
+            sel = input("输入编号 [0-9 或 s，q 退出]: ").strip()
         except EOFError:
             return 0
     if not sel or sel.lower() in ("q", "quit", "exit"):
@@ -791,11 +792,12 @@ def run_menu(book_dir: Path, choice: str = None, list_only: bool = False) -> int
         "7": ["cards", str(book_dir)],
         "8": ["contract", str(book_dir)],
         "9": ["dashboard", str(book_dir)],
+        "0": ["signed", str(book_dir)],
         "s": ["season", str(book_dir)],
     }
     sel = sel.lower()
     if sel not in dispatch:
-        print(f"没有这个选项：{sel}（可以选 1-9 或 s）", file=sys.stderr)
+        print(f"没有这个选项：{sel}（可以选 0-9 或 s）", file=sys.stderr)
         return 2
     return subprocess.call([*self_cmd, *dispatch[sel]])
 
@@ -813,7 +815,7 @@ def main():
 
     p_menu = sub.add_parser("menu", help="launch interactive numbered feature selector (default)")
     p_menu.add_argument("book_dir", type=Path, nargs="?", default=Path.cwd())
-    p_menu.add_argument("--choice", default=None, help="directly run menu option 1-9")
+    p_menu.add_argument("--choice", default=None, help="directly run menu option 0-9 or s")
     p_menu.add_argument("--list", action="store_true", help="print feature menu and exit")
 
     sub.add_parser("auto", help="write, review, revise and test-read chapters automatically (auto --help for options)")
@@ -826,6 +828,7 @@ def main():
 
     sub.add_parser("editor", help="read up to 30 chapters in a row the way an editor does, against the reasons in real rejection letters (编辑视角)")
 
+    sub.add_parser("signed", help="after the contract: premium and guarantee dates, stock, where readers leave, comments and author's notes (签约后)")
     sub.add_parser("deai", help="rework one chapter until worn-out AI habits are gone; facts stay, at most three rounds (强力去 AI 味)")
 
     p_init = sub.add_parser("init", help="create new book scaffold or bind existing project")

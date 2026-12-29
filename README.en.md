@@ -10,7 +10,7 @@ One sentence writes a chapter: plan the payoff, draft, four reviewers at once, r
 
 <br>
 
-![version](https://img.shields.io/badge/version-4.6-4F46E5?style=for-the-badge)
+![version](https://img.shields.io/badge/version-4.7-4F46E5?style=for-the-badge)
 ![python](https://img.shields.io/badge/python-3.9+-3776AB?style=for-the-badge&logo=python&logoColor=white)
 ![deps](https://img.shields.io/badge/dependencies-none-22C55E?style=for-the-badge)
 [![Tests](https://img.shields.io/github/actions/workflow/status/sbx66/webnovel-en-translate/test.yml?branch=main&style=for-the-badge&label=tests)](https://github.com/sbx66/webnovel-en-translate/actions/workflows/test.yml)
@@ -55,7 +55,7 @@ cd ~/.claude/skills/webnovel-en-translate
 python3 scripts/init_book.py "My System Novel" --mode original --channel ml --dir ~/Desktop
 ```
 
-Then ask your agent (either open the **1–9 interactive feature menu** by simply naming the skill, or jump straight to a task):
+Then ask your agent (either open the **0–9 interactive feature menu** by simply naming the skill, or jump straight to a task):
 
 > 💬 Open `webnovel-en-translate` *(shows project progress + numbered menu `[1]..[9]`)*
 >
@@ -64,7 +64,7 @@ Then ask your agent (either open the **1–9 interactive feature menu** by simpl
 Check what it wrote (or launch the interactive terminal menu with `webnovel.py`):
 
 ```bash
-python3 scripts/webnovel.py ~/Desktop/my-system-novel          # 1-9 interactive menu
+python3 scripts/webnovel.py ~/Desktop/my-system-novel          # 0-9 interactive menu
 python3 scripts/webnovel.py auto ~/Desktop/my-system-novel --chapters 1  # one step at a time; run the command it prints until STATE: DONE
 python3 scripts/webnovel.py context ~/Desktop/my-system-novel --chapter 1
 python3 scripts/webnovel.py check ~/Desktop/my-system-novel
@@ -94,12 +94,13 @@ python3 scripts/webnovel.py auto BOOK --chapter 5 --fix 1,3         # carry out 
 
 | Script | What it checks or does | When |
 | :--- | :--- | :--- |
-| **`webnovel.py`** | **Unified CLI & 1–9 Interactive Menu (`auto`, `import`, `editor`, `season`, `thrills`, `submit`, `menu`, `init`, `doctor`, `check`, `golden3`, `analyze`, `cards`, `titles`, `context`, `dashboard`, `contract`, `continuity`, `payouts`, `impact`, `data`, `peers`, `compare`)** | **Primary entry point** |
+| **`webnovel.py`** | **Unified CLI & 0–9 Interactive Menu (`auto`, `import`, `editor`, `season`, `thrills`, `submit`, `menu`, `init`, `doctor`, `check`, `golden3`, `analyze`, `cards`, `titles`, `context`, `dashboard`, `contract`, `continuity`, `payouts`, `impact`, `data`, `peers`, `compare`)** | **Primary entry point** |
 | **`auto_write.py`** | **The loop: orders the steps, checks every quote, merges the reviews, runs the blind comparison, rolls back, writes the report** | **Every chapter** |
 | **`season.py`** | **Holiday mode: lists holidays by date, checks the release schedule, and the next chapter grows out of the one you pick** | **Two weeks before a holiday** |
 | **`thrills.py`** | **Payoff ledger and a plan for the next five chapters** | **Before planning a chapter** |
 | **`submit_pack.py`** | **Checks synopsis and application form, builds the pack** | **Before applying** |
 | `manuscript_analyze.py` | **Golden Three Add-to-Library funnel (0–100) + 1..N binge-read drop-off radar & subagent window planner** | **Ch.1–3 & arc reviews** |
+| **`signed.py`** | **After the contract: premium, guarantee and Win-win dates, stock for privilege tiers and mass releases, where readers leave, task sheets for sorting comments and drafting author's notes. Never posts anything** | Once a week after signing |
 | **`deai.py`** | **Reworks one chapter until worn-out habits are back to what published web novels do: marks each place, checks that figures, panels and names survive, counts again, at most three rounds. Better prose, not detector evasion** | A chapter reads machine-made |
 | **`editor_check.py`** | **Reads up to 30 chapters in a row against the reasons in a real rejection letter: broken title promise, repeated scenes, voices that sound alike. Quotes, no score** | **Before applying, after a rejection** |
 | **`import_book.py`** | **Existing book: cards, foreshadowing, summaries, review. New book (`--setup`): cast and foreshadowing** | **Old or new book** |
@@ -115,6 +116,7 @@ python3 scripts/webnovel.py auto BOOK --chapter 5 --fix 1,3         # carry out 
 | `revision_impact.py` | Compares an edited chapter with its backup, then lists notes, outline and chapters that still use the old amount, time, name or line | After editing an old chapter |
 | `reader_data.py` | Author-backend tables: where readers leave compared with neighbouring chapters, week over week, before and after a change (report is in Chinese) | Weekly, from two weeks after launch |
 | [`web-serials.md`](references/web-serials.md) | What 105 chapters of six well-known translated web novels do in their first 30 chapters |
+| [`after-contract.md`](references/after-contract.md) | After signing: going premium, privilege tiers, keeping readers, answering comments, finding new readers; each rule with its source and age |
 | [`academies.md`](references/academies.md) | What the author guides of Wattpad, GoodNovel and MegaNovel teach: goal and stakes, building a face-slap arc, where to cut a chapter, applying elsewhere |
 | [`chart-craft.md`](references/chart-craft.md) | Craft notes from reading six charting male-lead books: openings, introducing the system, seven chapter endings, lines readers comment on. Feeds the chapter brief (notes are in Chinese) | Outlining and drafting Ch.1–10 |
 | `peers.py` | Compares opening length, first system scene, paywall chapter, pace, titles and tags with a dated sample of charting male-lead books (measurements only, no text; report is in Chinese) | New book, after Ch.3, choosing the paywall |
