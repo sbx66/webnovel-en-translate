@@ -60,7 +60,7 @@ def names(text):
     out = {}
     body = re.sub(r"^#.*$", "", text, flags=re.M)
     for m in re.finditer(r"(?<=[a-z,;] )([A-ZÀ-Ỹ][a-zà-ỹ]{2,}(?: [A-ZÀ-Ỹ][a-zà-ỹ]{2,})*)", body):
-        for w in {m.group(1), *m.group(1).split()}:
+        for w in sorted({m.group(1), *m.group(1).split()}):  # a fixed order, so the same text always gives the same report
             if w not in bible_check.NOT_NAMES or " " in w:
                 out[w] = out.get(w, 0) + 1
     return out
